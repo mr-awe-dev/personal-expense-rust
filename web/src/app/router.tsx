@@ -3,6 +3,7 @@ import { AppShell } from '~/components/layout/app-shell'
 import { RequireAuth } from '~/features/auth/require-auth'
 import { RedirectIfAuthenticated } from '~/features/auth/redirect-if-authenticated'
 import {
+  CategoriesPage,
   LoginPage,
   NotFoundPage,
   SettingsPage,
@@ -25,6 +26,7 @@ const routes: RouteObject[] = [
     children: [
       { index: true, element: <TodayPage /> },
       { path: 'transaksi', element: <TransactionsPage /> },
+      { path: 'kategori', element: <CategoriesPage /> },
       { path: 'ringkasan', element: <SummaryPage /> },
       { path: 'pengaturan', element: <SettingsPage /> },
       { path: '404', element: <NotFoundPage /> },

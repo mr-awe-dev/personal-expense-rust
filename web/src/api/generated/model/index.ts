@@ -6,10 +6,27 @@
  * OpenAPI spec version: v1
  */
 
+export * from './category';
 export * from './changePasswordRequest';
+export * from './createCategoryRequest';
+export * from './createCategoryRequestType';
 export * from './health200';
+export * from './list1Params';
+export * from './list1Sort';
+export * from './list1Type';
+export * from './listParams';
+export * from './listType';
 export * from './loginRequest';
 export * from './loginResponse';
 export * from './me';
 export * from './meRole';
+export * from './transaction';
+export * from './transactionPage';
+export * from './transactionTotals';
+export * from './transactionType';
+export * from './updateCategoryRequest';
 export * from './updateMeRequest';
+export * from './updateTransactionRequest';
+export * from './updateTransactionRequestType';
+export * from './upsertTransactionRequest';
+export * from './upsertTransactionRequestType';

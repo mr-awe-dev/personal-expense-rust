@@ -25,15 +25,422 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  Category,
   ChangePasswordRequest,
+  CreateCategoryRequest,
   Health200,
+  List1Params,
+  ListParams,
   LoginRequest,
   LoginResponse,
   Me,
-  UpdateMeRequest
+  Transaction,
+  TransactionPage,
+  UpdateCategoryRequest,
+  UpdateMeRequest,
+  UpdateTransactionRequest,
+  UpsertTransactionRequest
 } from './model';
 
 import { petMutator } from '../mutator';
+/**
+ * Transaksi milik user lain tidak pernah tersentuh; ID asing → 404.
+ * @summary Upsert idempotent (ID dibuat klien untuk retry/undo tanpa duplikat)
+ */
+export const getUpsertUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/transactions/${id}`
+}
+
+export const upsert = async (id: string,
+    upsertTransactionRequest: UpsertTransactionRequest, options?: RequestInit): Promise<Transaction> => {
+  
+  return petMutator<Transaction>(getUpsertUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      upsertTransactionRequest,)
+  }
+);}
+
+
+
+
+export const getUpsertMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsert>>, TError,{id: string;data: UpsertTransactionRequest}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof upsert>>, TError,{id: string;data: UpsertTransactionRequest}, TContext> => {
+
+const mutationKey = ['upsert'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsert>>, {id: string;data: UpsertTransactionRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  upsert(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpsertMutationResult = NonNullable<Awaited<ReturnType<typeof upsert>>>
+    export type UpsertMutationBody = UpsertTransactionRequest
+    export type UpsertMutationError = unknown
+
+    /**
+ * @summary Upsert idempotent (ID dibuat klien untuk retry/undo tanpa duplikat)
+ */
+export const useUpsert = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsert>>, TError,{id: string;data: UpsertTransactionRequest}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof upsert>>,
+        TError,
+        {id: string;data: UpsertTransactionRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getUpsertMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * @summary Hapus transaksi (Undo = PUT ulang dengan ID & data yang sama)
+ */
+export const getDeleteUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/transactions/${id}`
+}
+
+export const _delete = async (id: string, options?: RequestInit): Promise<void> => {
+  
+  return petMutator<void>(getDeleteUrl(id),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getDeleteMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof _delete>>, TError,{id: string}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof _delete>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['_delete'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof _delete>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  _delete(id,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type _DeleteMutationResult = NonNullable<Awaited<ReturnType<typeof _delete>>>
+    
+    export type _DeleteMutationError = unknown
+
+    /**
+ * @summary Hapus transaksi (Undo = PUT ulang dengan ID & data yang sama)
+ */
+export const useDelete = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof _delete>>, TError,{id: string}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof _delete>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getDeleteMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * @summary Ubah sebagian field transaksi
+ */
+export const getUpdateUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/transactions/${id}`
+}
+
+export const update = async (id: string,
+    updateTransactionRequest: UpdateTransactionRequest, options?: RequestInit): Promise<Transaction> => {
+  
+  return petMutator<Transaction>(getUpdateUrl(id),
+  {      
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateTransactionRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof update>>, TError,{id: string;data: UpdateTransactionRequest}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof update>>, TError,{id: string;data: UpdateTransactionRequest}, TContext> => {
+
+const mutationKey = ['update'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof update>>, {id: string;data: UpdateTransactionRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  update(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMutationResult = NonNullable<Awaited<ReturnType<typeof update>>>
+    export type UpdateMutationBody = UpdateTransactionRequest
+    export type UpdateMutationError = unknown
+
+    /**
+ * @summary Ubah sebagian field transaksi
+ */
+export const useUpdate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof update>>, TError,{id: string;data: UpdateTransactionRequest}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof update>>,
+        TError,
+        {id: string;data: UpdateTransactionRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * @summary Daftar kategori/sumber, opsional difilter jenis & status arsip
+ */
+export const getListUrl = (params?: ListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/categories?${stringifiedParams}` : `/api/v1/categories`
+}
+
+export const list = async (params?: ListParams, options?: RequestInit): Promise<Category[]> => {
+  
+  return petMutator<Category[]>(getListUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListQueryKey = (params?: ListParams,) => {
+    return [
+    `/api/v1/categories`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getListQueryOptions = <TData = Awaited<ReturnType<typeof list>>, TError = unknown>(params?: ListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof list>>> = ({ signal }) => list(params, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListQueryResult = NonNullable<Awaited<ReturnType<typeof list>>>
+export type ListQueryError = unknown
+
+
+export function useList<TData = Awaited<ReturnType<typeof list>>, TError = unknown>(
+ params: undefined |  ListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof list>>,
+          TError,
+          Awaited<ReturnType<typeof list>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useList<TData = Awaited<ReturnType<typeof list>>, TError = unknown>(
+ params?: ListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof list>>,
+          TError,
+          Awaited<ReturnType<typeof list>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useList<TData = Awaited<ReturnType<typeof list>>, TError = unknown>(
+ params?: ListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Daftar kategori/sumber, opsional difilter jenis & status arsip
+ */
+
+export function useList<TData = Awaited<ReturnType<typeof list>>, TError = unknown>(
+ params?: ListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+
+/**
+ * @summary Buat kategori/sumber baru
+ */
+export const getCreateUrl = () => {
+
+
+  
+
+  return `/api/v1/categories`
+}
+
+export const create = async (createCategoryRequest: CreateCategoryRequest, options?: RequestInit): Promise<Category> => {
+  
+  return petMutator<Category>(getCreateUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createCategoryRequest,)
+  }
+);}
+
+
+
+
+export const getCreateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create>>, TError,{data: CreateCategoryRequest}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof create>>, TError,{data: CreateCategoryRequest}, TContext> => {
+
+const mutationKey = ['create'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof create>>, {data: CreateCategoryRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  create(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMutationResult = NonNullable<Awaited<ReturnType<typeof create>>>
+    export type CreateMutationBody = CreateCategoryRequest
+    export type CreateMutationError = unknown
+
+    /**
+ * @summary Buat kategori/sumber baru
+ */
+export const useCreate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create>>, TError,{data: CreateCategoryRequest}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof create>>,
+        TError,
+        {data: CreateCategoryRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
 /**
  * @summary Akhiri sesi pada perangkat ini
  */
@@ -410,6 +817,259 @@ const {mutation: mutationOptions} = options ?
       return useMutation(mutationOptions, queryClient);
     }
     
+/**
+ * @summary Hapus kategori (409 bila masih dipakai transaksi)
+ */
+export const getDelete1Url = (id: string,) => {
+
+
+  
+
+  return `/api/v1/categories/${id}`
+}
+
+export const delete1 = async (id: string, options?: RequestInit): Promise<void> => {
+  
+  return petMutator<void>(getDelete1Url(id),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getDelete1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delete1>>, TError,{id: string}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof delete1>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['delete1'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof delete1>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  delete1(id,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type Delete1MutationResult = NonNullable<Awaited<ReturnType<typeof delete1>>>
+    
+    export type Delete1MutationError = unknown
+
+    /**
+ * @summary Hapus kategori (409 bila masih dipakai transaksi)
+ */
+export const useDelete1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delete1>>, TError,{id: string}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof delete1>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getDelete1MutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * @summary Ubah nama dan/atau status arsip
+ */
+export const getUpdate1Url = (id: string,) => {
+
+
+  
+
+  return `/api/v1/categories/${id}`
+}
+
+export const update1 = async (id: string,
+    updateCategoryRequest: UpdateCategoryRequest, options?: RequestInit): Promise<Category> => {
+  
+  return petMutator<Category>(getUpdate1Url(id),
+  {      
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateCategoryRequest,)
+  }
+);}
+
+
+
+
+export const getUpdate1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof update1>>, TError,{id: string;data: UpdateCategoryRequest}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof update1>>, TError,{id: string;data: UpdateCategoryRequest}, TContext> => {
+
+const mutationKey = ['update1'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof update1>>, {id: string;data: UpdateCategoryRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  update1(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type Update1MutationResult = NonNullable<Awaited<ReturnType<typeof update1>>>
+    export type Update1MutationBody = UpdateCategoryRequest
+    export type Update1MutationError = unknown
+
+    /**
+ * @summary Ubah nama dan/atau status arsip
+ */
+export const useUpdate1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof update1>>, TError,{id: string;data: UpdateCategoryRequest}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof update1>>,
+        TError,
+        {id: string;data: UpdateCategoryRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdate1MutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * Cursor dan sort dipakai bersama: cursor berisi posisi terakhir sesuai sort terpilih.
+ * @summary Daftar transaksi berjalan (keyset pagination) + total sesuai filter
+ */
+export const getList1Url = (params?: List1Params,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/transactions?${stringifiedParams}` : `/api/v1/transactions`
+}
+
+export const list1 = async (params?: List1Params, options?: RequestInit): Promise<TransactionPage> => {
+  
+  return petMutator<TransactionPage>(getList1Url(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getList1QueryKey = (params?: List1Params,) => {
+    return [
+    `/api/v1/transactions`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getList1QueryOptions = <TData = Awaited<ReturnType<typeof list1>>, TError = unknown>(params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getList1QueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof list1>>> = ({ signal }) => list1(params, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type List1QueryResult = NonNullable<Awaited<ReturnType<typeof list1>>>
+export type List1QueryError = unknown
+
+
+export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = unknown>(
+ params: undefined |  List1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof list1>>,
+          TError,
+          Awaited<ReturnType<typeof list1>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = unknown>(
+ params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof list1>>,
+          TError,
+          Awaited<ReturnType<typeof list1>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = unknown>(
+ params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Daftar transaksi berjalan (keyset pagination) + total sesuai filter
+ */
+
+export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = unknown>(
+ params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getList1QueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+
 /**
  * @summary Health check publik
  */

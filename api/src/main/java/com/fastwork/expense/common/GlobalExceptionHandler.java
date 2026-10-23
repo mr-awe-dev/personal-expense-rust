@@ -72,35 +72,40 @@ public class GlobalExceptionHandler {
                 .body(ApiError.of("MALFORMED_REQUEST", "Permintaan tidak dapat dibaca"));
     }
 
-  @ExceptionHandler(NoHandlerFoundException.class)
-  public ResponseEntity<ApiError> handleNoHandler(NoHandlerFoundException ex) {
-    return ResponseEntity.status(HttpStatus.NOT_FOUND)
-        .body(ApiError.of("NOT_FOUND", "Endpoint tidak ditemukan"));
-  }
+    @ExceptionHandler(NoHandlerFoundException.class)
+    public ResponseEntity<ApiError> handleNoHandler(NoHandlerFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiError.of("NOT_FOUND", "Endpoint tidak ditemukan"));
+    }
 
-  @ExceptionHandler(NoResourceFoundException.class)
-  public ResponseEntity<ApiError> handleNoResource(NoResourceFoundException ex) {
-    return ResponseEntity.status(HttpStatus.NOT_FOUND)
-        .body(ApiError.of("NOT_FOUND", "Endpoint tidak ditemukan"));
-  }
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiError> handleNoResource(NoResourceFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiError.of("NOT_FOUND", "Endpoint tidak ditemukan"));
+    }
 
-  @ExceptionHandler(ErrorResponseException.class)
-  public ResponseEntity<ApiError> handleErrorResponse(ErrorResponseException ex) {
-    HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
-    HttpStatus resolved = status == null ? HttpStatus.INTERNAL_SERVER_ERROR : status;
-    return ResponseEntity.status(resolved)
-        .body(ApiError.of(resolved.name(), ex.getBody().getDetail()));
-  }
+    @ExceptionHandler(ErrorResponseException.class)
+    public ResponseEntity<ApiError> handleErrorResponse(ErrorResponseException ex) {
+        HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+        HttpStatus resolved = status == null ? HttpStatus.INTERNAL_SERVER_ERROR : status;
+        return ResponseEntity.status(resolved)
+                .body(ApiError.of(resolved.name(), ex.getBody().getDetail()));
+    }
 
     @ExceptionHandler(ResponseStatusException.class)
-  public ResponseEntity<ApiError> handleResponseStatus(ResponseStatusException ex) {
-    HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
-    HttpStatus resolved = status == null ? HttpStatus.INTERNAL_SERVER_ERROR : status;
-    return ResponseEntity.status(resolved)
-        .body(ApiError.of(resolved.name(), ex.getReason() == null ? resolved.getReasonPhrase() : ex.getReason()));
-  }
+    public ResponseEntity<ApiError> handleResponseStatus(ResponseStatusException ex) {
+        HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+        HttpStatus resolved = status == null ? HttpStatus.INTERNAL_SERVER_ERROR : status;
+        return ResponseEntity.status(resolved)
+                .body(
+                        ApiError.of(
+                                resolved.name(),
+                                ex.getReason() == null
+                                        ? resolved.getReasonPhrase()
+                                        : ex.getReason()));
+    }
 
-  @ExceptionHandler(AccessDeniedException.class)
+    @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ApiError.of("FORBIDDEN", "Akses ditolak"));

@@ -1,12 +1,12 @@
-import { NavLink, Outlet } from 'react-router'
-import { BarChart3, CalendarDays, Plus, Receipt, Settings2 } from 'lucide-react'
+import { NavLink, Outlet, useNavigate } from 'react-router'
+import { BarChart3, CalendarDays, Plus, Receipt, Tags, Settings2 } from 'lucide-react'
 import { STRINGS } from '~/lib/strings'
 import { cn } from '~/lib/cn'
-import { useToast } from '~/components/toast'
 
 const NAV_ITEMS = [
   { to: '/', label: STRINGS.nav.today, icon: CalendarDays, end: true },
   { to: '/transaksi', label: STRINGS.nav.transactions, icon: Receipt, end: false },
+  { to: '/kategori', label: STRINGS.nav.categories, icon: Tags, end: false },
   { to: '/ringkasan', label: STRINGS.nav.summary, icon: BarChart3, end: false },
   { to: '/pengaturan', label: STRINGS.nav.settings, icon: Settings2, end: false },
 ] as const
@@ -30,13 +30,13 @@ export function AppShell() {
 }
 
 function QuickAddButton() {
-  const { show } = useToast()
+  const navigate = useNavigate()
 
   return (
     <button
       type="button"
       aria-label={STRINGS.common.addTransaction}
-      onClick={() => show(STRINGS.quickAdd.comingSoon)}
+      onClick={() => void navigate('/transaksi?add=1')}
       className={cn(
         'fixed right-4 z-40 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform active:scale-95',
         'bottom-[calc(var(--nav-height)+1rem+var(--spacing-safe-b))] md:bottom-6',

@@ -1,10 +1,409 @@
-import { PageShell, PlaceholderNotice } from '~/components/layout/page'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Pencil, Trash2 } from 'lucide-react'
+import {
+  upsert as upsertTransaction,
+  _delete as deleteTransaction,
+  useList1,
+  getList1QueryKey,
+} from '~/api/generated/pet'
+import {
+  List1Sort,
+  type List1Params,
+  type List1Type,
+  type Transaction,
+  type UpsertTransactionRequest,
+} from '~/api/generated/model'
+import { ApiError } from '~/api/mutator'
+import { PageShell } from '~/components/layout/page'
+import { Button } from '~/components/ui/button'
+import { Card, CardContent } from '~/components/ui/card'
+import { EmptyState, ErrorState } from '~/components/ui/states'
+import { Input } from '~/components/ui/input'
+import { Label } from '~/components/ui/label'
+import TransactionForm from '~/features/transactions/transaction-form'
 import { STRINGS } from '~/lib/strings'
+import { cn } from '~/lib/cn'
+import { formatRupiah, formatShortDate } from '~/lib/format'
+import { useToast } from '~/components/toast'
+
+const PAGE_SIZE = 50
+
+const SORT_KEYS: Array<(typeof List1Sort)[keyof typeof List1Sort]> = [
+  List1Sort.DATE_DESC,
+  List1Sort.DATE_ASC,
+  List1Sort.AMOUNT_DESC,
+  List1Sort.AMOUNT_ASC,
+  List1Sort.CATEGORY_ASC,
+  List1Sort.CATEGORY_DESC,
+]
+
+const TYPE_FILTERS = [
+  { value: undefined, label: STRINGS.transactions.filterAll },
+  { value: 'EXPENSE', label: STRINGS.transactions.filterExpense },
+  { value: 'INCOME', label: STRINGS.transactions.filterIncome },
+] as Array<{ value?: List1Type; label: string }>
+
+type ExtraPage = { items: Transaction[]; nextCursor?: string }
+
+function useKeyOf(values: unknown[]): string {
+  return useMemo(() => JSON.stringify(values), [values])
+}
+
+function useExtraPages(
+  extraState: { key: string; pages: ExtraPage[] },
+  filterKey: string,
+): ExtraPage[] {
+  return useMemo(
+    () => (extraState.key === filterKey ? extraState.pages : []),
+    [extraState, filterKey],
+  )
+}
+
+function useCombinedItems(head: Transaction[], extras: ExtraPage[]): Transaction[] {
+  return useMemo(() => [...head, ...extras.flatMap((page) => page.items)], [head, extras])
+}
+
+function errorText(error: unknown): string {
+  if (error instanceof ApiError) return error.message
+  return STRINGS.errors.unknown
+}
 
 export default function TransactionsPage() {
+  const queryClient = useQueryClient()
+  const { show } = useToast()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  const [type, setType] = useState<List1Type | undefined>(undefined)
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [searchInput, setSearchInput] = useState('')
+  const [debouncedQ, setDebouncedQ] = useState('')
+  const [sort, setSort] = useState<List1Params['sort']>(List1Sort.DATE_DESC)
+  // Halaman tambahan dimuat via tombol Muat lagi; halaman pertama live dari react-query.
+  // extras disimpan bersama kunci filter aktif sehingga perubahan filter otomatis diabaikan.
+  const filterKey = useKeyOf([type, from, to, debouncedQ, sort])
+  const [extraState, setExtraState] = useState<{ key: string; pages: ExtraPage[] }>({
+    key: '',
+    pages: [],
+  })
+  const extraPages = useExtraPages(extraState, filterKey)
+  const [editing, setEditing] = useState<Transaction | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQ(searchInput.trim()), 300)
+    return () => window.clearTimeout(timer)
+  }, [searchInput])
+
+  const baseParams = useMemo<List1Params>(
+    () => ({
+      type,
+      from: from || undefined,
+      to: to || undefined,
+      q: debouncedQ || undefined,
+      sort,
+      limit: PAGE_SIZE,
+    }),
+    [type, from, to, debouncedQ, sort],
+  )
+
+  const headQuery = useList1(baseParams)
+
+  const openAdd = searchParams.get('add') === '1'
+
+  const invalidateList = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: getList1QueryKey() })
+  }, [queryClient])
+
+  const loadMore = useCallback(async () => {
+    const appended = extraPages[extraPages.length - 1]?.nextCursor ?? headQuery.data?.nextCursor
+    if (!appended) return
+    const params: List1Params = { ...baseParams, cursor: appended }
+    try {
+      const page = await fetchListPage(params)
+      setExtraState((current) => ({
+        key: filterKey,
+        pages: [
+          ...(current.key === filterKey ? current.pages : []),
+          { items: page.items ?? [], nextCursor: page.nextCursor },
+        ],
+      }))
+    } catch (error) {
+      show(errorText(error), { variant: 'error' })
+    }
+  }, [extraPages, headQuery.data, baseParams, filterKey, show])
+
+  // Undo delete = PUT ulang (upsert idempotent) dengan ID dan data yang sama.
+  const restoreMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpsertTransactionRequest }) =>
+      upsertTransaction(id, data),
+    onSuccess: invalidateList,
+    onError: (error) => {
+      show(errorText(error), { variant: 'error' })
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteTransaction(id),
+    onSuccess: (_result, id) => {
+      const allRows = [...(headQuery.data?.items ?? []), ...extraPages.flatMap((page) => page.items)]
+      const removed = allRows.find((transaction) => transaction.id === id)
+      show(STRINGS.transactions.deleted, {
+        variant: 'success',
+        action:
+          removed && removed.id
+            ? {
+                label: STRINGS.quickAdd.undo,
+                onClick: () => {
+                  const body: UpsertTransactionRequest = {
+                    date: removed.date ?? '',
+                    type: removed.type ?? 'EXPENSE',
+                    categoryId: removed.categoryId,
+                    description: removed.description ?? '',
+                    amount: removed.amount ?? 0,
+                  }
+                  restoreMutation.mutate({ id: removed.id as string, data: body })
+                },
+              }
+            : undefined,
+      })
+      setExtraState({ key: filterKey, pages: [] })
+      invalidateList()
+    },
+    onError: (error) => {
+      show(errorText(error), { variant: 'error' })
+    },
+  })
+
+  const totals = headQuery.data?.totals
+  const headItems = headQuery.data?.items ?? []
+  const currentCursor =
+    extraPages.length > 0
+      ? extraPages[extraPages.length - 1]?.nextCursor
+      : headQuery.data?.nextCursor
+  const items = useCombinedItems(headItems, extraPages)
+  const hasFilter = Boolean(type || from || to || debouncedQ)
+
   return (
-    <PageShell title={STRINGS.transactions.title}>
-      <PlaceholderNotice message={STRINGS.transactions.placeholder} />
+    <PageShell
+      title={STRINGS.transactions.title}
+      description={STRINGS.transactions.description}
+    >
+      <div className="flex flex-col gap-3">
+        <div
+          role="group"
+          aria-label={STRINGS.transactions.filterAll}
+          className="grid grid-cols-3 gap-1 rounded-lg border border-input p-1"
+        >
+          {TYPE_FILTERS.map(({ value, label }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => setType(value)}
+              aria-pressed={type === value}
+              className={cn(
+                'tap-target rounded-md text-sm font-medium transition-colors',
+                type === value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-36 flex-1">
+            <Label htmlFor="tx-from">{STRINGS.transactions.fromLabel}</Label>
+            <Input
+              id="tx-from"
+              type="date"
+              value={from}
+              onChange={(event) => setFrom(event.target.value)}
+            />
+          </div>
+          <div className="min-w-36 flex-1">
+            <Label htmlFor="tx-to">{STRINGS.transactions.toLabel}</Label>
+            <Input
+              id="tx-to"
+              type="date"
+              value={to}
+              onChange={(event) => setTo(event.target.value)}
+            />
+          </div>
+          <div className="min-w-36 flex-1">
+            <Label htmlFor="tx-q">{STRINGS.transactions.searchLabel}</Label>
+            <Input
+              id="tx-q"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder={STRINGS.transactions.searchPlaceholder}
+            />
+          </div>
+          <div className="min-w-40 flex-1">
+            <Label htmlFor="tx-sort">{STRINGS.transactions.sortLabel}</Label>
+            <select
+              id="tx-sort"
+              value={sort}
+              onChange={(event) => {
+                const value = SORT_KEYS.find((key) => key === event.target.value)
+                if (value) setSort(value)
+              }}
+              className="tap-target w-full rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {SORT_KEYS.map((key) => (
+                <option key={key} value={key}>
+                  {STRINGS.transactions.sortOptions[key]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {totals ? (
+          <Card>
+            <CardContent className="flex flex-wrap gap-x-6 gap-y-1 px-4 py-3 text-sm">
+              <span className="font-semibold">{STRINGS.transactions.totalsLabel}</span>
+              <span>
+                {STRINGS.transactions.totalIncome}: {formatRupiah(totals.income ?? 0)}
+              </span>
+              <span>
+                {STRINGS.transactions.totalExpense}: {formatRupiah(totals.expense ?? 0)}
+              </span>
+              <span className={cn((totals.net ?? 0) < 0 ? 'text-destructive' : 'text-success')}>
+                {STRINGS.transactions.totalNet}: {formatRupiah(totals.net ?? 0)}
+              </span>
+            </CardContent>
+          </Card>
+        ) : null}
+      </div>
+
+      {headQuery.isError ? (
+        <ErrorState
+          message={errorText(headQuery.error)}
+          onRetry={() => void headQuery.refetch()}
+        />
+      ) : null}
+
+      {headQuery.isPending ? (
+        <p className="text-sm text-muted-foreground">{STRINGS.common.loading}</p>
+      ) : null}
+
+      {items.length === 0 && !headQuery.isPending && !headQuery.isError ? (
+        <EmptyState
+          message={hasFilter ? STRINGS.transactions.emptyFiltered : STRINGS.transactions.empty}
+        />
+      ) : null}
+
+      <ul className="flex flex-col">
+        {items.map((transaction) => (
+          <li
+            key={transaction.id}
+            className="flex items-center gap-2 rounded-lg px-2 py-2 hover:bg-accent/60"
+          >
+            <span className="w-24 shrink-0 text-sm text-muted-foreground">
+              {formatShortDate(transaction.date ?? '')}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-sm" title={transaction.description}>
+              {transaction.description && transaction.description.length > 0
+                ? transaction.description
+                : '—'}
+              <span className="ml-2 text-xs text-muted-foreground">
+                {transaction.categoryName ??
+                  (transaction.type === 'INCOME'
+                    ? STRINGS.transactions.income
+                    : STRINGS.transactions.noCategory)}
+              </span>
+            </span>
+            <span
+              className={cn(
+                'shrink-0 text-sm font-medium tabular-nums',
+                transaction.type === 'INCOME' ? 'text-success' : 'text-foreground',
+              )}
+            >
+              {transaction.type === 'INCOME' ? '+' : '-'} {formatRupiah(transaction.amount ?? 0)}
+            </span>
+            <span className="flex shrink-0 items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={STRINGS.quickAdd.editTitle}
+                onClick={() => {
+                  setEditing(transaction)
+                  setFormOpen(true)
+                }}
+              >
+                <Pencil aria-hidden />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={STRINGS.categories.delete}
+                disabled={deleteMutation.isPending}
+                onClick={() => deleteMutation.mutate(transaction.id as string)}
+              >
+                <Trash2 aria-hidden />
+              </Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      {currentCursor && !headQuery.isPending ? (
+        <Button variant="outline" onClick={() => void loadMore()}>
+          {STRINGS.transactions.loadMore}
+        </Button>
+      ) : null}
+
+      {formOpen || openAdd ? (
+        <TransactionForm
+          key={editing?.id ?? 'add'}
+          editing={editing}
+          onClose={() => {
+            setFormOpen(false)
+            setEditing(null)
+            if (openAdd) {
+              const params = new URLSearchParams(searchParams)
+              params.delete('add')
+              setSearchParams(params, { replace: true })
+            }
+          }}
+        />
+      ) : null}
     </PageShell>
   )
+}
+
+async function fetchListPage(params: List1Params): Promise<{
+  items?: Transaction[]
+  nextCursor?: string
+}> {
+  const search = new URLSearchParams()
+  if (params.type) search.set('type', params.type)
+  if (params.from) search.set('from', params.from)
+  if (params.to) search.set('to', params.to)
+  if (params.q) search.set('q', params.q)
+  if (params.categoryId) search.set('categoryId', params.categoryId)
+  if (params.sort) search.set('sort', params.sort)
+  if (params.cursor) search.set('cursor', params.cursor)
+  if (params.limit !== undefined) search.set('limit', String(params.limit))
+  const query = search.toString()
+  const response = await fetch(`/api/v1/transactions${query ? `?${query}` : ''}`, {
+    credentials: 'include',
+  })
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as {
+      code?: string
+      message?: string
+    } | null
+    throw new ApiError(response.status, {
+      code: body?.code ?? 'UNKNOWN',
+      message: body?.message ? body.message : 'Terjadi kesalahan pada server.',
+    })
+  }
+  return (await response.json()) as {
+    items?: Transaction[]
+    nextCursor?: string
+  }
 }
