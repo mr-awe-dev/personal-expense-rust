@@ -1,21 +1,26 @@
-﻿import { useState } from 'react'
-import { ArchiveRestore, Archive, Pencil, Trash2, Plus } from 'lucide-react'
+﻿import { useMemo, useState } from 'react'
+import { ArchiveRestore, Archive, Coins, Pencil, Trash2, Plus } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   create as createCategory,
   update1 as updateCategory,
-  delete1 as deleteCategory,
+  delete2 as deleteCategory,
   useList,
+  useList2,
   getListQueryKey,
+  getList2QueryKey,
 } from '~/api/generated/pet'
-import type { Category } from '~/api/generated/model'
+import type { Budget, Category } from '~/api/generated/model'
 import { ApiError, NetworkError } from '~/api/mutator'
 import { PageShell } from '~/components/layout/page'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
 import { EmptyState, ErrorState } from '~/components/ui/states'
 import { Input } from '~/components/ui/input'
+import BudgetDialog from '~/features/budgets/budget-dialog'
 import { STRINGS } from '~/lib/strings'
+import { cn } from '~/lib/cn'
+import { formatRupiah } from '~/lib/format'
 import { useToast } from '~/components/toast'
 
 type TxType = 'EXPENSE' | 'INCOME'
@@ -30,8 +35,22 @@ export default function CategoriesPage() {
   const queryClient = useQueryClient()
   const { show } = useToast()
   const categories = useList({ includeArchived: true })
+  const budgets = useList2()
+  const [budgetFor, setBudgetFor] = useState<Category | null>(null)
 
-  const invalidate = () => void queryClient.invalidateQueries({ queryKey: getListQueryKey() })
+  const budgetByCategory = useMemo(() => {
+    const map = new Map<string, Budget>()
+    for (const budget of budgets.data ?? []) {
+      map.set(budget.categoryId as string, budget)
+    }
+    return map
+  }, [budgets.data])
+
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: getListQueryKey() })
+    void queryClient.invalidateQueries({ queryKey: getList2QueryKey() })
+    void queryClient.invalidateQueries({ queryKey: ['/api/v1/today'] })
+  }
 
   const createMutation = useMutation({
     mutationFn: (data: { type: TxType; name: string }) => createCategory(data),
@@ -118,10 +137,12 @@ export default function CategoriesPage() {
         items={expenses}
         emptyMessage={STRINGS.categories.emptyExpense}
         busy={busy}
+        budgets={budgetByCategory}
         onCreate={(name) => createMutation.mutate({ type: 'EXPENSE', name })}
         onRename={(id, name) => renameMutation.mutate({ id, name })}
         onArchive={(id, archived) => archiveMutation.mutate({ id, archived })}
         onDelete={(id) => deleteMutation.mutate(id)}
+        onOpenBudget={(category) => setBudgetFor(category)}
       />
       <CategorySection
         title={STRINGS.categories.incomeTitle}
@@ -134,6 +155,14 @@ export default function CategoriesPage() {
         onArchive={(id, archived) => archiveMutation.mutate({ id, archived })}
         onDelete={(id) => deleteMutation.mutate(id)}
       />
+      {budgetFor ? (
+        <BudgetDialog
+          key={budgetFor.id}
+          category={budgetFor}
+          existing={budgetByCategory.get(budgetFor.id as string) ?? null}
+          onClose={() => setBudgetFor(null)}
+        />
+      ) : null}
     </PageShell>
   )
 }
@@ -144,10 +173,12 @@ type SectionProps = {
   items: Category[]
   emptyMessage: string
   busy: boolean
+  budgets?: Map<string, Budget>
   onCreate: (name: string) => void
   onRename: (id: string, name: string) => void
   onArchive: (id: string, archived: boolean) => void
   onDelete: (id: string) => void
+  onOpenBudget?: (category: Category) => void
 }
 
 function CategorySection(props: SectionProps) {
@@ -220,7 +251,31 @@ function CategorySection(props: SectionProps) {
                   </form>
                 ) : (
                   <>
-                    <span className="truncate text-sm">{category.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm">{category.name}</span>
+                    {props.type === 'EXPENSE' ? (
+                      <button
+                        type="button"
+                        onClick={() => props.onOpenBudget?.(category)}
+                        aria-label={
+                          props.budgets?.has(category.id as string)
+                            ? STRINGS.budgets.edit
+                            : STRINGS.budgets.set
+                        }
+                        className={cn(
+                          'tap-target flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors',
+                          props.budgets?.has(category.id as string)
+                            ? 'border-primary/40 bg-accent text-accent-foreground'
+                            : 'border-dashed border-input text-muted-foreground',
+                        )}
+                      >
+                        <Coins aria-hidden className="size-3" />
+                        {props.budgets?.has(category.id as string) ? (
+                          <BudgetChipLabel budget={props.budgets.get(category.id as string) as Budget} />
+                        ) : (
+                          STRINGS.budgets.chip
+                        )}
+                      </button>
+                    ) : null}
                     <span className="flex items-center gap-1">
                       <Button
                         variant="ghost"
@@ -284,6 +339,16 @@ function CategorySection(props: SectionProps) {
         })}
       </CardContent>
     </Card>
+  )
+}
+
+function BudgetChipLabel({ budget }: { budget: Budget }) {
+  const period =
+    budget.period === 'MONTHLY' ? STRINGS.budgets.periodMonthly : STRINGS.budgets.periodDaily
+  return (
+    <span>
+      {formatRupiah(budget.amount ?? 0)} · {period}
+    </span>
   )
 }
 

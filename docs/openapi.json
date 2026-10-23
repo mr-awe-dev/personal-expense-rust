@@ -12,6 +12,12 @@
     "name" : "Ops",
     "description" : "Endpoint operasional"
   }, {
+    "name" : "Today",
+    "description" : "Ringkasan hari ini: sisa batas harian & kategori ber-budget harian"
+  }, {
+    "name" : "Budgets",
+    "description" : "Budget per kategori pengeluaran (daily/monthly)"
+  }, {
     "name" : "Auth",
     "description" : "Login, logout, ganti password"
   }, {
@@ -112,6 +118,63 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/budgets/{categoryId}" : {
+      "put" : {
+        "tags" : [ "Budgets" ],
+        "summary" : "Upsert budget kategori (1 kategori = 1 budget)",
+        "operationId" : "upsert_1",
+        "parameters" : [ {
+          "name" : "categoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpsertBudgetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Budget"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Budgets" ],
+        "summary" : "Hapus budget kategori",
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "name" : "categoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -292,7 +355,7 @@
       "delete" : {
         "tags" : [ "Categories" ],
         "summary" : "Hapus kategori (409 bila masih dipakai transaksi)",
-        "operationId" : "delete_1",
+        "operationId" : "delete_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -431,6 +494,34 @@
         }
       }
     },
+    "/api/v1/today" : {
+      "get" : {
+        "tags" : [ "Today" ],
+        "summary" : "Total pengeluaran, sisa batas harian, status, dan rincian kategori harian",
+        "operationId" : "today",
+        "parameters" : [ {
+          "name" : "date",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Today"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health" : {
       "get" : {
         "tags" : [ "Ops" ],
@@ -445,6 +536,28 @@
                   "type" : "object",
                   "additionalProperties" : {
                     "type" : "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/budgets" : {
+      "get" : {
+        "tags" : [ "Budgets" ],
+        "summary" : "Daftar budget milik user (ikut kategorinya, termasuk yang diarsipkan)",
+        "operationId" : "list_2",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Budget"
                   }
                 }
               }
@@ -513,6 +626,61 @@
           "amount" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "UpsertBudgetRequest" : {
+        "type" : "object",
+        "properties" : {
+          "period" : {
+            "type" : "string",
+            "enum" : [ "DAILY", "MONTHLY" ]
+          },
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 999999999999,
+            "minimum" : 0
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "amount", "period" ]
+      },
+      "Budget" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "categoryArchived" : {
+            "type" : "boolean"
+          },
+          "period" : {
+            "type" : "string",
+            "enum" : [ "DAILY", "MONTHLY" ]
+          },
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "description" : {
+            "type" : "string"
           },
           "createdAt" : {
             "type" : "string",
@@ -727,6 +895,64 @@
             "format" : "int64"
           },
           "net" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "Today" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "dailyLimit" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "spentToday" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "remaining" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "AMAN", "WASPADA", "MELEBIHI" ]
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TodayCategory"
+            }
+          }
+        }
+      },
+      "TodayCategory" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "categoryArchived" : {
+            "type" : "boolean"
+          },
+          "limitAmount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "spent" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "remaining" : {
             "type" : "integer",
             "format" : "int64"
           }

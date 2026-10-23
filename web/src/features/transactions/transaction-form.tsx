@@ -81,9 +81,11 @@ function formStateFor(editing: Transaction | null): FormState {
 export default function TransactionForm({
   editing,
   onClose,
+  onSaved,
 }: {
   editing: Transaction | null
   onClose: () => void
+  onSaved?: (saved: Transaction) => void
 }) {
   const queryClient = useQueryClient()
   const { show } = useToast()
@@ -134,6 +136,7 @@ export default function TransactionForm({
       upsertTransaction(id, data),
     onSuccess: (saved) => {
       void queryClient.invalidateQueries({ queryKey: getList1QueryKey() })
+      onSaved?.(saved)
       if (editing) {
         show(STRINGS.quickAdd.edited, { variant: 'success' })
         onClose()
