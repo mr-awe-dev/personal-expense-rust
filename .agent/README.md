@@ -116,6 +116,26 @@ Validation performed: `typecheck`, `lint`, `test` (9/9), `build:check` (122.6 kB
 `pnpm install --frozen-lockfile` — all passed. `mvn verify` and Docker-backed tests remain unrun;
 see `testing.md` and `known-issues.md`. Details in `task-history.md`.
 
+## Pending tasks (queue)
+
+Ordered; re-verify against source before acting on any item.
+
+1. **Push the repository** — `git remote add origin <url>` then `git push -u origin main`. Blocked
+   until a remote URL and credentials exist (see `known-issues.md` issue 2).
+2. **Run the API suite once** — set `JAVA_HOME`/`PATH` to `C:\Program Files\Java\jdk-21\bin` (the
+   default `java` shim hangs) and run `cd api && mvn -B -ntp verify`. Without Docker the
+   Testcontainers tests self-skip (`disabledWithoutDocker = true` in
+   `api/src/test/java/com/fastwork/expense/PostgresIntegrationTest.java`), but `OpenApiExportTest`
+   still refreshes `docs/openapi.json`, which validates the 2026-10-23 CI fix end-to-end and the
+   Spotless `apply` binding. **Update `testing.md` and `known-issues.md` after running.**
+3. **Verify the Docker daemon** — `docker info` timed out on 2026-10-23; retry and, if reachable,
+   run the container-based tests or the Compose stack, then re-run `mvn verify` in full.
+4. **Resolve `docs/SKILL-UI-UX.md`** — it describes a different app with a conflicting palette;
+   either align it with the implemented teal tokens (`web/src/styles/index.css`) or mark it explicitly
+   non-normative (see `known-issues.md` issue 1).
+5. **Start milestone M1** — categories/sources + Quick-Add + transaction list with idempotent
+   upsert; milestone map in `business-logic.md` and spec §11.
+
 ## Required task workflow
 
 1. Read this index and the memory notes relevant to the request.

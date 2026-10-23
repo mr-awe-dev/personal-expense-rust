@@ -9,7 +9,7 @@ Repository-relative paths only. Files not listed are either trivial or build out
 | `package.json` | pnpm root manifest; scripts delegate to `@pet/web`; `packageManager: pnpm@10.15.0`; `engines.node >=20.19` |
 | `pnpm-workspace.yaml` | Workspace packages: `web` only; `onlyBuiltDependencies: [esbuild, workbox-build]` |
 | `pnpm-lock.yaml` | **Authoritative** workspace lockfile (lockfileVersion 9.0; importers `.` and `web`) |
-| `opencode.json` | OpenCode config; `instructions: [".agent/README.md"]` |
+| `opencode.json` | OpenCode config (`instructions: [".agent/README.md"]`, provider Qwen via env var) — **gitignored & untracked since commit `74ebe2b`**, never commit it |
 | `AGENTS.md` | Repository-wide agent workflow (mandatory steps for every task) |
 | `SETUP.md`, `FIRST-RUN-ONBOARDING-PROMPT.md`, `START-NEW-CHAT-PROMPT.md` | Agent-kit documentation |
 | `.editorconfig` | 2-space/LF everywhere; Java 4-space, max line 120; MD keeps trailing whitespace |
