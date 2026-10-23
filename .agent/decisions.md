@@ -105,6 +105,22 @@ another's. **Implemented and tested in M1 (2026-10-23).**
 `transactions.closing_id` is set; data stays and can be exported or reopened.
 *Rationale:* spec §5.7 and decision O6.
 
+### D23 — Budget upsert is server-keyed; one budget per (user, category) (M2)
+`PUT /budgets/{categoryId}` re-uses the existing row (missing → server UUIDv7); the category must
+be an owned EXPENSE category (404/422 otherwise). Budget undo-after-delete re-PUTs the previous
+payload, mirroring the transaction undo.
+*Rationale:* the spec key (§6: `unique (user_id, category_id)`) makes "upsert by category" the
+natural HTTP shape; no client ID knowledge is needed since budgets are never offline-queued.
+*Status:* **Implemented and tested in M2 (2026-10-24).**
+
+### D24 — The Today card reads only daily budgets; "today" is the user's timezone (M2)
+`GET /today` defaults to `LocalDate.now(ZoneId.of(user.timezone))` (UTC fallback) and joins only
+`period = 'DAILY'` budgets with that day's unclosed expense per category. Status thresholds live in
+`TodayStatus.of`: `< 0.8 → AMAN`, `<= 1 → WASPADA`, `> 1 → MELEBIHI`.
+*Rationale:* spec §5.4/§10.9; the client must not duplicate the arithmetic (D5).
+*Trade-off:* monthly budgets do not surface anywhere yet (M3 dashboard work).
+*Status:* **Implemented and tested in M2 (2026-10-24).**
+
 ## Deferred
 
 ### D19 — 2FA / passkeys

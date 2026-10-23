@@ -7,8 +7,7 @@ Rupiah, plus a Spring Boot API and PostgreSQL backend. Single account today (rol
 for multi-user later.
 
 Source of truth for intent: `docs/Functional_Specification_Personal_Expense_Tracker_v5_SpringBoot.md`
-(spec v5). That document describes the **target** product; the code currently implements **M0 only**
-(secure login from a phone).
+(spec v5). The code implements **M0–M2**; summary, closing and export are still spec-only.
 
 ## Users
 
@@ -27,12 +26,13 @@ Primary device: phone; laptop is secondary through the same responsive layout.
 | Login / logout / profile / change password | Implemented | `api/src/main/java/com/fastwork/expense/auth/AuthController.java`, `api/src/main/java/com/fastwork/expense/user/UserController.java` |
 | Categories & income sources CRUD | Implemented (M1) | `api/src/main/java/com/fastwork/expense/category/`, `web/src/features/categories/categories-page.tsx` |
 | Transactions: list/totals, add/edit/delete with undo, idempotent upsert | Implemented (M1) | `api/src/main/java/com/fastwork/expense/transaction/`, `web/src/features/transactions/` |
-| Budgets, closing, summary, export | **Not implemented** | Spec §7 lists endpoints that do not exist |
-| Offline outbox, rate limit, Excel export | **Not implemented** | No outbox code, no Bucket4j in `api/pom.xml`, no POI in `api/pom.xml` |
+| Budgets per expense category (CRUD + chips in Kategori) | Implemented (M2) | `api/src/main/java/com/fastwork/expense/budget/`, `web/src/features/budgets/budget-dialog.tsx` |
+| "Hari Ini": daily limit status + daily-budget breakdown + today's transactions | Implemented (M2) | `api/src/main/java/com/fastwork/expense/today/`, `web/src/features/today/today-page.tsx` |
+| Summary/dashboard (SQL aggregation), closing, Excel export | **Not implemented (M3/M4)** | Spec §7 lists endpoints that do not exist |
+| Offline outbox, rate limit | **Not implemented (M5)** | No outbox code, no Bucket4j in `api/pom.xml` |
 
-Web pages `Hari Ini` and `Ringkasan` remain placeholders
-(`web/src/features/today/today-page.tsx`, `web/src/features/summary/summary-page.tsx`).
-`Transaksi` and `Kategori` are real pages since M1.
+The `Ringkasan` page remains a placeholder (`web/src/features/summary/summary-page.tsx`);
+`Hari Ini`, `Transaksi` and `Kategori` are real pages since M2.
 
 ## Major workflows (implemented)
 
@@ -51,11 +51,19 @@ Web pages `Hari Ini` and `Ringkasan` remain placeholders
    rows can be edited (same form) or deleted with undo (re-PUT restore).
 8. **Categories (M1)** — grouped Expense/Income-source sections, inline create, rename, archive,
    delete blocked with 409 while referenced.
+9. **Budgets (M2)** — from Kategori, expense rows open the budget dialog (period
+   DAILY/MONTHLY, amount, optional description); one budget per category; delete comes with
+   an undo that re-PUTs the previous payload; archived categories keep their budgets.
+10. **"Hari Ini" (M2)** — the daily-limit card shows the remaining allowance, a progress bar and
+    the AMAN/WASPADA/MELEBIHI status (used < 80% / ≤ 100% / > 100%); without a limit it shows
+    today's total plus a "Atur batas harian" dialog that PATCHes `/me`; below are the daily
+    budgets (spent/limit/remaining per category) and today's running transactions with
+    edit/delete/undo.
 
 ## Milestones
 
-Spec §11 defines M0–M5. **M0 and M1 are done** (M1 completed on 2026-10-23, see
-`business-logic.md`); M2 (budgets + daily-limit alerts) is next.
+Spec §11 defines M0–M5. **M0–M2 are done** (M2 completed on 2026-10-24, see `task-history.md`);
+M3 (summary & dashboard) is next.
 
 ## Language / locale
 

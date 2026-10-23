@@ -55,6 +55,21 @@ Config: `web/playwright.config.ts` — `testDir: ./e2e`, device `Pixel 7`, `base
   restricting a foreign id to PUT/PATCH/DELETE → 404 without side effects, filters (type, date
   range, q search), totals from the filter, keyset pagination (limit 2 over 4 rows), all six sort
   orders, PATCH per-field update, delete → undo via re-PUT restore.
+- `api/src/test/java/com/fastwork/expense/budget/BudgetFlowTest.java` — 9 tests: unauthenticated
+  401, idempotent PUT (update, no duplicate row), income category 422, unknown category 404,
+  validation 400 (amount < 0, amount > max, invalid period, 201-char description), list join keeps
+  category names ordered A-Z and exposes `categoryArchived`, delete 204 then repeated 404, budgets
+  of archived categories stay listed, and the foreign budget is invisible/untouchable (singular
+  listing per user).
+- `api/src/test/java/com/fastwork/expense/today/TodayFlowTest.java` — 9 tests: unauthenticated 401,
+  no daily limit → `dailyLimit`/`remaining`/`status` absent, thresholds AMAN (< 80%)/WASPADA
+  (80–100%)/MELEBIHI (> 100%) including a negative remaining, monthly budgets never listed, income
+  does not consume the limit, closed transactions are excluded (the test inserts a `closings` row
+  first, then sets `closing_id`), unclassified expense does not appear in the per-category block,
+  the default date follows the user's timezone (`Pacific/Auckland` fixture), unparseable `date`
+  → 400 `MALFORMED_REQUEST`.
+- `api/src/test/java/com/fastwork/expense/today/TodayStatusTest.java` — 3 unit tests for
+  `TodayStatus.of` including the spent ≤ 0 / limit ≤ 0 edge cases.
 - `api/src/test/java/com/fastwork/expense/common/UuidV7Test.java` — 3 tests: RFC 9562 version/variant,
   timestamp in the high bits, uniqueness over 50 000 ids.
 - `api/src/test/java/com/fastwork/expense/contract/OpenApiExportTest.java` — 1 test: boots a random
@@ -139,6 +154,23 @@ During the M1 work two implementation bugs were found and fixed through the new 
 2. The `totals()` SQL text block ended with `where """` so the appended condition produced
    `wheret.closing_id …` → every `GET /transactions` 500'd.
 
+## M2 validation (2026-10-24, Windows, local machine)
+
+| Command | Result |
+|---|---|
+| `cd api && mvn -B -ntp clean verify` (after the M2 API + tests) | **BUILD SUCCESS** — Tests run: **62**, Failures: 0, Errors: 0, Skipped: 0 (13 auth + 10 categories + 14 transactions + 9 budgets + 9 today + 3 TodayStatus + 3 uuid + 1 openapi); `docs/openapi.json` regenerated |
+| `pnpm --filter @pet/web api:generate` | **Passed** — client regenerated; category DELETE renamed `delete1`→`delete2` (budgets took the ordinal) |
+| `pnpm --filter @pet/web typecheck` | **Passed** |
+| `pnpm --filter @pet/web lint` | **Passed** — after dropping 3 unnecessary type assertions |
+| `pnpm --filter @pet/web test` | **Passed** — 2 files, 9 tests |
+| `pnpm --filter @pet/web build:check` | **Passed** — initial JS **124.0 kB gzip** (budget 150), total 179.6 kB gzip |
+
+While calibrating the M2 tests, three failures were fixed in the **test code** (not the
+implementation): `Map.of` in a typed lambda context needed `List.<Map<String, Object>>of`; one
+test user's email contained a space ("Orang Lain@…") which `normalizeEmail` preserves, so login
+failed 401 — renamed to a space-free email; setting `transactions.closing_id` directly violated
+the composite FK, so the test inserts the parent `closings` row first.
+
 `mvn verify` needs:
 - `JAVA_HOME=C:\Program Files\Java\jdk-21`
 - `PATH` including `C:\Program Files\Java\jdk-21\bin` and `C:\Program Files\Maven\apache-maven-3.9.16\bin`
@@ -148,10 +180,13 @@ During the M1 work two implementation bugs were found and fixed through the new 
 
 - No unit tests for React components, the auth provider, the mutator, or the router (DOM flows
   covered only by Playwright specs for auth).
-- No tests for budgets/summary/closing/export (not yet implemented).
+- No tests for summary/closing/export (not yet implemented). Budgets and today **are** covered by
+  the M2 API suite (21 new tests); the new Today page and budget dialog have no Vitest/Playwright
+  coverage yet.
 - E2E is not exercised locally here (needs a running API and Docker for the database).
 - The web `category-flow` (list/create/archive) has no Vitest test; it is covered only via the API
   integration tests plus manual reasoning.
+- The category-filtered transaction list (`categoryId` query param) has no dedicated test.
 
 ## Consistency audit (2026-10-21, second pass)
 

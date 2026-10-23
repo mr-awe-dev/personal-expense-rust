@@ -48,13 +48,16 @@ Root package `com.fastwork.expense` (`api/src/main/java/com/fastwork/expense/`):
 | `config` | Spring Security, custom JDBC types, CSRF handler | `SecurityConfig`, `SpaCsrfTokenRequestHandler`, `CitextJdbcType`, `PostgresEnumJdbcType`, `PostgresOpaqueTextJdbcType` |
 | `ops` | Public health endpoint | `OpsController` |
 | `cli` | Admin CLI (profile `cli`) | `CliCommandRunner` |
-| `budget` | Enum + converter only; no service/entity yet | `BudgetPeriod`, `BudgetPeriodConverter` |
+| `budget` | Budgets per expense category: idempotent upsert, join list, delete (M2) | `BudgetController`, `BudgetService` (JdbcClient native SQL join), `Budget`, `BudgetRepository`, `BudgetPeriod`, `BudgetPeriodConverter`, `BudgetResponse`, `UpsertBudgetRequest` |
+| `today` | "Hari Ini" aggregation: daily limit status + per-category daily budget spend (M2) | `TodayController`, `TodayService` (JdbcClient native SQL), `TodayResponse`, `TodayCategory`, `TodayStatus` |
+| `ops` | Public health endpoint | `OpsController` |
+| `cli` | Admin CLI (profile `cli`) | `CliCommandRunner` |
 
 Pattern per feature: `controller → service → repository`, DTOs as Java `record`s, validation with
-Jakarta Bean Validation. The JPA pattern covers `users`, `categories`, `transactions`
-(persistence); the transaction **list/totals/upsert** deliberately use `JdbcClient` native SQL
-inside `TransactionService` because keyset tuples, `ON CONFLICT` upserts and enum casts are awkward
-in JPQL.
+Jakarta Bean Validation. The JPA pattern covers `users`, `categories`, `transactions`, `budgets`
+(persistence); **list/aggregation/upsert-delicate paths** deliberately use `JdbcClient` native SQL
+(`TransactionService`, `BudgetService`, `TodayService`) because keyset tuples, `ON CONFLICT`
+upserts and enum casts are awkward in JPQL.
 
 ## Web module boundaries
 
@@ -63,7 +66,7 @@ web/src/
 ├── main.tsx              entry: registerSW → createRoot → AppProviders → RouterProvider
 ├── app/                  router.tsx, providers.tsx, lazy-pages.ts
 ├── api/                  mutator.ts (hand-written fetch wrapper) + generated/ (Orval)
-├── features/             auth, today, transactions (list + form), categories, summary, settings, not-found
+├── features/             auth, today (real page), budgets (dialog), transactions (list + form), categories, summary, settings, not-found
 ├── components/           layout/ (app-shell, page), ui/ (button, card, input, label, loader, states), toast.tsx
 ├── lib/                  cn, format, parse-amount, persist, query-client, strings, uuid-v7
 ├── styles/index.css      Tailwind v4 theme tokens
@@ -72,15 +75,20 @@ web/src/
 
 Path alias `~/*` → `web/src/*` (`web/tsconfig.app.json` + `web/vite.config.ts`).
 
-## Web M1 UX structure
+## Web M1/M2 UX structure
 
-- Routes: `/transaksi` (list + filters + totals + load-more), `/kategori` (new page for
-  categories/sources), `/` (Hari Ini, still placeholder), FAB → `/transaksi?add=1`.
-- `features/transactions/transaction-form.tsx` is a mount/unmount dialog used for both quick-add
-  and edit; it generates UUIDv7 ids (`lib/uuid-v7.ts`) for new transactions, keeps chips of the
-  type-matched categories, supports inline category creation, a "Kemarin" date chip, thousand-aware
-  amount parsing (`lib/parse-amount.ts`) and undo (delete-after-add, re-PUT-after-delete) via the
-  generated `upsert`/`_delete` functions.
+- Routes: `/` (Hari Ini: daily-limit card + status chip, daily-budget rows, today's transactions
+  with edit/delete/undo, `DailyLimitDialog` PATCHing `/me`), `/transaksi` (list + filters + totals +
+  load-more), `/kategori` (categories/sources + budget chips → `features/budgets/budget-dialog`),
+  FAB → `/transaksi?add=1`.
+- `features/transactions/transaction-form.tsx` is a mount/unmount dialog used for quick-add and
+  edit (`onSaved` optional callback for host pages); it generates UUIDv7 ids (`lib/uuid-v7.ts`) for
+  new transactions, keeps chips of the type-matched categories, supports inline category creation, a
+  "Kemarin" date chip, thousand-aware amount parsing (`lib/parse-amount.ts`) and undo
+  (delete-after-add, re-PUT-after-delete) via the generated `upsert`/`_delete` functions.
+- `features/budgets/budget-dialog.tsx` creates/updates/deletes budgets (`upsert1`/`delete1`)
+  with a delete-undo that re-PUTs the previous payload; `TodayService` consumption keys are
+  invalidated by prefix (`getTodayQueryKey()` → `['/api/v1/today']`).
 - List pagination: the first page comes from the Orval `useList1` query; "Muat lagi" appends pages
   fetched through a small local fetch helper (`fetchListPage`), keyed by the active filter; all M1
   mutations invalidate `getList1QueryKey()`/`getListQueryKey()`.

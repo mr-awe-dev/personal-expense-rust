@@ -20,6 +20,10 @@ this page documents the currently implemented subset.
 | `PUT` | `/api/v1/transactions/{id}` | session | `UpsertTransactionRequest` (idempotent, id may be client-generated) | 200 `Transaction` | `transaction/TransactionController.java:57` |
 | `PATCH` | `/api/v1/transactions/{id}` | session | `UpdateTransactionRequest` (partial) | 200 `Transaction` | `transaction/TransactionController.java:66` |
 | `DELETE` | `/api/v1/transactions/{id}` | session | – | 204; undo = PUT the same id again | `transaction/TransactionController.java:74` |
+| `GET` | `/api/v1/budgets` | session | – | 200 `Budget[]` (joined with category name/type/archived, sorted by category name asc) | `budget/BudgetController.java:32` |
+| `PUT` | `/api/v1/budgets/{categoryId}` | session | `UpsertBudgetRequest` (idempotent upsert) | 200 `Budget` | `budget/BudgetController.java:40` |
+| `DELETE` | `/api/v1/budgets/{categoryId}` | session | – | 204 | `budget/BudgetController.java:48` |
+| `GET` | `/api/v1/today` | session | `date` (ISO, optional; default = today in the user's timezone) | 200 `Today` | `today/TodayController.java:22` |
 | `GET` | `/api/v1/health` | public | – | 200 `{"status":"UP"}` | `ops/OpsController.java:17` |
 
 \* `/auth/logout` is not in the `permitAll` list, so it requires a session in practice; an
@@ -48,7 +52,19 @@ UpsertTransactionRequest { date, type, categoryId?, description?, amount (1..999
 UpdateTransactionRequest { date?, type?, categoryId?, description?, amount? }
 TransactionPage   { items: Transaction[], nextCursor? ( Base64url "…|…|id" ), totals }
 TransactionTotals { income, expense, net }   # net = income − expense
+Budget            { id: uuid, categoryId, categoryName?, categoryType?, categoryArchived?,
+                    period: "DAILY"|"MONTHLY", amount (0..999999999999), description? (≤200),
+                    createdAt, updatedAt }
+UpsertBudgetRequest { period: "DAILY"|"MONTHLY" (required), amount (0..999999999999, required),
+                      description? (≤200) }
+Today             { date: yyyy-MM-dd, dailyLimit?, spentToday, remaining?, status?: "AMAN"|"WASPADA"|"MELEBIHI",
+                    categories: TodayCategory[] }   # remaining/status omitted when the user has no daily limit
+TodayCategory     { categoryId, categoryName?, categoryArchived?, limitAmount, spent, remaining }
 ```
+
+`Today.categories` lists only **daily** budgets plus that day's per-category spent; `users`
+without any daily limit still get `spentToday` and the `categories` block. When the daily limit
+exists, `remaining = dailyLimit − spentToday` (it may be negative when over budget).
 
 `Me.role` is serialized as the Java enum name `OWNER` (uppercase) even though the DB label is
 `owner`. The same applies to `Category.type` and `Transaction.type` (`EXPENSE`/`INCOME`).
@@ -73,6 +89,18 @@ TransactionTotals { income, expense, net }   # net = income − expense
 - The expenses without category is allowed (spec FR-QA-04).
 - Keyset pagination compared as a tuple: `DATE_DESC` uses `(date, created_at, id) < (:k…)` etc.;
   cursors are Base64url-encoded `"-joined|"` parts.
+
+## Budget & Today semantics (M2)
+
+- `PUT /budgets/{categoryId}` requires a category owned by the caller and of type `EXPENSE`;
+  otherwise 404 "Kategori tidak ditemukan" / 422 "Budget hanya untuk kategori pengeluaran".
+  One row per (user, category); a re-PUT updates the same row (server-generated UUIDv7 on
+  create). Archived categories keep budgets and remain visible via the `categoryArchived` flag.
+- `GET /today` uses `LocalDate.now(ZoneId.of(user.timezone))` by default (UTC fallback for an
+  invalid stored zone) — an unparseable `date` literal → 400 `MALFORMED_REQUEST`.
+- Status thresholds: usage = spentToday / dailyLimit; `< 0.8 → AMAN`, `<= 1 → WASPADA`,
+  `> 1 → MELEBIHI`. Spent ≤ 0 → usage 0 (AMAN); limit ≤ 0 with spent > 0 → usage 2 (MELEBIHI).
+- Every count excludes closed transactions (`closing_id is null`) and income.
 
 ## Authentication & CSRF
 
@@ -105,19 +133,25 @@ Handler: `api/src/main/java/com/fastwork/expense/common/GlobalExceptionHandler.j
   profile `openapi`) → writes `docs/openapi.json` (the `servers` block is stripped for determinism).
 - Regenerate the web client: `pnpm --filter @pet/web api:generate` (Orval, reads
   `../docs/openapi.json`) → writes `web/src/api/generated/`.
-- Regenerated on 2026-10-23 together with the M1 endpoints; the client now exposes
-  `list/create/update1/delete1` (categories), `list1/upsert/update/_delete` (transactions).
+- Regenerated on 2026-10-24 together with the M2 endpoints. The ordinal suffixes shift whenever a
+  path is added alphabetically before an existing one — current names:
+  - categories: `list`, `create`, `update1`, `delete2`
+  - budgets: `list2`, `upsert1`, `delete1`
+  - transactions: `list1`, `upsert`, `update`, `_delete`
+  - today: `today` (GET only)
+  Always re-check the import aliases in the feature files after `api:generate`
+  (an M2 slip, importing `delete1` for the category delete, was caught before commit).
 
 ## Specified but not yet implemented (spec §7)
 
-`/budgets*`, `/today`, `/summary*`, `/closings*`, `/export/backup.json`, `/import`. These are absent
+`/summary*`, `/closings*`, `/export/backup.json`, `/export/*.xlsx`, `/import`. These are absent
 from `docs/openapi.json` and from the code — do not document them as available.
 
 ## Client consumption
 
 - Generated functions: `web/src/api/generated/pet.ts` (`login`, `logout`, `changePassword`, `me`,
-  `updateMe`, `health`, `list/create/update1/delete1` for categories, `list1/upsert/update/_delete`
-  for transactions, plus `use*` hooks and `get*QueryKey` helpers).
+  `updateMe`, `health`, the category/budget/transaction/today functions above, plus `use*` hooks
+  and `get*QueryKey` helpers).
 - All requests go through `petMutator` (`web/src/api/mutator.ts`), which adds the CSRF header,
   sends cookies, and converts failures to `ApiError` (with `status`, `code`, `fieldErrors`) or
   `NetworkError`.

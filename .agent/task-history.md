@@ -246,3 +246,66 @@ Endpoints: `GET/POST /categories`, `PATCH/DELETE /categories/{id}`,
 **Memory updated:** `README.md`, `api-reference.md`, `business-logic.md`, `architecture.md`,
 `project-overview.md`, `project-structure.md`, `testing.md`, `known-issues.md`, `decisions.md`,
 `task-history.md`.
+
+## 2026-10-24 — Milestone M1 committed, then milestone M2 implemented end-to-end
+
+**Scope:** with the user's go-ahead the deferred M1 tree was committed, then M2 (budgeting + the
+"Hari Ini" page) was implemented per spec §5.2/§5.4/§6/§7/§10.9 and validated.
+
+### Commits (M1 tree)
+
+- `b5fbe6d` `feat(m1): categories, transactions, quick-add`
+- `4ffda80` `docs: mark SKILL-UI-UX.md non-normative, add UI reference image`
+- `12e5a05` `docs(agent): reflect milestone M1 in memory`
+
+### API changes (M2)
+
+New package `api/src/main/java/com/fastwork/expense/budget/`: `Budget` (entity over the existing
+`budgets` table), `BudgetRepository`, `BudgetService` (idempotent upsert with a server UUIDv7,
+`JdbcClient` join list), `BudgetController`, `BudgetResponse`, `UpsertBudgetRequest`.
+
+New package `api/src/main/java/com/fastwork/expense/today/`: `TodayService` (native SQL: daily-budget
+rows joined with per-category spent; `spentToday`; status logic in `TodayStatus.of`),
+`TodayController`, `TodayResponse`, `TodayCategory`, `TodayStatus`.
+
+Endpoints: `GET /budgets`, `PUT/DELETE /budgets/{categoryId}`, `GET /today?date=` (details in
+`api-reference.md`). `docs/openapi.json` regenerated (62-test run).
+
+New tests: `api/src/test/java/com/fastwork/expense/budget/BudgetFlowTest.java` (9) and
+`today/TodayFlowTest.java` (9) + `today/TodayStatusTest.java` (3 unit). Fixes made while calibrating
+the tests are in `known-issues.md`.
+
+### Web changes (`@pet/web`)
+
+- `web/src/features/today/today-page.tsx` — real page: "Sisa hari ini" card (progress bar,
+  Aman/Waspada/Melebihi chip), daily-budget rows (spent/limit/remaining), "Transaksi hari ini" list
+  with edit (reuses `TransactionForm`, new optional `onSaved` prop) and delete + undo (re-PUT
+  upsert), `DailyLimitDialog` that PATCHes `/me {dailyLimit}`.
+- `web/src/features/budgets/budget-dialog.tsx` — budget create/update/delete dialog: period toggle
+  (DAILY/MONTHLY), amount with `parseAmount`, description ≤ 200, delete with restore-by-re-PUT
+  undo; invalidates budgets/transactions/categories/today keys.
+- `web/src/features/categories/categories-page.tsx` — expense rows gained a budget chip
+  ("Rp x · Harian/Bulanan" or dashed "Budget") opening the dialog; archived rows unchanged.
+- `web/src/lib/strings.ts` — `today` section replaced the M1 placeholder, new `budgets` section,
+  `quickAdd.editFromToday` removed, settings placeholder reworded.
+- `web/src/api/generated/**` — regenerated with Orval; **ordinal shift**: the category DELETE became
+  `delete2` and budgets took `delete1`/`list2`/`upsert1` (import aliases re-checked).
+
+### Validation actually performed
+
+| Command | Result |
+|---|---|
+| `cd api && mvn -B -ntp clean verify` | **BUILD SUCCESS** — 62 tests, 0 failures, 0 errors, 0 skipped (13 auth + 10 categories + 14 transactions + 9 budgets + 9 today + 3 TodayStatus + 3 uuid + 1 openapi); `docs/openapi.json` regenerated |
+| `pnpm --filter @pet/web api:generate` | passed |
+| `pnpm --filter @pet/web typecheck` | passed |
+| `pnpm --filter @pet/web lint` | passed (after dropping 3 unnecessary assertions) |
+| `pnpm --filter @pet/web test` | passed — 2 files, 9 tests |
+| `pnpm --filter @pet/web build:check` | passed — initial JS 124.0 kB gzip (budget 150), total 179.6 kB gzip |
+
+### Not performed / deferred
+
+- Commit of the M2 work and the push (no git remote configured) — reported to the user.
+- Playwright e2e and a manual browser pass of the new pages (needs the running Compose stack).
+
+**Memory updated:** `README.md`, `api-reference.md`, `business-logic.md`, `architecture.md`,
+`project-structure.md`, `testing.md`, `known-issues.md`, `decisions.md`, `task-history.md`.

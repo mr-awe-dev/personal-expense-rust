@@ -7,11 +7,13 @@ This is the index and workflow for the persistent project knowledge base. OpenCo
 ## Initial status
 
 - **Onboarding status:** **Completed with limitations** — the full source-code analysis was
-  performed on 2026-10-21, re-checked in a consistency audit on the same day, and the API suite plus
-  Docker daemon were verified on 2026-10-23. Since then, **milestone M1 (categories, transactions,
-  quick-add) has been implemented and validated** (2026-10-23/24). Every meaningful area of the
-  repository has been read. Remaining limitations: the Compose stack was not exercised from this
-  project and budgeting, summary, closing and export are still pending — see "Remaining gaps".
+  performed on 2026-10-21, re-checked in a consistency audit on the same day, the API suite plus
+  Docker daemon were verified on 2026-10-23, **milestone M1 (categories, transactions, quick-add)
+  was implemented, validated and committed** (2026-10-23/24), and **milestone M2 (budgets + the
+  "Hari Ini" page) was implemented and validated** on 2026-10-24 (working tree, uncommitted).
+  Every meaningful area of the repository has been read. Remaining limitations: the Compose stack
+  was not exercised from this project and summary, closing and export are still pending — see
+  "Remaining gaps".
 - **Verified root-level observations:** The root contains `api/` (Maven/Spring Boot, **not** a pnpm
   workspace package), `docs/`, `infra/`, `web/` (the only pnpm workspace package, `@pet/web`),
   `.github/workflows/ci.yml`, `.agent/`, `.editorconfig`, `.gitattributes`, `.gitignore`,
@@ -81,8 +83,9 @@ the audit edits.
 **Remaining gaps / to verify later**
 - The Compose stack has not been started locally (Docker daemon is reachable, but `docker compose`
   was not exercised during this session).
-- ~~No feature code exists yet for categories, transactions…~~ **M1 is implemented** — see
-  "M1 implementation pass" below. Budgets, summary, closing and export remain
+- ~~No feature code exists yet for categories, transactions…~~ **M1 is implemented and committed**
+  (commits `b5fbe6d`/`4ffda80`/`12e5a05`). **M2** (budgets + today) is implemented and validated,
+  **not yet committed** — see "M2 implementation pass" below. Summary, closing and export remain
   specified-but-unimplemented (`business-logic.md`, `known-issues.md`).
 - Initial commit `e824a18` exists on `main`, but **no remote is configured**, so nothing has been
   pushed and there is no established commit-message convention beyond that commit.
@@ -109,6 +112,32 @@ Milestone M1 was implemented end-to-end and validated; details and the full vali
   `known-issues.md` under "Resolved during the M1 implementation pass".
 - **Committed:** **not yet** — the user deferred the commit ("nanti aja commitnya"). The work is
   uncommitted in the working tree.
+
+## M1 commit + M2 implementation pass (2026-10-24)
+
+The M1 tree was committed (`b5fbe6d` feat, `4ffda80` docs, `12e5a05` docs(agent)), then milestone M2
+(budgeting + the "Hari Ini" page) was implemented end-to-end and validated; the full validation
+table is in `task-history.md`.
+
+- **API** (`api/src/main/java/com/fastwork/expense/`): new feature packages `budget/` (entity,
+  repository, idempotent-upsert service, controller, DTOs) and `today/` (service with `JdbcClient`
+  native SQL for `spentToday` + per-category daily budgets, controller, DTOs, `TodayStatus` enum
+  with the AMAN/WASPADA/MELEBIHI thresholds). New `BudgetFlowTest` (9), `TodayFlowTest` (9) and
+  `TodayStatusTest` (3). `mvn clean verify` passed **62/62** tests and regenerated
+  `docs/openapi.json`.
+- **Web** (`web/src/`): real `today/today-page.tsx` (daily-limit card with progress + status chip,
+  daily-budget rows, today's transactions with edit/delete/undo, `DailyLimitDialog` → `PATCH /me`),
+  new `budgets/budget-dialog.tsx` (create/update/delete budget with re-PUT undo), budget chips on
+  expense rows in `categories-page.tsx`, `TransactionForm` gained an optional `onSaved`, `strings.ts`
+  `today`/`budgets` sections rewritten, and `api:generate` regenerated the Orval client.
+  **Ordinal shift:** the category DELETE renamed `delete1` → `delete2` (budgets took `delete1`,
+  `list2`, `upsert1`) — aliases re-checked.
+- **Test calibration fixes** (test code only): `List.<Map<String, Object>>of` for typed `Map.of`
+  lists, a space-free test email, and inserting a `closings` parent row before setting
+  `closing_id` — see `known-issues.md`.
+- **Validation:** API 62/62; web `typecheck`, `lint`, `test` (9/9), `build:check` (124.0 kB gzip,
+  budget 150) — all passed.
+- **Committed:** **not yet** — pending the user's go-ahead (queue item 1).
 
 ## Consistency audit (2026-10-21)
 
@@ -139,20 +168,21 @@ see `testing.md` and `known-issues.md`. Details in `task-history.md`.
 
 Ordered; re-verify against source before acting on any item.
 
-1. **Commit the M1 work** — the user deferred the commit ("nanti aja commitnya"); the M1 changes
-   (API + web + memory) are uncommitted in the working tree. Suggested message shape:
-   `feat(m1): categories, transactions, quick-add` (align with `e824a18`'s conventional style).
-2. **Push the repository** — `git remote add origin <url>` then `git push -u origin main`. Blocked
+1. ~~**Commit the M1 work**~~ — **Done** (2026-10-24): `b5fbe6d`, `4ffda80`, `12e5a05`.
+2. **Commit the M2 work** — budgeting + "Hari Ini" page are uncommitted; suggested message:
+   `feat(m2): budgets + today page` (+ a separate `docs(agent)` commit).
+3. **Push the repository** — `git remote add origin <url>` then `git push -u origin main`. Blocked
    until a remote URL and credentials exist (see `known-issues.md` issue 2).
-3. ~~**Run the API suite once**~~ — **Done** (2026-10-23). `mvn -B -ntp verify` inside `api/` passed;
-   re-run with the M1 suite on 2026-10-23/24: **41/41** tests.
-4. ~~**Verify the Docker daemon**~~ — **Done** (2026-10-23). Docker Desktop was started and
+4. ~~**Run the API suite once**~~ — **Done** (2026-10-23). `mvn -B -ntp verify` inside `api/` passed;
+   re-run with the M2 suite on 2026-10-24: **62/62** tests.
+5. ~~**Verify the Docker daemon**~~ — **Done** (2026-10-23). Docker Desktop was started and
    `docker info` succeeded; Testcontainers-based API tests ran and passed.
-5. ~~**Resolve `docs/SKILL-UI-UX.md`**~~ — **Done** (2026-10-23). Marked the file as non-normative
+6. ~~**Resolve `docs/SKILL-UI-UX.md`**~~ — **Done** (2026-10-23). Marked the file as non-normative
    with a prominent notice at the top.
-6. ~~**Start milestone M1**~~ — **Done** (2026-10-23/24); see "M1 implementation pass" above.
-   **Next milestone:** M2 — budgets + daily-limit alerts (spec §5.2/§11; milestone map in
-   `business-logic.md`).
+7. ~~**Start milestone M1**~~ — **Done** (2026-10-23/24); see "M1 implementation pass" above.
+8. ~~**Start milestone M2**~~ — **Done** (2026-10-24); see "M1 commit + M2 implementation pass"
+   above. **Next milestone:** M3 — summary & dashboard with server-side SQL aggregation
+   (spec §5.3/§11).
 
 ## Required task workflow
 
@@ -180,8 +210,9 @@ Ordered; re-verify against source before acting on any item.
 After initial analysis, replace the `Pending source-code inspection` status with an accurate status, list the areas reviewed, and record important unreviewed areas or blockers. Use `Complete` only when all meaningful areas of the repository have actually been reviewed; otherwise use `In progress` and state what remains.
 
 **Current status: `Completed with limitations`.** All meaningful areas of the repository have been
-read from source, including the M1 feature code added on 2026-10-23/24. Earlier environment limits
-(API suite, Docker) were cleared on 2026-10-23. The remaining limitation is environmental/local:
-the Compose stack was started outside the session but not exercised from this project (also
-Playwright e2e was not run). These stay listed under "Remaining gaps / to verify later". If a
-future task touches them, update the status and `testing.md` with the commands actually run.
+read from source, including the M1 (2026-10-23/24) and M2 (2026-10-24) feature code. Earlier
+environment limits (API suite, Docker) were cleared on 2026-10-23. The remaining limitation is
+environmental/local: the Compose stack was started outside the session but not exercised from this
+project (also Playwright e2e was not run). These stay listed under "Remaining gaps / to verify
+later". If a future task touches them, update the status and `testing.md` with the commands
+actually run.

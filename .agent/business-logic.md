@@ -91,23 +91,51 @@ messages/stack traces.
 - Money is formatted as `Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' })` with
   zero fraction digits.
 
+## Implemented M2 rules (budget + today, verified against source + tests, 2026-10-24)
+
+- **Budgets** (`budget/BudgetService.java`): one budget per (user, category); `PUT /budgets/{id}`
+  is an idempotent upsert — a missing row gets a server-generated UUIDv7. The category must be
+  owned (404 "Kategori tidak ditemukan") and of type `EXPENSE` (422 "Budget hanya untuk
+  kategori pengeluaran"); income categories can never be budgeted. Amount `>= 0 ≤
+  999999999999` (DB check `amount >= 0`), description ≤ 200 chars (normalized with
+  `strip()`, default `''`).
+- Budgets of archived categories remain listed by `GET /budgets` (flag `categoryArchived`);
+  `DELETE /budgets/{id}` → 204 or 404 "Budget tidak ditemukan".
+- Budget is advisory only — no code path blocks a transaction because of a budget (spec rule 2).
+- **Today** (`today/TodayService.java`, native SQL): `GET /today?date=` returns
+  `spentToday` (sum of expense for that date, `closing_id is null`), the user's `dailyLimit`,
+  `remaining = limit − spent` (may be negative; omitted when the user has no limit),
+  `status = TodayStatus.of(limit, spent)` — usage `< 0.8` → `AMAN`, `<= 1` → `WASPADA`,
+  `> 1` → `MELEBIHI`; spent ≤ 0 counts as usage 0 (AMAN); limit ≤ 0 with spent > 0 counts as
+  usage 2 (MELEBIHI) — and `categories[]`: daily budgets joined with per-category spent for
+  that date (unclosed, expense, `category_id is not null`), each with its own `remaining`.
+- Income never consumes the daily limit and monthly budgets never appear in the daily card
+  (only `period = 'DAILY'` rows are listed there).
+- "Today" defaults to `LocalDate.now(ZoneId.of(user.timezone))` with a UTC fallback for an
+  invalid stored zone — spec rule 8. An explicit `date` query param wins; an unparseable
+  literal → 400 `MALFORMED_REQUEST`.
+- The web edits the daily limit from the Today page via `PATCH /api/v1/me {dailyLimit}`
+  (client validation `1..999999999999`, mirroring the `/budgets` style); the API treats a
+  `null` field as "no change", so there is no remove-existence UI (0 is a legal zero limit).
+
 ## Specified but not yet implemented (spec §10 and §5)
 
 1. Net = Income − Expense; Difference positive = good. *(implemented for the transaction list
    totals — `TransactionTotals` — but not yet surfaced as a KPI page).*
-2. Budget is optional; transactions are never blocked by budget. — **not implemented (M2)**.
+2. ~~Budget is optional; transactions are never blocked by budget.~~ **Implemented in M2** —
+   budgets live in `budget/`, no transaction code reads them.
 3. ~~Income must have a source; transaction type must match category type (composite FK).~~
    **Implemented** in `TransactionService.validateCategory` + `CategoryService.requireUsable`
    (422 `UNPROCESSABLE_ENTITY`), enforced together with the composite FK in the schema.
-4. "Running" views only include `closing_id is null` — **Implemented** in all transaction queries;
-   the closing lifecycle itself is still M4 (no code writes `closing_id` yet).
+4. "Running" views only include `closing_id is null` — **Implemented** in all transaction queries
+   and in `TodayService`; the closing lifecycle itself is still M4.
 5. Closing, reopen, permanent delete and restore each run in one DB transaction — **not implemented
    (M4)**.
 6. ~~Categories in use are archived, never deleted.~~ **Implemented** as DELETE → 409 while in use
    (`CategoryService.delete`) and the UI offers "Arsipkan" instead.
-7. Every data query is scoped by `user_id` — **Implemented** for the M1 modules.
-8. "Today" follows the user's profile timezone, not the server timezone — the page itself is still
-   M2; the quick-add form uses the browser timezone for the default date.
+7. Every data query is scoped by `user_id` — **Implemented** for the M1+M2 modules.
+8. ~~"Today" follows the user's profile timezone.~~ **Implemented** — `TodayService` resolves
+   `LocalDate.now(user.timezone)` (UTC fallback); the quick-add form still uses the browser zone.
 9. ~~Idempotent transaction upsert with client-generated UUIDv7 IDs.~~ **Implemented** — native
    upsert SQL in `TransactionService.upsert`; client IDs from `web/src/lib/uuid-v7.ts`.
 10. Offline outbox for transactions and inline categories — **not implemented (M5)**.
@@ -122,7 +150,8 @@ messages/stack traces.
   generation, layout/nav, PWA shell, VPS deploy via sslip.io → "bisa login dari HP". — *done*.
 - **M1**: categories + quick-add + transaction list (edit/delete/undo, idempotent upsert). — **Done
   on 2026-10-23** (API + web UI + tests, see `task-history.md`).
-- **M2**: budgeting + "Hari Ini" page. — next.
-- **M3**: summary & dashboard with SQL aggregation.
+- **M2**: budgeting + "Hari Ini" page. — **Done on 2026-10-24** (`budget/` + `today/` API, Budget-/
+  Today-Flow tests, web Today page + budget chips in Kategori; see `task-history.md`).
+- **M3**: summary & dashboard with SQL aggregation. — next.
 - **M4**: closing + Excel export + reopen.
 - **M5**: offline outbox, encrypted backup + restore drill, hardening (rate limit, CSP).
