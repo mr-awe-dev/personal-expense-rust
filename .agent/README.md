@@ -169,10 +169,12 @@ see `testing.md` and `known-issues.md`. Details in `task-history.md`.
 Ordered; re-verify against source before acting on any item.
 
 1. ~~**Commit the M1 work**~~ — **Done** (2026-10-24): `b5fbe6d`, `4ffda80`, `12e5a05`.
-2. **Commit the M2 work** — budgeting + "Hari Ini" page are uncommitted; suggested message:
-   `feat(m2): budgets + today page` (+ a separate `docs(agent)` commit).
-3. **Push the repository** — `git remote add origin <url>` then `git push -u origin main`. Blocked
-   until a remote URL and credentials exist (see `known-issues.md` issue 2).
+2. ~~Commit the M2 work~~ — **Done** (2026-10-24): `527ac35 feat(m2): budgets + today page` +
+   `d1aa318 docs(agent): reflect milestone M2 in memory`.
+3. **Push the repository** — `origin` exists (`https://github.com/mr-awe-dev/personal-expense.git`),
+   but push failed **403 permission denied to `yand06`**: the local credential store is signed in
+   with an account that cannot push to that repo. Blocked until the user fixes credentials
+   (see `known-issues.md` issue 2).
 4. ~~**Run the API suite once**~~ — **Done** (2026-10-23). `mvn -B -ntp verify` inside `api/` passed;
    re-run with the M2 suite on 2026-10-24: **62/62** tests.
 5. ~~**Verify the Docker daemon**~~ — **Done** (2026-10-23). Docker Desktop was started and
