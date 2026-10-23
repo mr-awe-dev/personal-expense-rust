@@ -7,9 +7,11 @@ This is the index and workflow for the persistent project knowledge base. OpenCo
 ## Initial status
 
 - **Onboarding status:** **Completed with limitations** — the full source-code analysis was
-  performed on 2026-10-21 and re-checked in a consistency audit on the same day. Every meaningful
-  area of the repository has been read; what remains unverified is **runtime behaviour of the API**
-  (Maven could not be started in this environment) — see "Remaining gaps".
+  performed on 2026-10-21, re-checked in a consistency audit on the same day, and the API suite plus
+  Docker daemon were verified on 2026-10-23. Since then, **milestone M1 (categories, transactions,
+  quick-add) has been implemented and validated** (2026-10-23/24). Every meaningful area of the
+  repository has been read. Remaining limitations: the Compose stack was not exercised from this
+  project and budgeting, summary, closing and export are still pending — see "Remaining gaps".
 - **Verified root-level observations:** The root contains `api/` (Maven/Spring Boot, **not** a pnpm
   workspace package), `docs/`, `infra/`, `web/` (the only pnpm workspace package, `@pet/web`),
   `.github/workflows/ci.yml`, `.agent/`, `.editorconfig`, `.gitattributes`, `.gitignore`,
@@ -77,19 +79,36 @@ to the committed one — no contract drift). A second pass re-ran the same three
 the audit edits.
 
 **Remaining gaps / to verify later**
-- The API build and test suite (`mvn verify`) has **not** been executed yet. JDK 21.0.9 works when
-  called by full path (`C:\Program Files\Java\jdk-21\bin\java.exe`) and Maven 3.9.16 is installed,
-  but the default `java` shim hangs and `JAVA_HOME` is unset. The API behaviour recorded in the
-  memory comes from reading the source, not from a live run.
-- Docker availability and the Compose stack were not exercised; `docker info` timed out on
-  2026-10-23. The Testcontainers-based API tests and the e2e job were never executed locally.
-- `docs/SKILL-UI-UX.md` cannot be verified against its reference images because
-  `docs/reference/*.png` does not exist in the repository.
-- No feature code exists yet for categories, transactions, budgets, summary, closing or export;
-  those areas are recorded as specified-but-unimplemented in `business-logic.md` and
-  `known-issues.md` rather than as inspected implementation.
+- The Compose stack has not been started locally (Docker daemon is reachable, but `docker compose`
+  was not exercised during this session).
+- ~~No feature code exists yet for categories, transactions…~~ **M1 is implemented** — see
+  "M1 implementation pass" below. Budgets, summary, closing and export remain
+  specified-but-unimplemented (`business-logic.md`, `known-issues.md`).
 - Initial commit `e824a18` exists on `main`, but **no remote is configured**, so nothing has been
   pushed and there is no established commit-message convention beyond that commit.
+
+## M1 implementation pass (2026-10-23/24)
+
+Milestone M1 was implemented end-to-end and validated; details and the full validation table are in
+`task-history.md`.
+
+- **API** (`api/src/main/java/com/fastwork/expense/`): new feature packages `category/` (entity,
+  repository, service, controller, DTOs) and `transaction/` (entity, repository, service with
+  `JdbcClient` native SQL for keyset list/totals/`ON CONFLICT` upsert, controller, DTOs). New
+  `CategoryFlowTest` (10) and `TransactionFlowTest` (14) integration tests;
+  `PostgresIntegrationTest` reworked to a start-once-per-JVM container. `mvn clean verify` passed
+  **41/41** tests and regenerated `docs/openapi.json`.
+- **Web** (`web/src/`): new `lib/uuid-v7.ts` (client UUIDv7), new feature files
+  `categories/categories-page.tsx`, `transactions/transaction-form.tsx`,
+  `transactions/transactions-page.tsx`, new `/kategori` route, `app-shell.tsx` FAB →
+  `/transaksi?add=1` with a "Kategori" nav item, `strings.ts` grew `categories`, `transactions` and
+  `quickAdd` sections, and `api:generate` regenerated the Orval client. `typecheck`, `lint`,
+  `test` (9/9) and `build:check` (123.4 kB gzip, budget 150) all passed.
+- **Bugs fixed along the way:** swapped `findByIdAndUserId` argument order (404s), a `totals()` SQL
+  text block producing `wheret.…` (500), and Testcontainers `withReuse(true)` flakiness — all in
+  `known-issues.md` under "Resolved during the M1 implementation pass".
+- **Committed:** **not yet** — the user deferred the commit ("nanti aja commitnya"). The work is
+  uncommitted in the working tree.
 
 ## Consistency audit (2026-10-21)
 
@@ -120,21 +139,20 @@ see `testing.md` and `known-issues.md`. Details in `task-history.md`.
 
 Ordered; re-verify against source before acting on any item.
 
-1. **Push the repository** — `git remote add origin <url>` then `git push -u origin main`. Blocked
+1. **Commit the M1 work** — the user deferred the commit ("nanti aja commitnya"); the M1 changes
+   (API + web + memory) are uncommitted in the working tree. Suggested message shape:
+   `feat(m1): categories, transactions, quick-add` (align with `e824a18`'s conventional style).
+2. **Push the repository** — `git remote add origin <url>` then `git push -u origin main`. Blocked
    until a remote URL and credentials exist (see `known-issues.md` issue 2).
-2. **Run the API suite once** — set `JAVA_HOME`/`PATH` to `C:\Program Files\Java\jdk-21\bin` (the
-   default `java` shim hangs) and run `cd api && mvn -B -ntp verify`. Without Docker the
-   Testcontainers tests self-skip (`disabledWithoutDocker = true` in
-   `api/src/test/java/com/fastwork/expense/PostgresIntegrationTest.java`), but `OpenApiExportTest`
-   still refreshes `docs/openapi.json`, which validates the 2026-10-23 CI fix end-to-end and the
-   Spotless `apply` binding. **Update `testing.md` and `known-issues.md` after running.**
-3. **Verify the Docker daemon** — `docker info` timed out on 2026-10-23; retry and, if reachable,
-   run the container-based tests or the Compose stack, then re-run `mvn verify` in full.
-4. **Resolve `docs/SKILL-UI-UX.md`** — it describes a different app with a conflicting palette;
-   either align it with the implemented teal tokens (`web/src/styles/index.css`) or mark it explicitly
-   non-normative (see `known-issues.md` issue 1).
-5. **Start milestone M1** — categories/sources + Quick-Add + transaction list with idempotent
-   upsert; milestone map in `business-logic.md` and spec §11.
+3. ~~**Run the API suite once**~~ — **Done** (2026-10-23). `mvn -B -ntp verify` inside `api/` passed;
+   re-run with the M1 suite on 2026-10-23/24: **41/41** tests.
+4. ~~**Verify the Docker daemon**~~ — **Done** (2026-10-23). Docker Desktop was started and
+   `docker info` succeeded; Testcontainers-based API tests ran and passed.
+5. ~~**Resolve `docs/SKILL-UI-UX.md`**~~ — **Done** (2026-10-23). Marked the file as non-normative
+   with a prominent notice at the top.
+6. ~~**Start milestone M1**~~ — **Done** (2026-10-23/24); see "M1 implementation pass" above.
+   **Next milestone:** M2 — budgets + daily-limit alerts (spec §5.2/§11; milestone map in
+   `business-logic.md`).
 
 ## Required task workflow
 
@@ -162,7 +180,8 @@ Ordered; re-verify against source before acting on any item.
 After initial analysis, replace the `Pending source-code inspection` status with an accurate status, list the areas reviewed, and record important unreviewed areas or blockers. Use `Complete` only when all meaningful areas of the repository have actually been reviewed; otherwise use `In progress` and state what remains.
 
 **Current status: `Completed with limitations`.** All meaningful areas of the repository have been
-read from source. The remaining limitations are environmental (the API suite has not been run and
-the Docker daemon was unreachable), not gaps in the analysis; they are listed under "Remaining gaps
-/ to verify later" and must stay visible in future tasks. If a future task opens the API or Docker,
-update the status and `testing.md` with the commands that were actually run.
+read from source, including the M1 feature code added on 2026-10-23/24. Earlier environment limits
+(API suite, Docker) were cleared on 2026-10-23. The remaining limitation is environmental/local:
+the Compose stack was started outside the session but not exercised from this project (also
+Playwright e2e was not run). These stay listed under "Remaining gaps / to verify later". If a
+future task touches them, update the status and `testing.md` with the commands actually run.

@@ -37,12 +37,24 @@ Config: `web/playwright.config.ts` — `testDir: ./e2e`, device `Pixel 7`, `base
 
 ### API tests (JUnit 5 + Spring Boot Test + Testcontainers)
 - `api/src/test/java/com/fastwork/expense/PostgresIntegrationTest.java` — abstract base with a
-  `postgres:17-alpine` container, `@Testcontainers(disabledWithoutDocker = true)`; datasource
-  properties injected via `@DynamicPropertySource`.
+  `postgres:17-alpine` container started **once per JVM process** in a static block (no
+  `@Container` lifecycle, `.withReuse(true)` removed — see `known-issues.md` issue 3);
+  `@Testcontainers(disabledWithoutDocker = true)` keeps the skip semantics; datasource properties
+  injected via `@DynamicPropertySource`.
 - `api/src/test/java/com/fastwork/expense/auth/AuthFlowTest.java` — 13 tests: public health,
   unauthenticated `/me`, wrong password, blank-field validation, login sets the session,
   CSRF required for mutations, profile update, invalid timezone, password change (wrong + correct +
   too short), logout invalidation, CSRF cookie issuance, duplicate email.
+- `api/src/test/java/com/fastwork/expense/category/CategoryFlowTest.java` — 10 tests: auth 401,
+  create expense/income, duplicate name 409 (case-insensitive), invalid names 400, list filters
+  (`type`, archived behavior), rename + rename conflict 409, rename unknown id 404, delete
+  unused 204, delete unknown 404.
+- `api/src/test/java/com/fastwork/expense/transaction/TransactionFlowTest.java` — 14 tests:
+  idempotent PUT (same id → data replaced, no duplicates), the income without source 422, the
+  category archived / type mismatch 422, the unknown category 404, the amount bounds 400,
+  restricting a foreign id to PUT/PATCH/DELETE → 404 without side effects, filters (type, date
+  range, q search), totals from the filter, keyset pagination (limit 2 over 4 rows), all six sort
+  orders, PATCH per-field update, delete → undo via re-PUT restore.
 - `api/src/test/java/com/fastwork/expense/common/UuidV7Test.java` — 3 tests: RFC 9562 version/variant,
   timestamp in the high bits, uniqueness over 50 000 ids.
 - `api/src/test/java/com/fastwork/expense/contract/OpenApiExportTest.java` — 1 test: boots a random
@@ -94,14 +106,52 @@ historical artifacts, not validation performed in this session.
 | `pnpm lint` (root) | **Passed** — delegated to `@pet/web` |
 | `pnpm --filter @pet-web lint` | **Failed as expected** — "No projects matched the filters" (proved the root-script bug) |
 
-**Not run:** `mvn verify` (see the JDK/Docker limitations above; `docker info` timed out on
-2026-10-23). The CI `api` fix is therefore unvalidated at runtime.
+**Run:** `mvn verify` inside `api/` (2026-10-23) with `JAVA_HOME` and `PATH` set as noted in
+`known-issues.md` and Docker Desktop running. Result: **BUILD SUCCESS** — 17 tests, 0 failures, 0
+errors, 0 skipped. This includes all 13 `AuthFlowTest` tests that previously self-skipped when Docker
+was unavailable.
+
+## API suite validation (2026-10-23, Windows, local machine)
+
+| Command | Result |
+|---|---|
+| `cd api && mvn -B -ntp verify` (Docker running, pre-M1) | **BUILD SUCCESS** — Tests run: 17, Failures: 0, Errors: 0, Skipped: 0 |
+
+Breakdown of the pre-M1 run (kept as historical evidence):
+- `AuthFlowTest`: 13/13 passed (Testcontainers-backed PostgreSQL container).
+- `UuidV7Test`: 3/3 passed.
+- `OpenApiExportTest`: 1/1 passed — regenerated `docs/openapi.json`.
+
+## M1 validation (2026-10-23, Windows, local machine)
+
+| Command | Result |
+|---|---|
+| `cd api && mvn -B -ntp clean verify` (after the M1 API + tests) | **BUILD SUCCESS** — Tests run: **41**, Failures: 0, Errors: 0, Skipped: 0 (13 auth + 10 categories + 14 transactions + 3 uuid + 1 openapi); `docs/openapi.json` regenerated |
+| `pnpm --filter @pet/web api:generate` | **Passed** — client regenerated with the M1 endpoints |
+| `pnpm --filter @pet/web typecheck` | **Passed** |
+| `pnpm --filter @pet/web lint` | **Passed** — 0 errors, 0 warnings |
+| `pnpm --filter @pet/web test` | **Passed** — 2 files, 9 tests |
+| `pnpm --filter @pet/web build:check` | **Passed** — initial JS **123.4 kB gzip** (budget 150), total 173.9 kB gzip |
+
+During the M1 work two implementation bugs were found and fixed through the new tests:
+1. `findByIdAndUserId(userId, id)` was called with swapped arguments (Spring Data derived queries
+   bind positionally) → every nameOf/update/delete in the category and transaction services 404'd.
+2. The `totals()` SQL text block ended with `where """` so the appended condition produced
+   `wheret.closing_id …` → every `GET /transactions` 500'd.
+
+`mvn verify` needs:
+- `JAVA_HOME=C:\Program Files\Java\jdk-21`
+- `PATH` including `C:\Program Files\Java\jdk-21\bin` and `C:\Program Files\Maven\apache-maven-3.9.16\bin`
+- Docker Desktop running (Testcontainers required Docker).
 
 ## Known gaps in coverage
 
-- No unit tests for React components, the auth provider, the mutator, or the router.
-- No tests for the API service layer beyond the auth flow (no categories/transactions yet).
+- No unit tests for React components, the auth provider, the mutator, or the router (DOM flows
+  covered only by Playwright specs for auth).
+- No tests for budgets/summary/closing/export (not yet implemented).
 - E2E is not exercised locally here (needs a running API and Docker for the database).
+- The web `category-flow` (list/create/archive) has no Vitest test; it is covered only via the API
+  integration tests plus manual reasoning.
 
 ## Consistency audit (2026-10-21, second pass)
 

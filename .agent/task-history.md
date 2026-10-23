@@ -112,6 +112,29 @@ out, so the Testcontainers tests (and therefore the CI `api` fix) were not execu
 
 **Still open:** `docs/SKILL-UI-UX.md` mismatch; the repository still has no commits.
 
+## 2026-10-23 — Run API suite, verify Docker, and resolve `docs/SKILL-UI-UX.md`
+
+**Scope:** clear the three open pending items (run the API suite once, verify Docker, and resolve
+`docs/SKILL-UI-UX.md`). No feature work.
+
+**Actions**
+- Set `JAVA_HOME` and `PATH` to the JDK 21 and Maven 3.9.16 installations and ran
+  `cd api && mvn -B -ntp verify`.
+- Started Docker Desktop and confirmed `docker info` succeeds.
+- Re-ran `cd api && mvn -B -ntp verify` with Docker running so Testcontainers-backed tests execute.
+- Added a prominent non-normative notice to `docs/SKILL-UI-UX.md` explaining that it describes a
+  different app, its reference images are missing, and the project's actual source of truth is the
+  functional spec v5 plus the implemented teal tokens/components.
+- Updated `.agent/{known-issues,testing,README,task-history}.md` to reflect the new state.
+
+**Validation actually performed**
+| Command | Result |
+|---|---|
+| `cd api && mvn -B -ntp verify` (Docker running) | **BUILD SUCCESS** — 17 tests, 0 failures, 0 errors, 0 skipped |
+| `docker info` | Docker Desktop reachable; server version 29.6.1 |
+
+**Not performed:** the Compose stack was not started, and no web tests were re-run.
+
 ## 2026-10-23 — `.gitignore` hardening
 
 **Scope:** close three gaps found while auditing what the first commit would include. No application
@@ -150,3 +173,76 @@ keys, AGE secrets or cloud keys were found in any committable file.
   `git remote -v` is empty. No remote URL is recorded anywhere in the repository.
 
 **Memory updated:** `known-issues.md`, `coding-conventions.md`, `README.md`, `task-history.md`.
+
+## 2026-10-23/24 — Milestone M1 implemented end-to-end (API + web UI)
+
+**Scope:** implement M1 per spec §11 and the milestone map in `business-logic.md`: categories and
+income sources, the Quick-Add flow, and the transaction list with edit/delete/undo backed by an
+idempotent upsert. Commit explicitly deferred by the user ("nanti aja commitnya").
+
+### API changes
+
+New package `api/src/main/java/com/fastwork/expense/category/`:
+`Category` (entity), `CategoryRepository`, `CategoryService`, `CategoryController`,
+`CreateCategoryRequest`, `UpdateCategoryRequest`, `CategoryResponse`.
+
+New package `api/src/main/java/com/fastwork/expense/transaction/`:
+`Transaction`, `TransactionRepository`, `TransactionService`, `TransactionController`,
+`UpsertTransactionRequest`, `UpdateTransactionRequest`, `TransactionResponse`, `TransactionPage`,
+`TransactionTotals`, `TransactionSort`. The list/totals/upsert use `JdbcClient` native SQL
+(keyset tuples, `ON CONFLICT` upsert, `cast(:type as tx_type)`), not JPA/JPQL.
+
+New/changed tests under `api/src/test/java/com/fastwork/expense/`:
+`category/CategoryFlowTest.java` (10), `transaction/TransactionFlowTest.java` (14);
+`PostgresIntegrationTest` reworked to a start-once-per-JVM container (static block; `withReuse`
+removed — was flaky across runs, see `known-issues.md`).
+
+Endpoints: `GET/POST /categories`, `PATCH/DELETE /categories/{id}`,
+`GET /transactions`, `PUT/PATCH/DELETE /transactions/{id}` (details in `api-reference.md`).
+
+### Web changes (`@pet/web`)
+
+- `web/src/lib/uuid-v7.ts` — client UUIDv7 generator for quick-add ids.
+- `web/src/lib/strings.ts` — new `categories`, `transactions`, `quickAdd` sections (Indonesian)
+  replacing the FAB "coming soon" toast.
+- `web/src/app/lazy-pages.ts` + `router.tsx` — new `/kategori` route.
+- `web/src/components/layout/app-shell.tsx` — the bottom nav gained "Kategori"; the FAB now
+  navigates to `/transaksi?add=1`.
+- `web/src/features/categories/categories-page.tsx` — two grouped sections, inline create,
+  rename, archive, delete-with-409-hint.
+- `web/src/features/transactions/transaction-form.tsx` — quick-add/edit dialog (type toggle,
+  category chips of the matching type, inline category create, `Kemarin` chip, parsed amounts).
+  Adds are "confirmed then invalidated"; undo-after-add deletes, undo-after-edit re-PUTs.
+- `web/src/features/transactions/transactions-page.tsx` — filter chips, debounced `q`, six sort
+  options, totals row, keyset "Muat lagi" (first page via `useList1`, further pages via a local
+  `fetchListPage` helper), row edit, delete + undo.
+- `web/src/api/generated/**` — regenerated with Orval after the contract change.
+
+### Bugs found and fixed during the work
+
+1. `findByIdAndUserId(id, userId)` parameter order was swapped in the two services (positional
+   binding) → 404s; fixed and locked by tests.
+2. `TransactionService.totals()` SQL text block produced `wheret.…` → 500 on every list request;
+   fixed.
+3. Testcontainers `withReuse(true)` flakiness (see `known-issues.md`).
+
+### Validation actually performed
+
+| Command | Result |
+|---|---|
+| `cd api && mvn -B -ntp clean verify` | **BUILD SUCCESS** — 41 tests, 0 failures, 0 errors, 0 skipped (13 auth + 10 categories + 14 transactions + 3 uuid + 1 openapi); `docs/openapi.json` regenerated |
+| `pnpm --filter @pet/web api:generate` | passed — client regenerated with the M1 endpoints |
+| `pnpm --filter @pet/web typecheck` | passed |
+| `pnpm --filter @pet/web lint` | passed — 0 errors, 0 warnings |
+| `pnpm --filter @pet/web test` | passed — 2 files, 9 tests |
+| `pnpm --filter @pet/web build:check` | passed — initial JS 123.4 kB gzip (budget 150), total 173.9 kB gzip |
+
+### Not performed / deferred
+
+- `git add`/`git commit` of the M1 work — deferred by the user.
+- Playwright e2e and a manual browser pass of the new pages (needs the running Compose stack).
+- `docker compose` health-check of the running stack (observed only via `docker ps`).
+
+**Memory updated:** `README.md`, `api-reference.md`, `business-logic.md`, `architecture.md`,
+`project-overview.md`, `project-structure.md`, `testing.md`, `known-issues.md`, `decisions.md`,
+`task-history.md`.

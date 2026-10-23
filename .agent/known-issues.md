@@ -1,24 +1,34 @@
 # Known Issues & Limitations — personal-expense
 
-Verified against the source during onboarding and the consistency audit (both 2026-10-21). The
-follow-up fixes of 2026-10-23 are recorded under "Resolved" below.
+Verified against the source during onboarding and the consistency audit (both 2026-10-21), the
+2026-10-23 follow-up fixes, and the M1 implementation pass (2026-10-23/24).
 
 ## Open issues
-
-### 1. `docs/SKILL-UI-UX.md` does not match this project
-That document describes a **different** finance app (screens "AI Insights" and "Goals"), mandates
-blue tokens (`--primary-500: #0DB1E8`) and custom SVG charts, and requires reference images at
-`docs/reference/*.png` — **which do not exist in the repository**. The implemented theme is teal
-(`--primary: oklch(0.51 0.1 185)` in `web/src/styles/index.css`) and uses Radix/shadcn-style
-components.
-*Impact:* medium — following it literally would contradict the current design system.
-*Workaround:* treat `docs/SKILL-UI-UX.md` as optional inspiration; the functional spec v5 and the
-existing tokens/components are the source of truth. The document itself says the reference images
-win over the text, and that a missing reference means "stop and ask the user".
 
 ### 2. Git remote/push not configured
 The initial commit `e824a18` exists on branch `main`, but `git remote -v` is empty, so the history
 has never been pushed. Add a remote (`git remote add origin <url>`) before pushing.
+
+## Resolved during the M1 implementation pass (2026-10-23)
+
+### Testcontainers `withReuse(true)` was flaky across runs
+The static `@Container` with `withReuse(true)` in `PostgresIntegrationTest` reconnected to a stale
+port-reused container on a later run (observed ports 55553/53553 → "connection refused"), failing
+every Spring-context test class after the first run of the session.
+*Fix:* the container now starts once per JVM in a static block (`DockerClientFactory.instance()
+.isDockerAvailable() && !POSTGRES.isRunning()` guard); `@Container`/`@Testcontainers` lifecycle and
+`withReuse(true)` were removed. A full `mvn clean verify` afterwards passed 41/41.
+
+### `findByIdAndUserId` arguments were swapped
+Spring Data binds derived-query parameters positionally, but `CategoryService` and
+`TransactionService` called the `[id, userId]`-ordered repository methods as `(userId, id)`, so
+rename/delete/ownership checks always missed and returned 404 (or 409 for the wrong user).
+*Fix:* argument order corrected in both services; covered by the M1 flow tests.
+
+### `GET /transactions` totals SQL produced `wheret.…`
+The `totals()` text block ended with `where """`, so appending the condition string produced
+`wheret.closing_id …` → `BadSqlGrammarException` and a 500 for every list request.
+*Fix:* text blocks end with a plain `"""` and the `" where " + where` concatenation adds the space.
 
 ## Resolved on 2026-10-23
 
@@ -55,26 +65,40 @@ The five root scripts used `pnpm --filter @pet-web`, but the workspace package i
 (confirmed: `pnpm --filter @pet-web lint` printed "No projects matched the filters"). Fixed to
 `pnpm --filter @pet/web …`; `pnpm test` and `pnpm lint` from the root now run against `@pet/web`.
 
-## Environment limitations (not code defects)
+### `docs/SKILL-UI-UX.md` did not match this project (formerly issue 1)
+The document described a different finance app (Dashboard / AI Insights / Goals with a blue
+`--primary-500: #0DB1E8` palette and custom SVG charts) and required reference images at
+`docs/reference/*.png` that did not exist. The implemented project uses teal tokens
+(`--primary: oklch(0.51 0.1 185)` in `web/src/styles/index.css`) and Radix/shadcn-style components.
+*Fix:* the file was kept as a historical/non-normative reference and a prominent notice was added at
+the top explaining the mismatch. The functional spec v5 and the existing tokens/components remain
+the source of truth.
 
-- **Java works only when invoked by full path.** `C:\Program Files\Java\jdk-21\bin\java.exe
-  -version` completes and reports JDK **21.0.9**. The Oracle `javapath` shim that `java` resolves to
-  by default hangs in this sandbox, and `JAVA_HOME` is unset — set `JAVA_HOME` and `PATH`
-  explicitly before running Maven. Apache Maven **3.9.16** is installed at
-  `C:\Program Files\Maven\apache-maven-3.9.16` (`mvn.cmd`). The API suite (`mvn verify`) has
-  **not** been run yet.
-- **Docker daemon was not reachable** on 2026-10-23 (`docker info` timed out; the CLI exists at
-  `C:\Program Files\Docker\Docker\resources\bin\docker.exe`). The Testcontainers-based API tests
-  and the Compose stack therefore remain unverified locally.
+## Environment notes (updated 2026-10-23)
+
+- **Java/Maven.** The API suite (`mvn verify`) was successfully run inside `api/` by setting
+  `JAVA_HOME` to `C:\Program Files\Java\jdk-21` and prepending `C:\Program Files\Java\jdk-21\bin` and
+  `C:\Program Files\Maven\apache-maven-3.9.16\bin` to `PATH`. JDK **21.0.9** and Maven **3.9.16**
+  were used. The default Oracle `javapath` shim still hangs, so always set the environment variables.
+- **Docker.** Docker Desktop was started and `docker info` succeeded. Testcontainers-based API tests
+  ran as part of `mvn verify` (41/41 green after the M1 suite: 13 auth + 10 categories +
+  14 transactions + 3 UUIDv7 + 1 OpenAPI). The Compose stack was observed healthy and running on the
+  daemon around 23:30 local time (api/db/caddy containers `Up ~1h`, `docker ps`) — it was started
+  outside this session, so its behavior from this project was not exercised end-to-end.
 
 ## Known implementation gaps (intentional, tracked by the milestone plan)
 
-- Only `users` has a JPA entity. `categories`, `budgets`, `closings` and `transactions` exist in
-  the schema (`V1__core_schema.sql`) but have no entities, services or controllers.
-- The web pages "Hari Ini", "Transaksi" and "Ringkasan" are placeholders (M1–M3 pending).
-- Quick-add, offline outbox, login rate limiting (Bucket4j), Excel export (POI), server-side
-  aggregation and closing/export endpoints are specified but absent.
-- The Quick-Add FAB only shows a toast (`STRINGS.quickAdd.comingSoon`).
+- M1 (categories, transactions, quick-add) is implemented; **not yet implemented**: budgeting
+  (`budgets` has a converter + entity? see below), "Hari Ini" page, summary/dashboard, closing,
+  Excel export, offline outbox.
+- The web pages "Hari Ini" and "Ringkasan" remain placeholders (M2/M3 pending). The "Transaksi"
+  page and the quick-add FAB (routes to `/transaksi?add=1`) are real since M1.
+- Category-filtered transaction list (the `categoryId` query param) is supported by the API but not
+  yet exposed in the UI.
+- Real quick-add submits are confirmed-then-invalidated rather than optimistic (the offline queue
+  that would make them instant is M5).
+- Login rate limiting (Bucket4j), Excel export (POI), server-side aggregation endpoints and
+  closing/export endpoints are specified but absent.
 
 ## Spec ↔ implementation divergences (informational, not bugs)
 
@@ -82,8 +106,9 @@ The five root scripts used `pnpm --filter @pet-web`, but the workspace package i
 |---|---|---|
 | §6 enum mapping via `@JdbcTypeCode(SqlTypes.NAMED_ENUM)` | custom `@JdbcType` classes + `AttributeConverter`s (`api/src/main/java/com/fastwork/expense/config/`, `common/TxTypeConverter`, `user/UserRoleConverter`, `budget/BudgetPeriodConverter`) | Different but working; the custom type also fixes `citext` binding. |
 | §3 Orval also generates Zod schemas | Orval generates TS types + react-query hooks only (`web/orval.config.ts`) | No Zod-from-OpenAPI pipeline. |
-| §3/§9 `JdbcClient` / native SQL aggregation | plain Spring Data JPA so far | Will matter when summary endpoints arrive. |
-| §6 transaction ID may be client-generated | `UuidV7` exists but is only used server-side for user IDs | Needed for idempotent upsert in M1. |
+| §3/§9 `JdbcClient` / native SQL aggregation | The transaction list/upsert/totals already use `JdbcClient` native SQL since M1; budgets/summary to follow | Matches the spec direction. |
+| §6 transaction ID may be client-generated | Implemented in M1 (`web/src/lib/uuid-v7.ts` + `TransactionService.upsert`) | Resolves the former divergence. |
+| §5.1 FR-QA-02 optimistic insert | Server-confirmed + immediate invalidation | Acceptable until the M5 offline queue. |
 
 ## Documentation gaps
 

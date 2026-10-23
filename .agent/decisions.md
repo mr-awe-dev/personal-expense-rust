@@ -95,9 +95,11 @@ Every data table carries `user_id`; `user_role` is a PG enum that can gain value
 *Rationale:* spec §4 — designed for later multi-user without a migration.
 
 ### D17 — Idempotent, client-generated transaction IDs
-Planned `PUT /transactions/:id` with `INSERT … ON CONFLICT (id) DO UPDATE … WHERE user_id = :uid`.
+`PUT /transactions/{id}` with `INSERT … ON CONFLICT (id) DO UPDATE … WHERE user_id = :uid
+RETURNING id` (`transaction/TransactionService.java`). The web generates UUIDv7 ids
+(`web/src/lib/uuid-v7.ts`) and undo-after-delete re-PUTs the same id.
 *Rationale:* offline retries must not duplicate rows, and one user's id must never overwrite
-another's. **Not implemented yet** (M1).
+another's. **Implemented and tested in M1 (2026-10-23).**
 
 ### D18 — Closing is an archive, not a delete
 `transactions.closing_id` is set; data stays and can be exported or reopened.

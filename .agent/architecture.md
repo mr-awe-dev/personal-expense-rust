@@ -42,6 +42,8 @@ Root package `com.fastwork.expense` (`api/src/main/java/com/fastwork/expense/`):
 |---|---|---|
 | `auth` | Login, logout, change password | `AuthController`, `AuthService`, `LoginRequest`, `LoginResponse` |
 | `user` | Profile, user entity, current-user lookup | `UserController`, `UserService`, `User`, `UserRepository`, `PetPrincipal`, `PetUserDetailsService`, `CurrentUserService` |
+| `category` | Categories & income sources CRUD (M1) | `CategoryController`, `CategoryService`, `Category`, `CategoryRepository`, `CategoryResponse`, `CreateCategoryRequest`, `UpdateCategoryRequest` |
+| `transaction` | Transactions: keyset list + totals, idempotent upsert, patch, delete (M1) | `TransactionController`, `TransactionService` (JdbcClient native SQL), `Transaction`, `TransactionRepository`, `TransactionSort`, `TransactionResponse`, `TransactionPage`, `TransactionTotals`, `UpsertTransactionRequest`, `UpdateTransactionRequest` |
 | `common` | Cross-cutting: errors, OpenAPI metadata, UUIDv7, enums, CORS, converters | `ApiError`, `ApiException`, `GlobalExceptionHandler`, `OpenApiConfig`, `UuidV7`, `TxType`, `TxTypeConverter`, `WebConfig` |
 | `config` | Spring Security, custom JDBC types, CSRF handler | `SecurityConfig`, `SpaCsrfTokenRequestHandler`, `CitextJdbcType`, `PostgresEnumJdbcType`, `PostgresOpaqueTextJdbcType` |
 | `ops` | Public health endpoint | `OpsController` |
@@ -49,7 +51,10 @@ Root package `com.fastwork.expense` (`api/src/main/java/com/fastwork/expense/`):
 | `budget` | Enum + converter only; no service/entity yet | `BudgetPeriod`, `BudgetPeriodConverter` |
 
 Pattern per feature: `controller → service → repository`, DTOs as Java `record`s, validation with
-Jakarta Bean Validation. Only `users` is implemented this way today.
+Jakarta Bean Validation. The JPA pattern covers `users`, `categories`, `transactions`
+(persistence); the transaction **list/totals/upsert** deliberately use `JdbcClient` native SQL
+inside `TransactionService` because keyset tuples, `ON CONFLICT` upserts and enum casts are awkward
+in JPQL.
 
 ## Web module boundaries
 
@@ -58,14 +63,27 @@ web/src/
 ├── main.tsx              entry: registerSW → createRoot → AppProviders → RouterProvider
 ├── app/                  router.tsx, providers.tsx, lazy-pages.ts
 ├── api/                  mutator.ts (hand-written fetch wrapper) + generated/ (Orval)
-├── features/             auth, today, transactions, summary, settings, not-found
+├── features/             auth, today, transactions (list + form), categories, summary, settings, not-found
 ├── components/           layout/ (app-shell, page), ui/ (button, card, input, label, loader, states), toast.tsx
-├── lib/                  cn, format, parse-amount, persist, query-client, strings
+├── lib/                  cn, format, parse-amount, persist, query-client, strings, uuid-v7
 ├── styles/index.css      Tailwind v4 theme tokens
 └── test/setup.ts         Vitest setup (jest-dom, matchMedia stub)
 ```
 
 Path alias `~/*` → `web/src/*` (`web/tsconfig.app.json` + `web/vite.config.ts`).
+
+## Web M1 UX structure
+
+- Routes: `/transaksi` (list + filters + totals + load-more), `/kategori` (new page for
+  categories/sources), `/` (Hari Ini, still placeholder), FAB → `/transaksi?add=1`.
+- `features/transactions/transaction-form.tsx` is a mount/unmount dialog used for both quick-add
+  and edit; it generates UUIDv7 ids (`lib/uuid-v7.ts`) for new transactions, keeps chips of the
+  type-matched categories, supports inline category creation, a "Kemarin" date chip, thousand-aware
+  amount parsing (`lib/parse-amount.ts`) and undo (delete-after-add, re-PUT-after-delete) via the
+  generated `upsert`/`_delete` functions.
+- List pagination: the first page comes from the Orval `useList1` query; "Muat lagi" appends pages
+  fetched through a small local fetch helper (`fetchListPage`), keyed by the active filter; all M1
+  mutations invalidate `getList1QueryKey()`/`getListQueryKey()`.
 
 ## Data flow (browser → server)
 

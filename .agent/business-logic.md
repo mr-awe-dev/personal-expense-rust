@@ -57,6 +57,32 @@ Messages are Indonesian. `server.error.include-message: never` prevents Spring f
 messages/stack traces.
 
 ### Client-side input rules
+## Implemented M1 rules (verified against source + tests, 2026-10-23)
+
+- **Categories** (`category/CategoryService.java`): name 1–50 (CLI default `50` via Bean
+  Validation), unique per (user, type) case-insensitively (`name_key` = trim+lowercase, duplicate →
+  409); PATCH rename rechecks uniqueness excluding itself; DELETE → 409 while referenced by any
+  transaction of the user; archive/unarchive via PATCH `{archived}`; archived categories stay out of
+  the default list and out of the quick-add chips.
+- **Transactions** (`transaction/TransactionService.java`):
+  - `PUT /transactions/{id}` idempotent upsert with native SQL
+    `INSERT … ON CONFLICT (id) DO UPDATE … WHERE user_id = :uid RETURNING id`; empty result → 404 —
+    foreign rows are never touched, retries/undo produce no duplicates.
+  - The domain errors: the income without income source → 422 "Pemasukan wajib punya sumber";
+    the category is foreign → 404; archived → 422 "Kategori sudah diarsipkan"; the type mismatch →
+    422 "Jenis kategori tidak cocok dengan jenis transaksi". PATCH revalidates whenever
+    `type`/`categoryId` changes.
+  - `PATCH` updates only the provided fields and normalizes `description` (trim, empty allowed).
+  - `DELETE` then re-PUT with the same id and payload restores the row (undo path used by the web).
+- **List/amounts** (`GET /transactions`): keyset pagination via row-comparison tuples
+  `(t.date, t.created_at, t.id)` (date sort), `t.amount`+`id` (amount), `coalesce(c.name,'')+id`
+  (category); limit clamped to 1–200 with an extra fetch-ahead row to compute `nextCursor`;
+  totals computed per query filter independent of the cursor, `net = income − expense`;
+  description search uses escaped ILIKE; `type` comparison via `cast(:type as tx_type)`.
+- The web client (`web/src/features/transactions/transaction-form.tsx`) generates UUIDv7 ids
+  (`web/src/lib/uuid-v7.ts`) for the quick-add, keeps the form open after a save (FR-QA-01) and
+  offers undo for an add (delete action) and after a delete (restore re-PUT).
+
 - `parseAmount` (`web/src/lib/parse-amount.ts`) accepts plain numbers, `25k`, `1,5jt`, `2JT`,
   `1.5m`, `25 000`; rejects anything else (`null`).
 - `isValidAmount` requires `1 <= value <= 999_999_999_999` — the same ceiling as the DB check
@@ -67,28 +93,36 @@ messages/stack traces.
 
 ## Specified but not yet implemented (spec §10 and §5)
 
-1. Net = Income − Expense; Difference positive = good.
-2. Budget is optional; transactions are never blocked by budget.
-3. Income must have a source; transaction type must match category type (composite FK).
-4. "Running" views only include `closing_id is null`.
-5. Closing, reopen, permanent delete and restore each run in one DB transaction.
-6. Categories in use are archived, never deleted.
-7. Every data query is scoped by `user_id`.
-8. "Today" follows the user's profile timezone, not the server timezone.
-9. Idempotent transaction upsert with client-generated UUIDv7 IDs
-   (`INSERT … ON CONFLICT (id) DO UPDATE … WHERE user_id = :uid`) — **not implemented yet**;
-   `UuidV7` exists but is only used server-side for user IDs.
-10. Offline outbox for transactions and inline categories — **not implemented**.
+1. Net = Income − Expense; Difference positive = good. *(implemented for the transaction list
+   totals — `TransactionTotals` — but not yet surfaced as a KPI page).*
+2. Budget is optional; transactions are never blocked by budget. — **not implemented (M2)**.
+3. ~~Income must have a source; transaction type must match category type (composite FK).~~
+   **Implemented** in `TransactionService.validateCategory` + `CategoryService.requireUsable`
+   (422 `UNPROCESSABLE_ENTITY`), enforced together with the composite FK in the schema.
+4. "Running" views only include `closing_id is null` — **Implemented** in all transaction queries;
+   the closing lifecycle itself is still M4 (no code writes `closing_id` yet).
+5. Closing, reopen, permanent delete and restore each run in one DB transaction — **not implemented
+   (M4)**.
+6. ~~Categories in use are archived, never deleted.~~ **Implemented** as DELETE → 409 while in use
+   (`CategoryService.delete`) and the UI offers "Arsipkan" instead.
+7. Every data query is scoped by `user_id` — **Implemented** for the M1 modules.
+8. "Today" follows the user's profile timezone, not the server timezone — the page itself is still
+   M2; the quick-add form uses the browser timezone for the default date.
+9. ~~Idempotent transaction upsert with client-generated UUIDv7 IDs.~~ **Implemented** — native
+   upsert SQL in `TransactionService.upsert`; client IDs from `web/src/lib/uuid-v7.ts`.
+10. Offline outbox for transactions and inline categories — **not implemented (M5)**.
 11. Login rate limiting (Bucket4j, per IP + per email) with progressive delay — **not implemented**.
 12. Percentage shares computed server-side with the largest-remainder method — **not implemented**.
-13. Excel export from the server with streaming (`closing_YYYYMMDD-YYYYMMDD.xlsx`) — **not implemented**.
+13. Excel export from the server with streaming (`closing_YYYYMMDD-YYYYMMDD.xlsx`) — **not
+    implemented**.
 
 ## Milestone map (spec §11)
 
-- **M0 (current)**: repo, Compose, Flyway, security/session/CSRF, CLI user creation, OpenAPI client
-  generation, layout/nav, PWA shell, VPS deploy via sslip.io → "bisa login dari HP".
-- **M1**: categories + quick-add + transaction list (edit/delete/undo, idempotent upsert).
-- **M2**: budgeting + "Hari Ini" page.
+- **M0**: repo, Compose, Flyway, security/session/CSRF, CLI user creation, OpenAPI client
+  generation, layout/nav, PWA shell, VPS deploy via sslip.io → "bisa login dari HP". — *done*.
+- **M1**: categories + quick-add + transaction list (edit/delete/undo, idempotent upsert). — **Done
+  on 2026-10-23** (API + web UI + tests, see `task-history.md`).
+- **M2**: budgeting + "Hari Ini" page. — next.
 - **M3**: summary & dashboard with SQL aggregation.
 - **M4**: closing + Excel export + reopen.
 - **M5**: offline outbox, encrypted backup + restore drill, hardening (rate limit, CSP).

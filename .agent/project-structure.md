@@ -24,13 +24,15 @@ Repository-relative paths only. Files not listed are either trivial or build out
 | `api/pom.xml` | Spring Boot 3.5.16 parent, Java 21, Spring Security/JPA/Validation/Actuator/Session-JDBC, Flyway, springdoc 2.8.17, BouncyCastle 1.81, Testcontainers; Spotless (google-java-format AOSP) |
 | `api/mvnw`, `api/mvnw.cmd`, `api/.mvn/wrapper/maven-wrapper.properties` | Maven wrapper pinned to Maven 3.9.16 |
 | `api/src/main/java/com/fastwork/expense/ExpenseApplication.java` | Spring Boot entry point |
-| `api/src/main/java/com/fastwork/expense/{auth,user,common,config,ops,cli,budget}/` | Feature packages (see `architecture.md`) |
+| `api/src/main/java/com/fastwork/expense/{auth,user,category,transaction,common,config,ops,cli,budget}/` | Feature packages (see `architecture.md`) |
 | `api/src/main/resources/application.yml` | Base config: datasource, JPA, Flyway, session, Jackson, server, actuator, springdoc, `app.security`, `app.cors` |
 | `api/src/main/resources/application-{dev,prod,test,openapi,cli}.yml` | Spring profiles |
 | `api/src/main/resources/db/migration/V1__core_schema.sql` | Users, categories, budgets, closings, transactions, enums, indexes |
 | `api/src/main/resources/db/migration/V2__spring_session.sql` | `SPRING_SESSION` + `SPRING_SESSION_ATTRIBUTES` |
-| `api/src/test/java/com/fastwork/expense/PostgresIntegrationTest.java` | Testcontainers `postgres:17-alpine` base class (`disabledWithoutDocker = true`) |
+| `api/src/test/java/com/fastwork/expense/PostgresIntegrationTest.java` | Testcontainers `postgres:17-alpine` base class (`disabledWithoutDocker = true`); container started once per JVM in a static block |
 | `api/src/test/java/com/fastwork/expense/auth/AuthFlowTest.java` | Auth/profile integration tests (13) |
+| `api/src/test/java/com/fastwork/expense/category/CategoryFlowTest.java` | Category flow integration tests (10, M1) |
+| `api/src/test/java/com/fastwork/expense/transaction/TransactionFlowTest.java` | Transaction flow integration tests (14, M1) |
 | `api/src/test/java/com/fastwork/expense/common/UuidV7Test.java` | UUIDv7 unit tests (3) |
 | `api/src/test/java/com/fastwork/expense/contract/OpenApiExportTest.java` | Writes `docs/openapi.json` (profile `openapi`) |
 
@@ -48,11 +50,14 @@ Repository-relative paths only. Files not listed are either trivial or build out
 | `web/src/api/mutator.ts` | Hand-written fetch wrapper (CSRF, credentials, error classes) |
 | `web/src/api/generated/` | Orval output — **do not hand-edit**; regenerate with `api:generate` |
 | `web/src/features/auth/` | `auth-provider.tsx`, `login-page.tsx`, `require-auth.tsx`, `redirect-if-authenticated.tsx` |
-| `web/src/features/{today,transactions,summary,settings,not-found}/` | Route pages (three are placeholders) |
-| `web/src/components/layout/` | `app-shell.tsx` (skip link, FAB, bottom nav), `page.tsx` (`PageShell`, `PlaceholderNotice`) |
+| `web/src/features/categories/categories-page.tsx` | Category/income-source management (list + inline create + rename/archive/delete, M1) |
+| `web/src/features/transactions/transactions-page.tsx` | Transaction list: filters (type/from/to/q), sort, totals row, keyset "Muat lagi", delete + undo (M1) |
+| `web/src/features/transactions/transaction-form.tsx` | Quick-add/edit dialog: type toggle, category chips, inline category create, UUIDv7 id, undo (M1) |
+| `web/src/features/{today,summary,settings,not-found}/` | Route pages — `today` and `summary` are still placeholders (M2/M3) |
+| `web/src/components/layout/` | `app-shell.tsx` (skip link, FAB → `/transaksi?add=1`, bottom nav with Kategori), `page.tsx` (`PageShell`, `PlaceholderNotice`) |
 | `web/src/components/ui/` | `button.tsx`, `card.tsx`, `input.tsx`, `label.tsx`, `loader.tsx`, `states.tsx` |
 | `web/src/components/toast.tsx` | Toast provider/hook (`useToast`) |
-| `web/src/lib/` | `cn.ts`, `format.ts`, `parse-amount.ts`, `persist.ts`, `query-client.ts`, `strings.ts` |
+| `web/src/lib/` | `cn.ts`, `format.ts`, `parse-amount.ts`, `persist.ts`, `query-client.ts`, `strings.ts`, `uuid-v7.ts` |
 | `web/src/styles/index.css` | Tailwind v4 theme tokens (oklch), safe-area + tap-target utilities |
 | `web/src/test/setup.ts` | Vitest setup |
 | `web/src/lib/{format,parse-amount}.test.ts` | The only two Vitest files |

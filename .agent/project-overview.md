@@ -25,12 +25,14 @@ Primary device: phone; laptop is secondary through the same responsive layout.
 | OpenAPI contract + generated TS client | Implemented | `docs/openapi.json`, `web/src/api/generated/` |
 | PWA shell, layout, bottom nav | Implemented | `web/src/app/`, `web/vite.config.ts`, `web/src/components/layout/app-shell.tsx` |
 | Login / logout / profile / change password | Implemented | `api/src/main/java/com/fastwork/expense/auth/AuthController.java`, `api/src/main/java/com/fastwork/expense/user/UserController.java` |
-| Categories, transactions, budgets, closing, summary, export | **Not implemented** | Only `users` has a JPA entity; spec §7 lists endpoints that do not exist |
-| Quick-add, offline outbox, rate limit, Excel export | **Not implemented** | No outbox code, no Bucket4j in `api/pom.xml`, no POI in `api/pom.xml` |
+| Categories & income sources CRUD | Implemented (M1) | `api/src/main/java/com/fastwork/expense/category/`, `web/src/features/categories/categories-page.tsx` |
+| Transactions: list/totals, add/edit/delete with undo, idempotent upsert | Implemented (M1) | `api/src/main/java/com/fastwork/expense/transaction/`, `web/src/features/transactions/` |
+| Budgets, closing, summary, export | **Not implemented** | Spec §7 lists endpoints that do not exist |
+| Offline outbox, rate limit, Excel export | **Not implemented** | No outbox code, no Bucket4j in `api/pom.xml`, no POI in `api/pom.xml` |
 
-Web pages `Hari Ini`, `Transaksi`, `Ringkasan` are explicit placeholders
-(`web/src/features/today/today-page.tsx`, `web/src/features/transactions/transactions-page.tsx`,
-`web/src/features/summary/summary-page.tsx`) that point to milestones M1–M3 in `web/src/lib/strings.ts`.
+Web pages `Hari Ini` and `Ringkasan` remain placeholders
+(`web/src/features/today/today-page.tsx`, `web/src/features/summary/summary-page.tsx`).
+`Transaksi` and `Kategori` are real pages since M1.
 
 ## Major workflows (implemented)
 
@@ -42,10 +44,18 @@ Web pages `Hari Ini`, `Transaksi`, `Ringkasan` are explicit placeholders
 3. **Update profile** — `PATCH /api/v1/me` (timezone, daily limit, display name).
 4. **Change password** — `POST /api/v1/auth/change-password` (requires current password).
 5. **Logout** — `POST /api/v1/auth/logout`; SPA clears the query cache and the persisted IndexedDB cache.
+6. **Quick-add (M1)** — FAB → `/transaksi?add=1` opens the form; the client generates a UUIDv7 id
+   and `PUT /transactions/{id}` upserts idempotently; the form stays open for consecutive entries;
+   an added transaction can be undone (delete) right after saving.
+7. **Transaction list (M1)** — filters (type/from/to/q), six sorts, totals, keyset "Muat lagi";
+   rows can be edited (same form) or deleted with undo (re-PUT restore).
+8. **Categories (M1)** — grouped Expense/Income-source sections, inline create, rename, archive,
+   delete blocked with 409 while referenced.
 
 ## Milestones
 
-Spec §11 defines M0–M5. **M0 is the current state**; M1 (quick-add + transactions) is next.
+Spec §11 defines M0–M5. **M0 and M1 are done** (M1 completed on 2026-10-23, see
+`business-logic.md`); M2 (budgets + daily-limit alerts) is next.
 
 ## Language / locale
 
