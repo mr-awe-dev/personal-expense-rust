@@ -1,0 +1,17 @@
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:postgresql://localhost:5432/expense_test
+    username: expense
+    password: expense
+
+app:
+  security:
+    hsts-enabled: false
+
+logging:
+  level:
+    root: WARN
+    com.fastwork.expense: INFO

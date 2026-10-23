@@ -1,0 +1,93 @@
+# Project Structure — personal-expense
+
+Repository-relative paths only. Files not listed are either trivial or build output.
+
+## Root
+
+| Path | Purpose |
+|---|---|
+| `package.json` | pnpm root manifest; scripts delegate to `@pet/web`; `packageManager: pnpm@10.15.0`; `engines.node >=20.19` |
+| `pnpm-workspace.yaml` | Workspace packages: `web` only; `onlyBuiltDependencies: [esbuild, workbox-build]` |
+| `pnpm-lock.yaml` | **Authoritative** workspace lockfile (lockfileVersion 9.0; importers `.` and `web`) |
+| `opencode.json` | OpenCode config; `instructions: [".agent/README.md"]` |
+| `AGENTS.md` | Repository-wide agent workflow (mandatory steps for every task) |
+| `SETUP.md`, `FIRST-RUN-ONBOARDING-PROMPT.md`, `START-NEW-CHAT-PROMPT.md` | Agent-kit documentation |
+| `.editorconfig` | 2-space/LF everywhere; Java 4-space, max line 120; MD keeps trailing whitespace |
+| `.gitattributes` | `* text=auto eol=lf`; binary for png/jpg/ico/woff2/xlsx |
+| `.gitignore` | Ignores `node_modules/`, `web/dist`, `web/dev-dist`, `web/pnpm-lock.yaml`, `api/target`, `api/logs`, `*.log`, `.env`, `.env.*` (except `.env.example`), `*.key`, `*.pem`, `*.age`, `*.dump`, and everything under `infra/backups/` except `.gitkeep` |
+| `.agent/` | Persistent project memory (this directory) |
+
+## `api/` — Spring Boot API (Maven)
+
+| Path | Purpose |
+|---|---|
+| `api/pom.xml` | Spring Boot 3.5.16 parent, Java 21, Spring Security/JPA/Validation/Actuator/Session-JDBC, Flyway, springdoc 2.8.17, BouncyCastle 1.81, Testcontainers; Spotless (google-java-format AOSP) |
+| `api/mvnw`, `api/mvnw.cmd`, `api/.mvn/wrapper/maven-wrapper.properties` | Maven wrapper pinned to Maven 3.9.16 |
+| `api/src/main/java/com/fastwork/expense/ExpenseApplication.java` | Spring Boot entry point |
+| `api/src/main/java/com/fastwork/expense/{auth,user,common,config,ops,cli,budget}/` | Feature packages (see `architecture.md`) |
+| `api/src/main/resources/application.yml` | Base config: datasource, JPA, Flyway, session, Jackson, server, actuator, springdoc, `app.security`, `app.cors` |
+| `api/src/main/resources/application-{dev,prod,test,openapi,cli}.yml` | Spring profiles |
+| `api/src/main/resources/db/migration/V1__core_schema.sql` | Users, categories, budgets, closings, transactions, enums, indexes |
+| `api/src/main/resources/db/migration/V2__spring_session.sql` | `SPRING_SESSION` + `SPRING_SESSION_ATTRIBUTES` |
+| `api/src/test/java/com/fastwork/expense/PostgresIntegrationTest.java` | Testcontainers `postgres:17-alpine` base class (`disabledWithoutDocker = true`) |
+| `api/src/test/java/com/fastwork/expense/auth/AuthFlowTest.java` | Auth/profile integration tests (13) |
+| `api/src/test/java/com/fastwork/expense/common/UuidV7Test.java` | UUIDv7 unit tests (3) |
+| `api/src/test/java/com/fastwork/expense/contract/OpenApiExportTest.java` | Writes `docs/openapi.json` (profile `openapi`) |
+
+## `web/` — PWA (package `@pet/web`)
+
+| Path | Purpose |
+|---|---|
+| `web/package.json` | Scripts: `dev`, `build`, `build:check`, `typecheck`, `lint`, `format`, `test`, `e2e`, `api:generate` |
+| `web/vite.config.ts` | React + Tailwind v4 + PWA plugins; dev proxy `/api`; Vitest config (jsdom, threads) |
+| `web/index.html` | HTML shell, `viewport-fit=cover`, `#root` |
+| `web/src/main.tsx` | Browser entry point |
+| `web/src/app/router.tsx` | `createBrowserRouter` route tree |
+| `web/src/app/providers.tsx` | `PersistQueryClientProvider` → `AuthProvider` → `ToastProvider` |
+| `web/src/app/lazy-pages.ts` | `React.lazy` wrappers for every route page |
+| `web/src/api/mutator.ts` | Hand-written fetch wrapper (CSRF, credentials, error classes) |
+| `web/src/api/generated/` | Orval output — **do not hand-edit**; regenerate with `api:generate` |
+| `web/src/features/auth/` | `auth-provider.tsx`, `login-page.tsx`, `require-auth.tsx`, `redirect-if-authenticated.tsx` |
+| `web/src/features/{today,transactions,summary,settings,not-found}/` | Route pages (three are placeholders) |
+| `web/src/components/layout/` | `app-shell.tsx` (skip link, FAB, bottom nav), `page.tsx` (`PageShell`, `PlaceholderNotice`) |
+| `web/src/components/ui/` | `button.tsx`, `card.tsx`, `input.tsx`, `label.tsx`, `loader.tsx`, `states.tsx` |
+| `web/src/components/toast.tsx` | Toast provider/hook (`useToast`) |
+| `web/src/lib/` | `cn.ts`, `format.ts`, `parse-amount.ts`, `persist.ts`, `query-client.ts`, `strings.ts` |
+| `web/src/styles/index.css` | Tailwind v4 theme tokens (oklch), safe-area + tap-target utilities |
+| `web/src/test/setup.ts` | Vitest setup |
+| `web/src/lib/{format,parse-amount}.test.ts` | The only two Vitest files |
+| `web/e2e/auth.spec.ts` | Playwright specs (login, wrong password, settings profile) |
+| `web/playwright.config.ts` | Pixel 7 device, `PET_BASE_URL` (default `http://localhost`), `testDir: ./e2e` |
+| `web/scripts/check-bundle-size.mjs` | Enforces 150 kB gzip initial-JS budget from `dist/.vite/manifest.json` |
+| `web/eslint.config.js` | Flat config: typescript-eslint (type-checked), jsx-a11y, react-hooks, react-refresh, prettier |
+| `web/.prettierrc.json` | No semicolons, single quotes, trailing commas, width 100, tailwind plugin |
+| `web/components.json` | shadcn/ui metadata (new-york, neutral, CSS variables) |
+| `web/tsconfig*.json` | Project references: `app`, `node`, `e2e` |
+
+## `docs/`
+
+| Path | Purpose |
+|---|---|
+| `docs/Functional_Specification_Personal_Expense_Tracker_v5_SpringBoot.md` | **Authoritative product spec v5** (337 lines): architecture, data model, endpoint table, business rules §10, tech stack §9, milestones §11, decisions §12 |
+| `docs/openapi.json` | Generated OpenAPI 3.1 contract (committed; CI enforces no drift) |
+| `docs/SKILL-UI-UX.md` | Separate UI/UX skill document for a *different* finance app design (AI Insights/Goals). Reference images `docs/reference/*.png` are **absent**; palette conflicts with the implemented theme — treat as inspiration, not truth (see `known-issues.md`) |
+
+## `infra/`
+
+| Path | Purpose |
+|---|---|
+| `infra/docker-compose.yml` | Services `db`, `api`, `caddy`, `backup`; network `private`; volumes `pgdata`, `caddydata`, `caddyconfig` |
+| `infra/docker/api.Dockerfile` | Multi-stage: `maven:3.9-eclipse-temurin-21` → `eclipse-temurin:21-jre-jammy`; non-root user `pet` (uid 1001); `SPRING_PROFILES_ACTIVE=prod`; healthcheck on `/actuator/health` |
+| `infra/docker/backup.Dockerfile` | `alpine:3.21` + `postgresql17-client` + `rclone` + `age` 1.2.1; runs `backup-loop.sh` |
+| `infra/caddy/Caddyfile` | TLS/ACME, zstd+gzip, `/api/*` and `/actuator/*` proxies, immutable asset cache, SPA fallback |
+| `infra/scripts/backup.sh` | `pg_dump` → `age --encrypt` → optional `rclone copy` → retention prune |
+| `infra/scripts/backup-loop.sh` | Loops `backup.sh` every `BACKUP_INTERVAL_SECONDS` (default 86400) |
+| `infra/scripts/restore.sh` | Decrypt + `pg_restore`; refuses restore to the live DB unless `ALLOW_DESTRUCTIVE_RESTORE=1`; requires `RESTORE_DB` |
+| `infra/.env.example` | Template for `infra/.env` (DB, DOMAIN, ACME, security flags, backup) |
+| `infra/.env`, `infra/backups/` | **Local, gitignored, contains secrets** — never read into memory or commit |
+
+## `.github/`
+
+| Path | Purpose |
+|---|---|
+| `.github/workflows/ci.yml` | Jobs: `api` (`cd api && mvn -B -ntp verify` + OpenAPI drift), `web` (typecheck/lint/test/build:check), `contract` (Orval drift), `e2e` (postgres service + API + CLI user + Playwright), `image` (Docker build, needs `api`+`web`) |

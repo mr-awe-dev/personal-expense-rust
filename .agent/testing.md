@@ -1,0 +1,115 @@
+# Testing — personal-expense
+
+## Commands
+
+| Scope | Command | Notes |
+|---|---|---|
+| Root (web only) | `pnpm test` / `pnpm lint` / `pnpm typecheck` / `pnpm build` | Root scripts delegate to `@pet/web` (verified 2026-10-23) |
+| Web unit | `pnpm --filter @pet/web test` | Vitest, `jsdom`, setup `web/src/test/setup.ts` |
+| Web typecheck | `pnpm --filter @pet/web typecheck` | `tsc -b --noEmit` over the three project references |
+| Web lint | `pnpm --filter @pet/web lint` | ESLint flat config (type-checked rules) |
+| Web format check | `pnpm --filter @pet/web format:check` | Prettier; `src/api/generated` is ignored |
+| Web build + budget | `pnpm --filter @pet/web build:check` | `tsc -b && vite build && node scripts/check-bundle-size.mjs` |
+| Web e2e | `pnpm --filter @pet/web e2e` | Playwright; needs a running API + a created user |
+| API tests | `mvn -B verify` inside `api/` (or `./mvnw verify`) | Surefire + Spotless; Testcontainers needs Docker |
+| API format | `mvn spotless:apply` | google-java-format AOSP |
+| OpenAPI export | `mvn verify` inside `api/` (profile `openapi`) | Writes `docs/openapi.json` |
+| Client regeneration | `pnpm --filter @pet/web api:generate` | Orval, reads `docs/openapi.json` |
+
+## Test inventory
+
+### Web unit tests (Vitest) — 2 files, 9 tests
+- `web/src/lib/format.test.ts` — `formatRupiah`, `formatNumber`, date formatting (and that a
+  `YYYY-MM-DD` string is not shifted across time zones).
+- `web/src/lib/parse-amount.test.ts` — `parseAmount` (`25k`, `1,5jt`, `2JT`, `1.5m`, `25 000`,
+  rounding, invalid input) and `isValidAmount` bounds.
+
+Coverage config lives in `web/vite.config.ts` (`provider: 'v8'`, excludes `src/api/generated`).
+
+### Web e2e (Playwright) — `web/e2e/auth.spec.ts`, 3 specs
+1. Login from a phone viewport lands on "Hari Ini" and shows the navigation.
+2. Wrong password shows the message "Email atau password salah".
+3. The settings page shows the signed-in profile.
+
+Config: `web/playwright.config.ts` — `testDir: ./e2e`, device `Pixel 7`, `baseURL` from
+`PET_BASE_URL` (default `http://localhost`), credentials from `PET_EMAIL` / `PET_PASSWORD`,
+`workers: 1`, `retries: 1` in CI.
+
+### API tests (JUnit 5 + Spring Boot Test + Testcontainers)
+- `api/src/test/java/com/fastwork/expense/PostgresIntegrationTest.java` — abstract base with a
+  `postgres:17-alpine` container, `@Testcontainers(disabledWithoutDocker = true)`; datasource
+  properties injected via `@DynamicPropertySource`.
+- `api/src/test/java/com/fastwork/expense/auth/AuthFlowTest.java` — 13 tests: public health,
+  unauthenticated `/me`, wrong password, blank-field validation, login sets the session,
+  CSRF required for mutations, profile update, invalid timezone, password change (wrong + correct +
+  too short), logout invalidation, CSRF cookie issuance, duplicate email.
+- `api/src/test/java/com/fastwork/expense/common/UuidV7Test.java` — 3 tests: RFC 9562 version/variant,
+  timestamp in the high bits, uniqueness over 50 000 ids.
+- `api/src/test/java/com/fastwork/expense/contract/OpenApiExportTest.java` — 1 test: boots a random
+  port with profile `openapi`, fetches `/v3/api-docs`, writes `docs/openapi.json` without the
+  `servers` block.
+
+## CI (`.github/workflows/ci.yml`)
+
+| Job | Steps |
+|---|---|
+| `api` | `cd api && mvn -B -ntp verify`, then fails if `docs/openapi.json` changed (fixed on 2026-10-23; previously ran `mvn -B verify` at the root, where there is no `pom.xml`) |
+| `web` | `pnpm install --frozen-lockfile` → `typecheck` → `lint` → `test` → `build:check` |
+| `contract` | `pnpm install --frozen-lockfile` → `api:generate` → fails if `web/src/api/generated` changed |
+| `e2e` | postgres service → build web → `cd api && mvn -DskipTests package` → run the API (profile `dev`) → create the user via the `cli` profile → Playwright |
+| `image` | Docker build of `infra/docker/api.Dockerfile` (needs `api` + `web`), no push |
+
+Note on the `api` job: `api/pom.xml` declares a Spotless `apply` execution **without an explicit
+phase**, so `mvn verify` may also reformat Java sources in place. Unverified — Maven was not run in
+this environment — but worth checking before relying on `mvn verify` as a read-only check.
+
+## Validation performed during onboarding (2026-10-21, Windows, local machine)
+
+| Command | Result |
+|---|---|
+| `pnpm --filter @pet/web test` | **Passed** — 2 files, 9 tests |
+| `pnpm --filter @pet/web typecheck` | **Passed** — no output |
+| `pnpm --filter @pet/web lint` | **Passed** — no output |
+| `pnpm --filter @pet/web build:check` | **Passed** — built in 1.26 s; initial JS **122.6 kB gzip** vs the 150 kB budget; total JS 165.2 kB gzip |
+| `pnpm --filter @pet/web api:generate` | **Passed** — regenerated client is byte-identical to the committed one (no drift) |
+
+**Not run:** the API build and test suite. The JDK **21.0.9** at
+`C:\Program Files\Java\jdk-21\bin\java.exe` works when called by full path, but the default
+`java` shim (Oracle `javapath`) hangs and `JAVA_HOME` is unset — set it explicitly before running
+Maven 3.9.16 (`C:\Program Files\Maven\apache-maven-3.9.16`). `mvn verify` had not been executed as
+of 2026-10-23. Stale Surefire reports from a previous local run exist under
+`api/target/surefire-reports` (AuthFlowTest 13/13, UuidV7Test 3/3, OpenApiExportTest 1/1) — they are
+historical artifacts, not validation performed in this session.
+
+## Follow-up validation (2026-10-23, Windows, local machine)
+
+| Command | Result |
+|---|---|
+| `pnpm --filter @pet/web typecheck` | **Passed** — no output |
+| `pnpm --filter @pet/web lint` | **Passed** — no output |
+| `pnpm --filter @pet/web test` | **Passed** — 2 files, 9 tests |
+| `pnpm --filter @pet/web build:check` | **Passed** — initial JS **122.6 kB gzip** (budget 150 kB), total 165.2 kB gzip |
+| `pnpm install --frozen-lockfile` (root) | **Passed** — "Scope: all 2 workspace projects", lockfile up to date |
+| `pnpm test` (root) | **Passed** — delegated to `@pet/web`, 9/9 tests |
+| `pnpm lint` (root) | **Passed** — delegated to `@pet/web` |
+| `pnpm --filter @pet-web lint` | **Failed as expected** — "No projects matched the filters" (proved the root-script bug) |
+
+**Not run:** `mvn verify` (see the JDK/Docker limitations above; `docker info` timed out on
+2026-10-23). The CI `api` fix is therefore unvalidated at runtime.
+
+## Known gaps in coverage
+
+- No unit tests for React components, the auth provider, the mutator, or the router.
+- No tests for the API service layer beyond the auth flow (no categories/transactions yet).
+- E2E is not exercised locally here (needs a running API and Docker for the database).
+
+## Consistency audit (2026-10-21, second pass)
+
+Re-verified against source, without re-running onboarding:
+- Test counts: `AuthFlowTest` = 13 `@Test`, `UuidV7Test` = 3, `OpenApiExportTest` = 1,
+  `web/e2e/auth.spec.ts` = 3 specs, Vitest = 2 files / 9 tests.
+- **No root `pom.xml` exists** → `mvn -pl api verify` is not a valid command. This caused the CI
+  `api` job defect recorded in `known-issues.md`; it was fixed on 2026-10-23
+  (`cd api && mvn -B -ntp verify`). The `e2e` job already did it correctly with `cd api && mvn …`.
+- Dependency versions were re-read from `pnpm-lock.yaml`; `react-router` resolves to **8.4.0**
+  (not v7) — `tech-stack.md` was corrected.

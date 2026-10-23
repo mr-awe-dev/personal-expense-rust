@@ -1,0 +1,153 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api:
+    name: API (mvn verify)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Verifikasi + regenerate kontrak OpenAPI
+        run: cd api && mvn -B -ntp verify
+      - name: Kontrak OpenAPI tidak boleh drift
+        run: |
+          if ! git diff --quiet -- docs/openapi.json; then
+            echo "::error::docs/openapi.json berubah. Jalankan 'cd api && mvn -B verify' lalu commit hasilnya."
+            git --no-pager diff -- docs/openapi.json
+            exit 1
+          fi
+
+  web:
+    name: Web (typecheck, lint, test, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '20.19'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @pet/web typecheck
+      - run: pnpm --filter @pet/web lint
+      - run: pnpm --filter @pet/web test
+      - run: pnpm --filter @pet/web build:check
+
+  contract:
+    name: Klien Orval sinkron
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '20.19'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @pet/web api:generate
+      - name: Klien tidak boleh drift
+        run: |
+          if ! git diff --quiet -- web/src/api/generated; then
+            echo "::error::web/src/api/generated berubah. Jalankan 'pnpm --filter @pet/web api:generate' lalu commit hasilnya."
+            git --no-pager diff --stat -- web/src/api/generated
+            exit 1
+          fi
+
+  e2e:
+    name: E2E (login dari HP)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: expense
+          POSTGRES_USER: expense
+          POSTGRES_PASSWORD: expense
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U expense -d expense"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '20.19'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Build web
+        run: pnpm --filter @pet/web build
+      - name: Jalankan API
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_NAME: expense
+          DB_USER: expense
+          DB_PASSWORD: expense
+          SESSION_COOKIE_SECURE: 'false'
+          HSTS_ENABLED: 'false'
+        run: |
+          (cd api && mvn -B -ntp -DskipTests package)
+          (cd api && java -jar target/personal-expense-api-*.jar --spring.profiles.active=dev > /tmp/api.log 2>&1 &)
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/api/v1/health > /dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8080/api/v1/health
+      - name: Buat akun uji
+        env:
+          PET_INITIAL_PASSWORD: 'e2e-password-12345'
+        run: |
+          (cd api && java -jar target/personal-expense-api-*.jar --spring.profiles.active=cli create-user e2e@example.com)
+      - name: Jalankan E2E
+        env:
+          PET_BASE_URL: http://127.0.0.1:8080
+          PET_EMAIL: e2e@example.com
+          PET_PASSWORD: e2e-password-12345
+        run: |
+          pnpm --filter @pet/web exec playwright install --with-deps chromium
+          pnpm --filter @pet/web e2e
+      - name: Log API
+        if: failure()
+        run: tail -n 200 /tmp/api.log
+
+  image:
+    name: Image Docker API
+    runs-on: ubuntu-latest
+    needs: [api, web]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/api.Dockerfile
+          push: false
+          tags: personal-expense-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

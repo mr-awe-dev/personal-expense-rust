@@ -1,0 +1,85 @@
+# Deployment — personal-expense
+
+Manual Docker Compose deployment on a VPS. There is **no** automated deploy job in CI.
+
+## Stack (`infra/docker-compose.yml`)
+
+| Service | Image / build | Ports | Notes |
+|---|---|---|---|
+| `db` | `postgres:17-alpine` | none (`expose` via network) | volume `pgdata`; healthcheck `pg_isready`; DB must never be publicly reachable |
+| `api` | built from `infra/docker/api.Dockerfile` | `expose 8080` | waits for `db` healthy; env `DB_*`, `SERVER_PORT`, `SESSION_COOKIE_SECURE`, `HSTS_ENABLED`, `CORS_ALLOWED_ORIGINS` |
+| `caddy` | `caddy:2-alpine` | `80`, `443`, `443/udp` | mounts `infra/caddy/Caddyfile` and `../web/dist` → `/srv`; volumes `caddydata`, `caddyconfig` |
+| `backup` | built from `infra/docker/backup.Dockerfile` | none | mounts `./backups`; env `AGE_RECIPIENT`, `RETENTION_DAYS`, `BACKUP_INTERVAL_SECONDS`, `RCLONE_REMOTE` |
+
+All services share the `private` bridge network. Caddy is the only service exposed to the internet.
+
+Required environment (compose fails without them): `DOMAIN`, `DB_PASSWORD`, `AGE_RECIPIENT`.
+Template: `infra/.env.example` → copy to `infra/.env` (gitignored, never commit).
+
+## API image (`infra/docker/api.Dockerfile`)
+
+- Stage 1: `maven:3.9-eclipse-temurin-21`; dependency layer cached with `dependency:go-offline`;
+  `mvn -B -ntp -DskipTests package`.
+- Stage 2: `eclipse-temurin:21-jre-jammy`, non-root user `pet` (uid/gid 1001), app at `/app/app.jar`.
+- Runtime env: `SPRING_PROFILES_ACTIVE=prod`,
+  `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom`.
+- Healthcheck: `curl -fsS http://127.0.0.1:8080/actuator/health` every 30 s (timeout 5 s,
+  start period 40 s, 3 retries).
+- The Spring Boot jar is built with layer support (`spring-boot-maven-plugin` `<layers>`).
+
+## Caddy (`infra/caddy/Caddyfile`)
+
+- Global: `admin off`, `auto_https disable_redirects`, `email {$ACME_EMAIL:...}`.
+- Site block keyed on `{$DOMAIN}`; logging to stdout at level `ERROR`.
+- Compression: `encode zstd gzip` (brotli was removed from the standard Caddy image — see the file
+  comment).
+- `/api/*` → `reverse_proxy api:8080` with `header_up X-Forwarded-Proto {scheme}`
+  (`server.forward-headers-strategy: framework` on the API side).
+- `/actuator/*` → `reverse_proxy api:8080`.
+- Immutable assets (`/assets/*`, `/sw.js`, `/workbox-*.js`, `/manifest.webmanifest`, `/favicon.svg`,
+  `/icons/*`): `Cache-Control: public, max-age=31536000, immutable` + `X-Content-Type-Options: nosniff`.
+- Everything else: `Cache-Control: no-cache`, `X-Content-Type-Options`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: no-referrer`, a strict CSP, and `try_files {path} /index.html` (SPA fallback).
+
+## TLS / domain
+
+No real domain yet (spec §12). The placeholder is an `sslip.io` hostname (e.g.
+`127.0.0.1.sslip.io`) so Let's Encrypt certificates still work. Switching to a real domain later
+means changing `DOMAIN` and the Caddyfile (origin cookie follows automatically).
+
+## Deployment procedure (manual)
+
+1. Build the SPA: `pnpm --filter @pet/web build` → produces `web/dist` (must exist on the host
+   because Caddy mounts `../web/dist` read-only).
+2. Provision a host (≥ 2 GB RAM per spec §9) with Docker + Compose.
+3. Create `infra/.env` from `infra/.env.example`; fill in `DOMAIN`, `DB_PASSWORD`, `AGE_RECIPIENT`
+   (generate the age key with `age-keygen -o backup.key`; keep the private key out of the repo —
+   `infra/backups/` is gitignored).
+4. `docker compose -f infra/docker-compose.yml up -d --build`.
+5. Create the first user:
+   `docker compose -f infra/docker-compose.yml exec api java -jar /app/app.jar --spring.profiles.active=cli create-user <email>`
+   (or run the jar directly with `PET_INITIAL_PASSWORD` set).
+6. Verify: `curl -fsS https://$DOMAIN/api/v1/health` and open the site in a browser.
+
+The `cli` profile exits the process after the command, so it must be run against a running
+database; in Compose the `api` service already has `DB_*` configured.
+
+## Backup & restore
+
+- `backup` service runs `backup-loop.sh` → `backup.sh` every `BACKUP_INTERVAL_SECONDS` (default
+  86400): `pg_dump --format=custom` → `age --encrypt --recipient $AGE_RECIPIENT` → delete the
+  plaintext → optional `rclone copy` to `RCLONE_REMOTE` → prune `pg-*.dump.age` older than
+  `RETENTION_DAYS` (default 14).
+- Restore (`infra/scripts/restore.sh`) requires the file name, `RESTORE_DB` (target DB), and the
+  private key at `${AGE_IDENTITY_FILE:-/backups/backup.key}`. It refuses to restore into the live
+  database unless `ALLOW_DESTRUCTIVE_RESTORE=1`.
+- Restores are meant to be rehearsed into a throwaway database (spec §5.8 requires periodic
+  restore drills).
+
+## Local development
+
+- API: `cd api && ./mvnw spring-boot:run` (needs a reachable PostgreSQL; the `dev` profile turns
+  HSTS off and enables DEBUG logging). The `openapi` profile needs no database.
+- Web: `pnpm dev` → Vite dev server on `http://localhost:5173`, proxying `/api` to
+  `PET_API_TARGET` (default `http://localhost:8080`).
+- Compose brings up db + api + caddy (+ backup) for a closer-to-production local stack.

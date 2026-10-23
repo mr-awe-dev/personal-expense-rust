@@ -1,0 +1,119 @@
+# Decisions — personal-expense
+
+Status values: **Active** (in force), **Accepted** (decided, not yet implemented), **Deferred**
+(postponed), **Superseded**.
+
+The authoritative decision list is spec §12; this file records the technical decisions that are
+visible in the code, with rationale and trade-offs.
+
+## Active
+
+### D1 — Server-side session cookie, no JWT
+Session cookie `PET_SESSION` (HttpOnly, Secure, SameSite=Lax) persisted in PostgreSQL via Spring
+Session JDBC, 30-day sliding expiry.
+*Rationale:* avoids token exfiltration through XSS; keeps "log out this device" simple.
+*Trade-off:* requires a database round trip per request and a session table.
+
+### D2 — Argon2id password hashing
+`Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8()` plus BouncyCastle.
+*Rationale:* memory-hard hash; Spring Security's recommended default.
+*Trade-off:* extra dependency and higher CPU cost at login; password minimum length is 12.
+
+### D3 — CSRF via cookie + custom header handler
+`CookieCsrfTokenRepository.withHttpOnlyFalse()` and `config/SpaCsrfTokenRequestHandler` accept the
+**raw** cookie value in `X-XSRF-TOKEN`.
+*Rationale:* SPA clients can read the cookie and echo it; Spring's default `Xor` handler would
+require the masked token and would not match.
+*Trade-off:* the cookie is JS-readable by design.
+
+### D4 — Code-first OpenAPI + generated client, with CI drift gates
+springdoc → `docs/openapi.json` → Orval → `web/src/api/generated/**`; CI fails if either side
+drifts.
+*Rationale:* one contract, no manual client code, no silent mismatch.
+*Trade-off:* the contract must be regenerated and committed whenever an endpoint changes.
+
+### D5 — All calculation logic on the server
+Only two client-side concerns are allowed: amount parsing (`25k`, `1,5jt`) and `Intl` formatting —
+both unit-tested.
+*Rationale:* avoids duplicated business logic between client and server; the client only displays.
+
+### D6 — Mobile-first PWA with a bottom nav and FAB
+Layout defined at 360–430 px; larger screens only change the grid.
+*Rationale:* primary use case is quick expense entry from a phone (spec §1, P0).
+*Trade-off:* the desktop experience is deliberately secondary.
+
+### D7 — Custom JDBC types for `citext` and PostgreSQL enums
+`config/PostgresOpaqueTextJdbcType` binds parameters with `Types.OTHER`.
+*Rationale:* the PostgreSQL driver reports these columns as `Types.OTHER`; Hibernate maps `String`
+to `varchar`, which would make `citext` comparisons case-sensitive and would be rejected for enum
+columns.
+*Trade-off:* an extra, non-standard mapping layer that must be maintained.
+
+### D8 — `citext` + normalized email
+`users.email` is `citext` **and** emails are trimmed/lowercased in `UserService.normalizeEmail`.
+*Rationale:* defence in depth for case-insensitive lookups.
+
+### D9 — UUIDv7 for primary keys
+`common/UuidV7` builds RFC 9562 v7 UUIDs (timestamp-ordered).
+*Rationale:* time-ordered indexes and the option for client-generated, idempotent transaction IDs
+(spec §6).
+*Trade-off:* hand-rolled implementation rather than a library.
+
+### D10 — Secrets via environment variables only
+`infra/.env` (gitignored), no credentials in the repository; the age private key lives in
+`infra/backups/` (gitignored).
+*Rationale:* spec §8 requires secrets outside the repo; encrypted off-box backups.
+
+### D11 — Encrypted, scheduled backups with a guarded restore
+`pg_dump` → `age` → optional `rclone`; retention 14 days; `restore.sh` refuses to target the live
+database without `ALLOW_DESTRUCTIVE_RESTORE=1`.
+*Rationale:* the database holds the only copy of the financial data.
+
+### D12 — Strict, type-checked TypeScript and a11y linting
+`strict` + `noUncheckedIndexedAccess`, `typescript-eslint` type-checked rules,
+`eslint-plugin-jsx-a11y`, `no-floating-promises`.
+*Rationale:* spec §8 quality bar; catch null-safety and a11y regressions early.
+
+### D13 — Bundle-size budget enforced in the build
+`web/scripts/check-bundle-size.mjs` fails when the initial JS exceeds 150 kB gzip (spec §8).
+*Rationale:* performance target on mid-range phones over a 4G connection.
+*Measured:* 122.6 kB gzip initial JS at the time of onboarding.
+
+### D14 — Business logic and UI text in Indonesian
+All messages, labels and API error text are Indonesian; `web/src/lib/strings.ts` is the single
+source of UI copy.
+*Rationale:* the app's user base; spec §8 localization requirement.
+
+## Accepted but not implemented
+
+### D15 — No public registration; accounts created via CLI
+`--spring.profiles.active=cli create-user <email>`.
+*Rationale:* one user today; avoids exposing signup (spec §4).
+
+### D16 — One role (`owner`), schema ready for multi-user
+Every data table carries `user_id`; `user_role` is a PG enum that can gain values.
+*Rationale:* spec §4 — designed for later multi-user without a migration.
+
+### D17 — Idempotent, client-generated transaction IDs
+Planned `PUT /transactions/:id` with `INSERT … ON CONFLICT (id) DO UPDATE … WHERE user_id = :uid`.
+*Rationale:* offline retries must not duplicate rows, and one user's id must never overwrite
+another's. **Not implemented yet** (M1).
+
+### D18 — Closing is an archive, not a delete
+`transactions.closing_id` is set; data stays and can be exported or reopened.
+*Rationale:* spec §5.7 and decision O6.
+
+## Deferred
+
+### D19 — 2FA / passkeys
+Deferred (spec decision O4). Recommended later because the data is financial; Spring Security
+supports WebAuthn/TOTP would need a separate credential table.
+
+### D20 — Real domain
+Still undecided; `sslip.io` placeholder used so Let's Encrypt works.
+
+### D21 — Shared ledger for multiple users
+Explicitly out of scope now (spec §12 O7); would need a new migration.
+
+### D22 — Error tracking (Sentry/GlitchTip) and JSON structured logging
+Optional in spec §8; the API currently logs plain text via SLF4J.

@@ -1,0 +1,48 @@
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+
+# --- secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.age
+*.dump
+!infra/**/*.example
+
+# --- backup artifacts ---
+infra/backups/*
+!infra/backups/.gitkeep
+
+# --- logs ---
+*.log
+
+# --- api ---
+api/target/
+api/.mvn/wrapper/maven-wrapper.jar
+api/logs/
+
+# --- web ---
+node_modules/
+web/node_modules/
+web/pnpm-lock.yaml
+web/dist/
+web/dev-dist/
+web/.vite/
+web/playwright-report/
+web/test-results/
+web/coverage/
+web/.env
+web/.env.local
+
+# --- docs build artifacts ---
+docs/openapi.json.tmp
+
+# web/src/api/generated/ sengaja ikut di-commit: CI membandingkan hasil
+# `pnpm api:generate` dengan hasil yang tersimpan dan gagal bila ada drift.
