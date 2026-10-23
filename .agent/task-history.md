@@ -134,3 +134,19 @@ code changed.
 
 Candidate files for the first commit: 153 (was 152; `.gitkeep` is now tracked by design). No private
 keys, AGE secrets or cloud keys were found in any committable file.
+
+## 2026-10-23 — Initial commit
+
+**Scope:** create the repository's first commit (requested by the user). No application code changed.
+
+- Staged with `git add -A`: 153 files, 17 312 insertions.
+- Commit `e824a18` — `chore: initial commit (M0 auth, PWA shell, CI, infra)` — on branch `main`.
+- Verified the staged set excludes `infra/.env`, `infra/backups/backup.key`, `*.dump.age`,
+  `api/target/`, `node_modules/`, `web/dist/` and `web/test-results/`; it includes
+  `infra/.env.example` and `infra/backups/.gitkeep`.
+- `git diff --cached --check` flagged trailing whitespace in the generated
+  `web/src/api/generated/pet.ts`; left unchanged because the file is Orval output, not hand-edited.
+- **Push not possible:** `git push` fails with `fatal: No configured push destination` because
+  `git remote -v` is empty. No remote URL is recorded anywhere in the repository.
+
+**Memory updated:** `known-issues.md`, `coding-conventions.md`, `README.md`, `task-history.md`.

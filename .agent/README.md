@@ -88,7 +88,8 @@ the audit edits.
 - No feature code exists yet for categories, transactions, budgets, summary, closing or export;
   those areas are recorded as specified-but-unimplemented in `business-logic.md` and
   `known-issues.md` rather than as inspected implementation.
-- The repository has no commits yet, so commit conventions are unverified.
+- Initial commit `e824a18` exists on `main`, but **no remote is configured**, so nothing has been
+  pushed and there is no established commit-message convention beyond that commit.
 
 ## Consistency audit (2026-10-21)
 

@@ -16,11 +16,17 @@ components.
 existing tokens/components are the source of truth. The document itself says the reference images
 win over the text, and that a missing reference means "stop and ask the user".
 
-### 2. Git repository has no commits
-`git log` reports "your current branch 'master' does not have any commits yet"; every file is
-untracked. Commit-message style and branch conventions are therefore unverified.
+### 2. Git remote/push not configured
+The initial commit `e824a18` exists on branch `main`, but `git remote -v` is empty, so the history
+has never been pushed. Add a remote (`git remote add origin <url>`) before pushing.
 
 ## Resolved on 2026-10-23
+
+### Git repository had no commits (formerly issue 2)
+The repository now has its initial commit: `e824a18 chore: initial commit (M0 auth, PWA shell, CI,
+infra)` — 153 files, branch `main` (the branch reported as unborn `master` before the commit).
+The commit excludes `infra/.env`, `infra/backups/*` secrets, `api/target`, `node_modules`, `web/dist`
+and `web/test-results`; it includes `infra/.env.example` and `infra/backups/.gitkeep` by design.
 
 ### Duplicate logout request on the Settings page (formerly issue 1)
 `web/src/features/settings/settings-page.tsx` used to call the generated `logout` mutation **and**

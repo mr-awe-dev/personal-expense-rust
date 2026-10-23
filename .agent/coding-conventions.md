@@ -56,5 +56,7 @@ Indonesian. Code identifiers are English.
 
 ## Git
 
-- No commit exists yet in this repository (branch `master`, everything untracked) — commit style is
-  therefore unverified.
+- Branch: `main`. The initial commit is `e824a18 chore: initial commit (M0 auth, PWA shell, CI,
+  infra)` (153 files).
+- No remote is configured yet, so there is no pushed history and no established commit-message
+  convention beyond the initial commit.
