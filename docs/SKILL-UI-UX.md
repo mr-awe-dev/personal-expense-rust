@@ -1,9 +1,19 @@
 ---
 name: ui-ux-finance-mobile-first
-description: Spesifikasi UI/UX mobile-first (Dashboard, AI Insights, Goals) untuk aplikasi keuangan, dibuat dari gambar referensi. Gunakan setiap kali membangun, mengubah, atau mereview UI aplikasi ini agar cocok dengan desain referensi. Wajib dipakai bila tugas menyebut dashboard keuangan, AI insights, goals, sparkline spending, atau progress bergaris vertikal. Target stack Vite + React + TypeScript + Tailwind.
+description: (NON-NORMATIVE / REFERENSI LAMA) Spesifikasi UI/UX mobile-first untuk aplikasi keuangan yang berbeda. Dokumen ini disimpan sebagai referensi inspirasi saja, BUKAN sumber kebenaran untuk proyek personal-expense. Gambar referensi di docs/reference/*.png tidak tersedia dan palet/warna di sini bertentangan dengan desain sistem yang sudah diimplementasikan (teal, lihat web/src/styles/index.css). Gunakan functional spec v5 dan tokens yang sudah ada sebagai sumber kebenaran.
 ---
 
-# SKILL: UI/UX Finance App — Mobile First (v2)
+# SKILL: UI/UX Finance App — Mobile First (v2) [NON-NORMATIF]
+
+> **Peringatan penting untuk proyek `personal-expense`:**
+>
+> 1. Dokumen ini menggambarkan aplikasi keuangan yang **berbeda** (Dashboard / AI Insights / Goals dengan palet biru `#0DB1E8`).
+> 2. Aplikasi ini saat ini mengimplementasikan desain sistem **teal** (`--primary: oklch(0.51 0.1 185)`) dengan komponen Radix/shadcn. Lihat `web/src/styles/index.css` dan komponen yang sudah ada.
+> 3. Gambar referensi yang diminta di `docs/reference/*.png` **tidak ada di repositori** ini, sehingga banyak nilai visual di bawah tidak dapat diverifikasi.
+> 4. Sumber kebenaran untuk UI/UX proyek ini adalah **functional spec v5** di `docs/` dan **kode yang sudah diimplementasikan** di `web/src/`.
+> 5. Dokumen ini boleh dibaca sebagai inspirasi, tetapi jangan diterapkan secara langsung tanpa memeriksa spesifikasi dan tokens proyek yang sebenarnya.
+>
+> Terakhir diperbarui: 2026-10-23.
 
 Sumber kebenaran visual: gambar referensi berisi 3 layar ponsel (kiri→kanan): **Dashboard (Home)**, **AI Insights**, **Goals**.
 Semua ukuran/warna di dokumen ini adalah **estimasi dari gambar** (basis lebar 390px). Bila ada file desain asli (Figma), nilai di sana menang. Bila dokumen ini bertentangan dengan gambar referensi pada hal visual, **gambar menang**, lalu perbarui dokumen ini.
