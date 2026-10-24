@@ -22,6 +22,8 @@ the resolved version in `pnpm-lock.yaml` is given in parentheses.
 - Flyway `flyway-core` + `flyway-database-postgresql`.
 - springdoc-openapi `2.8.17` (`springdoc-openapi-starter-webmvc-ui`), OpenAPI 3.1.
 - BouncyCastle `bcprov-jdk18on` 1.81 (required by Argon2).
+- Apache POI **5.4.1** (`org.apache.poi:poi-ooxml`) — XLSX export for closings, SXSSF writer
+  (`closing/ClosingExcelWriter.java`, added in M4).
 - PostgreSQL JDBC driver (runtime scope).
 - Spring Boot Actuator — only `health` exposed, `show-details: never`.
 - Validation: Jakarta Bean Validation on request records.

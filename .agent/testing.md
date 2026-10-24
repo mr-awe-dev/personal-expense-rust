@@ -70,6 +70,15 @@ Config: `web/playwright.config.ts` — `testDir: ./e2e`, device `Pixel 7`, `base
   → 400 `MALFORMED_REQUEST`.
 - `api/src/test/java/com/fastwork/expense/today/TodayStatusTest.java` — 3 unit tests for
   `TodayStatus.of` including the spent ≤ 0 / limit ≤ 0 edge cases.
+- `api/src/test/java/com/fastwork/expense/closing/ClosingFlowTest.java` — 14 tests (M4):
+  unauthenticated 401; preview defaults to first/last open-transaction dates; an explicit preview
+  range; no open transactions → preview today/today; reversed preview range → 400; close archives
+  rows and removes them from the running list; close rejects reversed **and** empty (0 tx → 422)
+  ranges; close requires both dates (400); list orders newest closure first; export parses via POI
+  asserting meta + rows 6–8 + category subtotals (Budget/Selisih with D26 scaling) + grand row;
+  export rejects a foreign/missing closing (404); reopen restores rows and deletes the log;
+  reopening a foreign closing → 404; delete-data requires confirmation (`HAPUS`, wrong → 400
+  `CONFIRM_MISMATCH`) and deletes permanently.
 - `api/src/test/java/com/fastwork/expense/common/UuidV7Test.java` — 3 tests: RFC 9562 version/variant,
   timestamp in the high bits, uniqueness over 50 000 ids.
 - `api/src/test/java/com/fastwork/expense/contract/OpenApiExportTest.java` — 1 test: boots a random
@@ -204,13 +213,29 @@ groups + truncation).
 | `pnpm --filter @pet/web test` | **Passed** - 3 files, **15 tests** (`dates.test.ts` +1 greeting test) |
 | `pnpm --filter @pet/web build:check` | **Passed** - initial JS **124.6 kB gzip** (budget 150), total 185.1 kB gzip |
 
+## M4 validation (2026-10-24, Windows, local machine)
+
+| Command | Result |
+|---|---|
+| `cd api && mvn -B -ntp clean verify` (after the M4 API + tests) | **BUILD SUCCESS** — Tests run: **91**, Failures: 0, Errors: 0, Skipped: 0 (13 auth + 10 categories + 14 transactions + 9 budgets + 9 today + 3 TodayStatus + 15 summary + **14 closing** + 3 uuid + 1 openapi); `docs/openapi.json` regenerated with the 6 closing endpoints |
+| `pnpm --filter @pet/web api:generate` | **Passed** — client regenerated; ordinal renumbering: closings took `list`, categories became `list1`, transactions `list2`, budgets `list3` (all five consuming feature files remapped) |
+| `pnpm --filter @pet/web typecheck` | **Passed** — after optional-field coercions (`?? 0` / `as string`) in `closing-section.tsx` (generated DTO fields are optional) plus an unused-import fix |
+| `pnpm --filter @pet/web lint` | **Passed** — after replacing the preview-defaults `setState`-in-`useEffect` with render-derived fallbacks (`typedFrom`/`typedTo` state + `fromInput`/`toInput` derived from the preview) |
+| `pnpm --filter @pet/web test` | **Passed** — 3 files, **15 tests** |
+| `pnpm --filter @pet/web build:check` | **Passed** — initial JS **125.3 kB gzip** (budget 150), total JS 187.9 kB gzip |
+
+M4 lesson learned (recorded): method references like `ClosingService::mapRow` resolve ambiguously
+against the `JdbcClient` `ResultSetExtractor` overload — 1-arg references pick the wrong overload;
+always write `(rs, rowNum) -> mapRow(rs)` explicitly. Also: incremental compiles corrupted once
+(`NoClassDefFoundError: TransactionService`) — `clean verify` recovered, no code change needed.
+
 ## Known gaps in coverage
 
 - No unit tests for React components, the auth provider, the mutator, or the router (DOM flows
   covered only by Playwright specs for auth).
-- No tests for closing/export (not yet implemented; M4/M5). Summary **is** covered by the M3 API
-  suite (15 new tests). The new Summary page, Today page, and budget dialog still have no
-  Vitest/Playwright coverage beyond `src/lib/dates.test.ts`.
+- Closing/export is covered by the API suite (14 tests, **including POI-based export parsing**),
+  but the web `ClosingSection` (close/reopen/delete-data/download) still has no Vitest/Playwright
+  coverage. The Summary page and budget dialog likewise.
 - E2E is not exercised locally here (needs a running API and Docker for the database).
 - The web `category-flow` (list/create/archive) has no Vitest test; it is covered only via the API
   integration tests plus manual reasoning.

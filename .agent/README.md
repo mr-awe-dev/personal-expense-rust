@@ -10,13 +10,15 @@ This is the index and workflow for the persistent project knowledge base. OpenCo
   performed on 2026-10-21, re-checked in a consistency audit on the same day, the API suite plus
   Docker daemon were verified on 2026-10-23, **milestone M1 (categories, transactions, quick-add)
   was implemented, validated and committed** (2026-10-23/24), **M2 (budgets + the "Hari Ini"
-  page) was implemented, validated and committed** on 2026-10-24 (`527ac35` + `d1aa318`), and
+  page) was implemented, validated and committed** on 2026-10-24 (`527ac35` + `d1aa318`),
   **M3 (summary & dashboard) was implemented, validated and committed** on 2026-10-24
-  (`1900d9e` + `08148cf`), and a **UI pattern pass** (adopt `referensi-ui.webp` patterns, keep
-  teal — D27) was implemented and validated on 2026-10-24.
+  (`1900d9e` + `08148cf`), a **UI pattern pass** (adopt `referensi-ui.webp` patterns, keep
+  teal — D27) was implemented and validated on 2026-10-24, and **M4 (closing + Excel export +
+  reopen/delete-data, POI 5.4.1) was implemented and validated** on 2026-10-24 (API 91/91, web
+  green; see the "M4 implementation pass" in `task-history.md`).
   Every meaningful area of the repository has been read. Remaining limitations: the Compose stack
-  was not exercised from this project and closing/export (M4) plus the offline outbox (M5) are
-  still pending — see "Remaining gaps".
+  was not exercised from this project and the offline outbox (M5) is still pending — see
+  "Remaining gaps".
 - **Verified root-level observations:** The root contains `api/` (Maven/Spring Boot, **not** a pnpm
   workspace package), `docs/`, `infra/`, `web/` (the only pnpm workspace package, `@pet/web`),
   `.github/workflows/ci.yml`, `.agent/`, `.editorconfig`, `.gitattributes`, `.gitignore`,
@@ -88,8 +90,9 @@ the audit edits.
   was not exercised during this session).
 - ~~No feature code exists yet for categories, transactions…~~ **M1 is implemented and committed**
   (commits `b5fbe6d`/`4ffda80`/`12e5a05`). **M2** (budgets + today) is committed
-  (`527ac35`/`d1aa318`), **M3** (summary) is committed (see `git log`); closing and export remain
-  specified-but-unimplemented (`business-logic.md`, `known-issues.md`).
+  (`527ac35`/`d1aa318`), **M3** (summary) is committed (see `git log`), **M4** (closing/Excel/reopen)
+  is implemented and validated with 91/91 API tests (2026-10-24); backup/export json + import
+  and the offline outbox (M5) remain specified-but-unimplemented (`business-logic.md`, `known-issues.md`).
 - Initial commit `e824a18` exists on `main`; `origin` is configured but the push is blocked on
   403 credentials (queue item 3).
 
@@ -210,7 +213,9 @@ Ordered; re-verify against source before acting on any item.
 8. ~~**Start milestone M2**~~ — **Done** (2026-10-24); see "M1 commit + M2 implementation pass"
    above.
 9. ~~**Start milestone M3**~~ — **Done** (2026-10-24); see "M3 implementation pass" above.
-   **Next milestone:** M4 — closing + Excel export + reopen (spec §5.7/§11).
+10. ~~**Start milestone M4**~~ — **Done** (2026-10-24); see "M4 implementation pass" above.
+   **Next milestone:** M5 — offline outbox, encrypted backup/restore, hardening (spec §11; the
+   backup.json/export + import endpoints were also skipped by M4).
 
 ## Required task workflow
 

@@ -110,16 +110,17 @@ the source of truth.
 
 ## Known implementation gaps (intentional, tracked by the milestone plan)
 
-- M1, M2 and M3 (categories, transactions, quick-add, budgets, "Hari Ini" page, summary &
-  dashboard) are implemented; **not yet implemented**: closing, Excel export, offline outbox,
-  login rate limiting.
+- M1–M4 (categories, transactions, quick-add, budgets, "Hari Ini", summary & dashboard, closing +
+  Excel export + reopen) are implemented; **not yet implemented**: offline outbox, encrypted
+  backup/restore of `backup.json`, import, login rate limiting.
 - Category-filtered transaction list (the `categoryId` query param) is supported by the API but not
   yet exposed in the UI.
 - `PATCH /me` treats a `null` field as "no change", so there is no way to remove an existing daily
   limit from the UI (setting 0 is possible but means "zero allowance", not "no limit").
 - Real quick-add submits are confirmed-then-invalidated rather than optimistic (the offline queue
   that would make them instant is M5).
-- Excel export (POI) and the closing/export endpoints are specified but absent.
+- Reopen cannot restore transactions deleted by delete-data — by design (D28); the `.xlsx` of a
+  reopened period is also gone (its log row was deleted).
 
 ## M2 design notes (not bugs, recorded for future passes)
 
@@ -136,10 +137,25 @@ the source of truth.
 |---|---|---|
 | §6 enum mapping via `@JdbcTypeCode(SqlTypes.NAMED_ENUM)` | custom `@JdbcType` classes + `AttributeConverter`s (`api/src/main/java/com/fastwork/expense/config/`, `common/TxTypeConverter`, `user/UserRoleConverter`, `budget/BudgetPeriodConverter`) | Different but working; the custom type also fixes `citext` binding. |
 | §3 Orval also generates Zod schemas | Orval generates TS types + react-query hooks only (`web/orval.config.ts`) | No Zod-from-OpenAPI pipeline. |
-| §3/§9 `JdbcClient` / native SQL aggregation | The transaction list/upsert/totals (M1), budgets/today (M2) and summary (M3) already use `JdbcClient` native SQL; closing/export to follow | Matches the spec direction. |
+| §3/§9 `JdbcClient` / native SQL aggregation | The transaction list/upsert/totals (M1), budgets/today (M2), summary (M3) and closing (M4) use `JdbcClient` native SQL | Matches the spec direction. |
 | §6 transaction ID may be client-generated | Implemented in M1 (`web/src/lib/uuid-v7.ts` + `TransactionService.upsert`) | Resolves the former divergence. |
 | §5.1 FR-QA-02 optimistic insert | Server-confirmed + immediate invalidation | Acceptable until the M5 offline queue. |
 | §5.6/§9 summary charts (spec mentions Recharts) | Hand-rolled SVG Donut/TrendChart (`web/src/features/summary/charts.tsx`, decision D25) | Bundle-friendly; a11y via text lists next to each chart. |
+| §11/close "streaming" Excel export | POI SXSSF workbook assembled into one `byte[]` (`closing/ClosingExcelWriter`) | SXSSF keeps row memory bounded; the per-user export is small. Verified by POI-based test parsing (M4). |
+
+## Notes during the M4 implementation pass (not bugs)
+
+- **Orval ordinal renumbering is expected on every alphabetically-earlier endpoint addition.** After
+  M4: `list`=closings, `list1`=categories, `list2`=transactions (`List2Params/Sort/Type`),
+  `list3`=budgets. Orval also keeps stray exports (`listParams`, `listType`, stale `list1Sort`)
+  in `web/src/api/generated/` — unused, harmless; do not "fix" them manually.
+- Generated DTO fields are **optional** in the TS models (`periodStart?: string`,
+  `txCount?: number`), so consuming code needs `?? 0` / `as string` coercions at render sites —
+  orval makes no non-optional property distinction. Precedent: `budget.categoryId as string` in
+  `categories-page.tsx`.
+- The preview range defaults are **render-derived** (state `typedFrom/typedTo` + fallback to
+  `preview.from/to`); an effect with `setState` is rejected by the `react-hooks/set-state-in-effect`
+  lint rule. Clearing either date input clears both (the preview reverts to the server default).
 
 ## Documentation gaps
 

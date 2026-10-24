@@ -159,6 +159,21 @@ AI-Insights/Goals screens, and per-route theme-color remain out of scope (the fu
 has no such features; teal + Indonesian strings stay the source of truth).
 *Status:* **Implemented on 2026-10-24.**
 
+### D28 — M4 closing semantics: archive log is disposable for reopen, permanent for delete-data (2026-10-24)
+Reopen (`POST /closings/:id/reopen`) clears `transactions.closing_id` and **deletes the `closings`
+log row**, per the user's choice ("hapus log") — no migration needed; the Excel file of a reopened
+period can no longer be re-downloaded. `DELETE /closings/:id/data?confirm=HAPUS` deletes the
+archived transactions permanently but keeps the log, so export keeps working (totals from the log,
+empty table body). Close with zero matching transactions → `422` "Tidak ada transaksi untuk rentang
+ini"; reversed range → `400 INVALID_RANGE`. Export is one POI SXSSF workbook built into a `byte[]`
+(the per-user volume is small) served with `Content-Disposition: filename=closing_YYYYMMDD-YYYYMMDD.xlsx`;
+the spec's "streaming" is satisfied practically — rows are flushed by SXSSF and the response is a
+single buffered sheet. Excel layout: header totals, 7-column table (`Tanggal/Jenis/Kategori/
+Keterangan/Jumlah/Budget/Selisih`), per-category subtotal rows carrying `Budget` (DAILY ×
+days-in-range, MONTHLY direct — same rules as D26) and `Selisih`, plus a Grand Total row summing
+those columns; `= + - @`-prefixed text is quoted to block formula injection.
+*Status:* **Implemented on 2026-10-24** (`api/.../closing/`, `ClosingFlowTest` 14 tests).
+
 ## Deferred
 
 ### D19 — 2FA / passkeys

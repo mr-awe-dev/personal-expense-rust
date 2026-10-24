@@ -47,6 +47,10 @@ the composite FK from `transactions`).
 `id uuid` PK, `user_id` FK cascade, `period_start date`, `period_end date`, `total_income bigint`,
 `total_expense bigint`, `net bigint`, `tx_count integer`, `file_name text`, `closed_at timestamptz`.
 `check (period_start <= period_end)`.
+Used in M4: rows are created by `ClosingService.close` inside the same transaction that stamps
+`transactions.closing_id`; **reopen sets `closing_id = null` and deletes the log row**, while
+delete-data (`DELETE /closings/:id/data?confirm=HAPUS`) removes the attached transactions but keeps
+the log (so its totals/export history stay meaningful).
 
 ### `transactions`
 | Column | Type | Notes |

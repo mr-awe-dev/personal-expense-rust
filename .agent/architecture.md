@@ -51,6 +51,7 @@ Root package `com.fastwork.expense` (`api/src/main/java/com/fastwork/expense/`):
 | `budget` | Budgets per expense category: idempotent upsert, join list, delete (M2) | `BudgetController`, `BudgetService` (JdbcClient native SQL join), `Budget`, `BudgetRepository`, `BudgetPeriod`, `BudgetPeriodConverter`, `BudgetResponse`, `UpsertBudgetRequest` |
 | `today` | "Hari Ini" aggregation: daily limit status + per-category daily budget spend (M2) | `TodayController`, `TodayService` (JdbcClient native SQL), `TodayResponse`, `TodayCategory`, `TodayStatus` |
 | `summary` | Summary & dashboard aggregation: KPI, largest-remainder shares, budget-vs-actual, trend, grouped table (M3) | `SummaryController`, `SummaryService` (JdbcClient native SQL), 9 DTO records (`SummaryResponse`, `SummaryKpi`, `CategoryShare`, `BudgetActualRow`, `TrendPoint`, `TableRow`, `TableGroup`, `TableTotals`, `SummaryTableResponse`) |
+| `closing` | Close period, Excel archive export, reopen, delete-data (M4) | `ClosingController`, `ClosingService` (JdbcClient native SQL, `@Transactional` close), `ClosingExcelWriter` (POI SXSSF), DTOs `ClosingRecord`, `ClosingPreview`, `ClosePeriodRequest`, `ClosingExport` (+ `ExportRow`/`CategorySubtotal`) |
 | `ops` | Public health endpoint | `OpsController` |
 | `cli` | Admin CLI (profile `cli`) | `CliCommandRunner` |
 
@@ -75,6 +76,8 @@ web/src/
 ```
 
 Path alias `~/*` → `web/src/*` (`web/tsconfig.app.json` + `web/vite.config.ts`).
+The XLSX archive download bypasses `petMutator` entirely: `lib/download-closing.ts` does a plain
+cookie `fetch` and saves the response as an `<a download>` blob.
 
 ## Web M1/M2 UX structure
 
@@ -93,9 +96,15 @@ Path alias `~/*` → `web/src/*` (`web/tsconfig.app.json` + `web/vite.config.ts`
 - `features/budgets/budget-dialog.tsx` creates/updates/deletes budgets (`upsert1`/`delete1`)
   with a delete-undo that re-PUTs the previous payload; `TodayService` consumption keys are
   invalidated by prefix (`getTodayQueryKey()` → `['/api/v1/today']`).
-- List pagination: the first page comes from the Orval `useList1` query; "Muat lagi" appends pages
+- List pagination: the first page comes from the Orval `useList2` query; "Muat lagi" appends pages
   fetched through a small local fetch helper (`fetchListPage`), keyed by the active filter; all M1
-  mutations invalidate `getList1QueryKey()`/`getListQueryKey()`.
+  mutations invalidate `getList2QueryKey()`/`getList1QueryKey()` (names per the M4 renumbering —
+  see `api-reference.md`).
+- `features/settings/closing-section.tsx` (M4) renders two cards — "Tutup periode & arsip" (range
+  defaults from the `preview` query; confirm dialog lists the period, `txCount`, income/expense/net)
+  and "Riwayat arsip" (download via `lib/download-closing.ts`, reopen, delete-data with mandatory
+  `HAPUS` confirmation). Mutations invalidate the closings/preview keys plus the
+  transactions/budgets/today/summary keys so all running views refresh.
 
 ## Data flow (browser → server)
 

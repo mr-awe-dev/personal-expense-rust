@@ -393,3 +393,48 @@ Validation (full table in `testing.md`): typecheck, lint, test **15/15**, build:
 gzip** (budget 150) - all passed. Committed as `feat(ui): adopt reference patterns, keep teal`
 plus `docs(agent): record the UI pattern pass`.
 
+
+
+## M4 implementation pass (2026-10-24)
+
+Milestone M4 — closing + Excel export (POI) + reopen/delete-data — was implemented end-to-end
+after the user approved the final plan and chose reopen log handling: "Hapus log" (decision D28).
+
+- **API** (`api/src/main/java/com/fastwork/expense/closing/`): `ClosingController` (6 endpoints:
+  `GET /closings/preview`, `POST /closings` in one `@Transactional` close, `GET …/{id}/export.xlsx`
+  (POI SXSSF `byte[]`, UTF-8 Content-Disposition), `GET /closings`, `POST …/{id}/reopen`,
+  `DELETE …/{id}/data?confirm=HAPUS`), `ClosingService` (JdbcClient native SQL for preview/list/
+  export rows; log insert + `closing_id` stamping in one DB transaction; 422 on empty range),
+  `ClosingExcelWriter` (totals block, 7-column table with subtotals/grand, D26 budget scaling in
+  subtotals, `'`-prefixed formula-injection guard, `#,##0` money + `dd/mm/yyyy` dates), DTOs
+  (`ClosingRecord`, `ClosingPreview`, `ClosePeriodRequest`, `ClosingExport`), and
+  `ClosingFlowTest` (14 tests). `pom.xml` gained `org.apache.poi:poi-ooxml` 5.4.1.
+  Two compile lessons: 1-arg method references (`ClosingService::mapRow`) resolve to the ambiguous
+  `ResultSetExtractor` overload — replaced with explicit `(rs, rowNum)` lambdas; an incremental
+  compile corrupted once (`NoClassDefFoundError`) and was fixed by `mvn clean verify`.
+  **`mvn clean verify`: 91/91 tests** (77 existing + 14 closing) and `docs/openapi.json`
+  regenerated with the closing endpoints.
+- **Contract renumbering (critical)**: with closings prepended alphabetically, Orval renamed
+  categories to `list1` (models `List1Type`/`List1Params`), transactions to `list2`
+  (`List2Params`/`List2Sort`/`List2Type`), budgets to `list3`; closings took `list`.
+  `pnpm --filter @pet/web api:generate` regenerated the client and all five consuming web files
+  (`transactions-page`, `transaction-form`, `categories-page`, `budget-dialog`, `today-page`) were
+  remapped. Orval leaves stray exports (`listParams`, `listType`) behind — harmless. The generated
+  `exportXlsx` returns the wrong type for a binary download, so downloads use
+  `web/src/lib/download-closing.ts` (plain cookie `fetch` → blob → `<a download>`).
+- **Web** (`web/src/`): new `features/settings/closing-section.tsx` (close card: preview-driven
+  range defaults render-derived from `typedFrom/typedTo` + `preview` fallback — `setState` inside
+  an effect is rejected by `react-hooks/set-state-in-effect`; confirmation dialog with period/tx
+  count/totals; history card: Download, Reopen, Delete Data with mandatory `HAPUS` confirm via
+  `ConfirmDialog`), `strings.ts` `settings.closing` section (~30 strings), `settings-page.tsx`
+  wired. Fixes during validation: optional-field TS2345 coercions (`?? 0`, `as string`), unused
+  import removal, then typecheck/lint/test 15/15/build:check all green (initial JS **125.3 kB
+  gzip**, budget 150).
+- **Validation:** API `mvn clean verify` **91/91**; web typecheck + lint + test **15/15** +
+  `build:check` (125.3 kB / 150 kB) — all passed.
+- **Committed:** this session (feat + docs(agent)); push remains blocked (403 `yand06`).
+
+**Memory updated:** `README.md`, `api-reference.md` (closing endpoints + renumbering), `business-logic.md` (M4 rules),
+`data-model.md`, `architecture.md`, `tech-stack.md` (POI), `project-structure.md`, `decisions.md` (D28),
+`testing.md` (M4 table + gaps), `known-issues.md`, `task-history.md`.
+

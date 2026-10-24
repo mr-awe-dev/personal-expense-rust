@@ -26,6 +26,12 @@ this page documents the currently implemented subset.
 | `GET` | `/api/v1/today` | session | `date` (ISO, optional; default = today in the user's timezone) | 200 `Today` | `today/TodayController.java:22` |
 | `GET` | `/api/v1/summary` | session | `from`, `to` (ISO, both optional; default = first-of-month..today in the user's tz) | 200 `SummaryResponse` | `summary/SummaryController.java` |
 | `GET` | `/api/v1/summary/table` | session | `from`, `to` (optional), `limit` (1..5000, default 2000) | 200 `SummaryTableResponse` | `summary/SummaryController.java` |
+| `GET` | `/api/v1/closings` | session | – | 200 `ClosingRecord[]` (sorted closedAt desc, then id desc) | `closing/ClosingController.java` |
+| `GET` | `/api/v1/closings/preview` | session | `from`, `to` (both optional; default = per-side min/max open-transaction date, falling back to today when a side is empty — sample from the user's tz on 2026-10-24: `2026-08-24/2026-10-24`) | 200 `ClosingPreview`; reversed range → 400 `INVALID_RANGE` | `closing/ClosingController.java` |
+| `POST` | `/api/v1/closings` | session | `ClosePeriodRequest { from, to }` (required) | 201 `ClosingRecord`; zero transactions in range → 422 "Tidak ada transaksi untuk rentang ini" | `closing/ClosingController.java` |
+| `GET` | `/api/v1/closings/{id}/export.xlsx` | session | – | 200 `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` (POI SXSSF byte[]) | `closing/ClosingController.java` |
+| `POST` | `/api/v1/closings/{id}/reopen` | session | – | 204; logs out of period and deletes the log row (D28) | `closing/ClosingController.java` |
+| `DELETE` | `/api/v1/closings/{id}/data` | session | `confirm` query (`HAPUS`, required) | 204; wrong/missing confirm → 400 `CONFIRM_MISMATCH` (missing param → `MALFORMED_REQUEST`); log row kept | `closing/ClosingController.java:59` |
 | `GET` | `/api/v1/health` | public | – | 200 `{"status":"UP"}` | `ops/OpsController.java:17` |
 
 \* `/auth/logout` is not in the `permitAll` list, so it requires a session in practice; an
@@ -71,7 +77,14 @@ TrendPoint        { date: yyyy-MM-dd, expense }   # zero-filled for days with no
 SummaryTableResponse { from, to, groups: TableGroup[], totals: { income, expense, net }, truncated: boolean }
 TableGroup        { categoryId?, categoryName?, type: "EXPENSE"|"INCOME", rows: TableRow[], subtotal, budgetAmount?, difference? }   # budget/difference only for EXPENSE groups with a budget
 TableRow          { id, date, type, categoryId?, categoryName?, description?, amount }
+ClosingPreview    { from, to, txCount, totalIncome, totalExpense, net }
+ClosePeriodRequest { from: yyyy-MM-dd (required), to: yyyy-MM-dd (required) }
+ClosingRecord     { id, periodStart (yyyy-MM-dd), periodEnd (yyyy-MM-dd), totalIncome, totalExpense,
+                    net, txCount, fileName?, closedAt? }
 ```
+
+`ClosingRecord.fileName` is `closing_YYYYMMDD-YYYYMMDD.xlsx`; a foreign `id` for export/reopen/
+delete-data → 404 "Arsip tidak ditemukan".
 
 `Today.categories` lists only **daily** budgets plus that day's per-category spent; `users`
 without any daily limit still get `spentToday` and the `categories` block. When the daily limit
@@ -132,6 +145,27 @@ user scoping everywhere):
   subtotals and totals are always exact (`truncated` = total detail rows exceeded the limit).
 - Closed transactions are excluded from every figure (same `closing_id is null` rule).
 
+## Closing semantics (M4)
+
+Implemented in `closing/ClosingService.java` (+ `ClosingExcelWriter.java` for the workbook):
+
+- `POST /closings` runs one DB transaction: insert the `closings` log row (`from_date`, `to_date`,
+  totals, `tx_count`, `file_name` = `closing_YYYYMMDD-YYYYMMDD.xlsx`, server UUIDv7 id) and then
+  attach `closing_id` to every transaction with `date BETWEEN from AND to AND closing_id IS NULL`
+  — the `txCount` in the response matches the rows actually attached. `from > to` → 400
+  `INVALID_RANGE`; zero attached rows → 422 and no log row is written.
+- Export rows: one row per transaction ordered `date asc, created_at asc, id asc`; per-category
+  subtotal rows (expense categories first, then income, name asc) and a Grand Total row. Subtotal
+  `Budget` uses the same scaling as the M3 summary (DAILY × days-in-range, MONTHLY direct); the
+  grand row sums the `Budget`/`Selisih` columns. Text beginning with `= + - @ \t \r` is prefixed
+  with `'` inside `ClosingExcelWriter` (formula-injection guard); dates render `dd/mm/yyyy`, money
+  renders `#,##0`; fetch happens with a plain cookie/credentials `fetch` in
+  `web/src/lib/download-closing.ts`.
+- Reopen and delete-data only touch rows whose `closing_id` points at the caller's own log — a
+  foreign id is a plain 404 (no existence leak). Reopen (`closing_id = null` + delete log) does not
+  restore any transaction data other than the join; the archived rows are still gone after
+  delete-data, while export keeps replying 200 with the original totals.
+
 ## Authentication & CSRF
 
 - Cookie session `PET_SESSION` (HttpOnly, SameSite=Lax, Secure by default, 30-day timeout).
@@ -163,21 +197,24 @@ Handler: `api/src/main/java/com/fastwork/expense/common/GlobalExceptionHandler.j
   profile `openapi`) → writes `docs/openapi.json` (the `servers` block is stripped for determinism).
 - Regenerate the web client: `pnpm --filter @pet/web api:generate` (Orval, reads
   `../docs/openapi.json`) → writes `web/src/api/generated/`.
-- Regenerated on 2026-10-24 together with the M2 endpoints. The ordinal suffixes shift whenever a
-  path is added alphabetically before an existing one — current names:
-  - categories: `list`, `create`, `update1`, `delete2`
-  - budgets: `list2`, `upsert1`, `delete1`
-  - transactions: `list1`, `upsert`, `update`, `_delete`
-  - today: `today` (GET only)
-  - summary: `summary`, `table` (added 2026-10-24; no existing ordinal shifted - alphabetically
-    `summary` sorts after `settings`/`today` siblings that already reserved their ordinals)
-    with hooks `useSummary`/`useTable` and key helpers `getSummaryQueryKey`/`getTableQueryKey`.
-  Always re-check the import aliases in the feature files after `api:generate`
+- Regenerated on 2026-10-24 for M4. The ordinal suffixes shift whenever a path is added
+  alphabetically before an existing one — names after the `closings` pass:
+  - **closings: `list`, `close`, `reopen`, `exportXlsx`, `preview`, `deleteData`** (new)
+  - categories: `list1`, `create`, `update1`, `delete2` — `useList1({ type?, includeArchived? })`,
+    keys `getList1QueryKey`
+  - transactions: `list2`, `upsert`, `update`, `_delete` — `useList2(params)`,
+    models `List2Params`/`List2Sort`/`List2Type`, key `getList2QueryKey`
+  - budgets: `list3`, `upsert1`, `delete1` — `useList3()`, key `getList3QueryKey`
+  - today: `today` (GET only); summary: `summary`, `table` (unchanged)
+  The M2→M3→M4 regens renumbered `list`/`list1`/`list2`/`list3` three times (the M2-era mapping
+  was categories = `list`, transactions = `list1`, budgets = `list2`). Orval also leaves stray
+  exports (`listParams`, `listType`, stale `list1Sort`) in `web/src/api/generated/` — harmless,
+  unused. Always re-check the import aliases in the feature files after `api:generate`
   (an M2 slip, importing `delete1` for the category delete, was caught before commit).
 
 ## Specified but not yet implemented (spec §7)
 
-`/closings*`, `/export/backup.json`, `/export/*.xlsx`, `/import`. These are absent
+Remaining after M4: `/export/backup.json`, `/import` (spec §11 backup/import). They are absent
 from `docs/openapi.json` and from the code — do not document them as available.
 
 ## Client consumption
@@ -185,6 +222,9 @@ from `docs/openapi.json` and from the code — do not document them as available
 - Generated functions: `web/src/api/generated/pet.ts` (`login`, `logout`, `changePassword`, `me`,
   `updateMe`, `health`, the category/budget/transaction/today/summary functions above, plus `use*` hooks
   and `get*QueryKey` helpers).
+- Binary downloads are not routed through `petMutator`: the XLSX export is fetched with a plain
+  `fetch` (`credentials: 'include'`) in `web/src/lib/download-closing.ts`, because the generated
+  `exportXlsx` helper does not return a usable blob under the JSON mutator.
 - All requests go through `petMutator` (`web/src/api/mutator.ts`), which adds the CSRF header,
   sends cookies, and converts failures to `ApiError` (with `status`, `code`, `fieldErrors`) or
   `NetworkError`.

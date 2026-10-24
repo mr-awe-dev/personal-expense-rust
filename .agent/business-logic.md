@@ -118,6 +118,31 @@ messages/stack traces.
   (client validation `1..999999999999`, mirroring the `/budgets` style); the API treats a
   `null` field as "no change", so there is no remove-existence UI (0 is a legal zero limit).
 
+## Implemented M4 rules (closing, verified against source + tests, 2026-10-24)
+
+- **Close** (`closing/ClosingService.java`, one DB transaction per spec rule 5): the log row is
+  written first (`closings`: `from_date`, `to_date`, `total_income/expense`, `net`, `tx_count`,
+  `file_name` = `closing_YYYYMMDD-YYYYMMDD.xlsx`, server UUIDv7), then **every running transaction**
+  with this user's `date BETWEEN from AND to` gets `closing_id` attached and is therefore removed
+  from all "running" views (`closing_id is null` filters). Zero matching rows → 422 and no log
+  row; reversed range → 400 `INVALID_RANGE`.
+- **Preview** (`GET /closings/preview`): defaults are the min/max open-transaction dates per side
+  (empty side → today in the user's tz; both empty → today/today). Counts income + expense +
+  unclosed rows in the range — the same numbers the close will freeze.
+- **Reopen** (`POST /closings/:id/reopen` → 204): `closing_id = null` restores only the *rows
+  that still exist* (delete-data permanently removed any archived rows), then deletes the log row —
+  D28, per user choice; after reopen the `.xlsx` of that period cannot be re-downloaded.
+- **Delete data** (`DELETE /closings/:id/data?confirm=HAPUS` → 204): permanent archive-only
+  deletion of the attached transactions; the log row stays so totals/export remain available and a
+  re-export yields an empty table body with the original totals.
+- **Excel export**: `ClosingExcelWriter` builds a POI SXSSF workbook in one `byte[]`, served with a
+  UTF-8 `Content-Disposition` attachment; layout = totals header block, 7-column table
+  (`Tanggal/Jenis/Kategori/Keterangan/Jumlah/Budget/Selisih`), subtotals per category (income
+  columns empty on expense subtotals), spending rates per D26 budget scaling, and a Grand Total
+  row; text starting `= + - @ \t \r` gets a `'` prefix (no formula injection).
+- History lists every log row (`closedAt desc`); a foreign archive id → 404 "Arsip tidak
+  ditemukan" (export/reopen/delete alike).
+
 ## Specified but not yet implemented (spec §10 and §5)
 
 1. Net = Income − Expense; Difference positive = good. *(implemented for the transaction list
@@ -127,10 +152,11 @@ messages/stack traces.
 3. ~~Income must have a source; transaction type must match category type (composite FK).~~
    **Implemented** in `TransactionService.validateCategory` + `CategoryService.requireUsable`
    (422 `UNPROCESSABLE_ENTITY`), enforced together with the composite FK in the schema.
-4. "Running" views only include `closing_id is null` — **Implemented** in all transaction queries
-   and in `TodayService`; the closing lifecycle itself is still M4.
-5. Closing, reopen, permanent delete and restore each run in one DB transaction — **not implemented
-   (M4)**.
+4. "Running" views only include `closing_id is null` — **Implemented** in all transaction queries,
+   in `TodayService`, and in the M3/M4 aggregations.
+5. ~~Closing, reopen, permanent delete and restore each run in one DB transaction.~~
+   **Implemented** (close is `@Transactional`; reopen/delete-data share the same test class
+   `ClosingFlowTest`). Restore ("pulihkan") is intentionally not offered — reopen covers it.
 6. ~~Categories in use are archived, never deleted.~~ **Implemented** as DELETE → 409 while in use
    (`CategoryService.delete`) and the UI offers "Arsipkan" instead.
 7. Every data query is scoped by `user_id` — **Implemented** for the M1+M2 modules.
@@ -143,8 +169,9 @@ messages/stack traces.
 12. ~~Percentage shares computed server-side with the largest-remainder method~~ — **Implemented**
     in `SummaryService.sharePercentages` (floors plus largest-remainder bonuses, always summing to
     100; 0 when the total is 0).
-13. Excel export from the server with streaming (`closing_YYYYMMDD-YYYYMMDD.xlsx`) — **not
-    implemented**.
+13. ~~Excel export from the server with streaming (`closing_YYYYMMDD-YYYYMMDD.xlsx`).~~
+    **Implemented** (M4) — POI SXSSF `byte[]` (D28); the spec's "streaming" is satisfied by
+    SXSSF's row windows plus a single buffered response.
 
 ## Milestone map (spec §11)
 
@@ -156,5 +183,6 @@ messages/stack traces.
   Today-Flow tests, web Today page + budget chips in Kategori; see `task-history.md`).
 - **M3**: summary & dashboard with SQL aggregation. — **Done on 2026-10-24** (`summary/` API +
   web Summary page; see `task-history.md`).
-- **M4**: closing + Excel export + reopen.
+- **M4**: closing + Excel export + reopen. — **Done on 2026-10-24** (`closing/` API + Excel +
+  settings archive section web; see `task-history.md`).
 - **M5**: offline outbox, encrypted backup + restore drill, hardening (rate limit, CSP).

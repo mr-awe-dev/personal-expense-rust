@@ -7,7 +7,7 @@ Rupiah, plus a Spring Boot API and PostgreSQL backend. Single account today (rol
 for multi-user later.
 
 Source of truth for intent: `docs/Functional_Specification_Personal_Expense_Tracker_v5_SpringBoot.md`
-(spec v5). The code implements **M0–M3**; closing and export are still spec-only.
+(spec v5). The code implements **M0–M4**; the offline outbox + backup.json/import (M5) remain spec-only.
 
 ## Users
 
@@ -29,8 +29,8 @@ Primary device: phone; laptop is secondary through the same responsive layout.
 | Budgets per expense category (CRUD + chips in Kategori) | Implemented (M2) | `api/src/main/java/com/fastwork/expense/budget/`, `web/src/features/budgets/budget-dialog.tsx` |
 | "Hari Ini": daily limit status + daily-budget breakdown + today's transactions | Implemented (M2) | `api/src/main/java/com/fastwork/expense/today/`, `web/src/features/today/today-page.tsx` |
 | Summary/dashboard (SQL aggregation) | Implemented (M3) | `api/src/main/java/com/fastwork/expense/summary/`, `web/src/features/summary/summary-page.tsx` |
-| Closing + Excel export | **Not implemented (M4)** | Spec §7 lists endpoints that do not exist |
-| Offline outbox, rate limit | **Not implemented (M5)** | No outbox code, no Bucket4j in `api/pom.xml` |
+| Closing + Excel export + reopen + delete-data | Implemented (M4) | `api/src/main/java/com/fastwork/expense/closing/`, `web/src/features/settings/closing-section.tsx`, `web/src/lib/download-closing.ts` |
+| Offline outbox, encrypted backup/restore (`backup.json`), rate limit | **Not implemented (M5)** | No outbox code, no Bucket4j in `api/pom.xml`; `backup.json`/import endpoints absent |
 
 `Ringkasan` is a real page since M3 (`web/src/features/summary/summary-page.tsx`);
 `Hari Ini`, `Transaksi` and `Kategori` are real pages since M2.
@@ -63,8 +63,8 @@ Primary device: phone; laptop is secondary through the same responsive layout.
 
 ## Milestones
 
-Spec §11 defines M0–M5. **M0–M3 are done** (M3 completed on 2026-10-24, see `task-history.md`);
-M4 (closing + Excel export + reopen) is next.
+Spec §11 defines M0–M5. **M0–M4 are done** (M4 completed on 2026-10-24, see `task-history.md`);
+M5 (offline outbox, encrypted backup/restore, hardening) is next.
 
 ## Language / locale
 
