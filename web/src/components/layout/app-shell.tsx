@@ -54,7 +54,7 @@ function BottomNav() {
       aria-label={STRINGS.nav.openMenu}
       className="safe-bottom fixed inset-x-0 bottom-0 z-30 rounded-t-[24px] bg-bg-surface shadow-[0_-8px_24px_rgb(15_23_42/0.06)]"
     >
-      <ul className="mx-auto flex max-w-3xl items-stretch justify-around px-2">
+      <ul className="mx-auto flex max-w-[1120px] items-stretch justify-around px-2">
         {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
           <li key={to} className="flex-1">
             <NavLink

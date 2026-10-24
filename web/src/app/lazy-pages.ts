@@ -7,5 +7,6 @@ export const CategoriesPage = lazy(() => import('~/features/categories/categorie
 export const SummaryPage = lazy(() => import('~/features/summary/summary-page'))
 export const InsightsPage = lazy(() => import('~/features/insights/insights-page'))
 export const GoalsPage = lazy(() => import('~/features/goals/goals-page'))
+export const ScanPage = lazy(() => import('~/features/receipts/scan-page'))
 export const SettingsPage = lazy(() => import('~/features/settings/settings-page'))
 export const NotFoundPage = lazy(() => import('~/features/not-found/not-found-page'))

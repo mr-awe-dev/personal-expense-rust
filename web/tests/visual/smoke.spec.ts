@@ -132,6 +132,55 @@ test('smoke login (sesi 401)', async ({ page }) => {
   await page.screenshot({ path: 'tests/visual/out/smoke-login.png' })
 })
 
+test('konten desktop seragam — semua halaman max 1120px terpusat', async ({ page }) => {
+  await stub(page)
+  await page.route('**/api/v1/summary**', (r: Route) =>
+    r.fulfill({
+      json: {
+        from: '2026-10-01',
+        to: '2026-10-24',
+        kpi: { totalIncome: 1, totalExpense: 1, net: 0, savingsRate: 0 },
+        incomeBySource: [],
+        expenseByCategory: [],
+        budgetVsActual: [],
+        trend: [],
+      },
+    }),
+  )
+  await page.setViewportSize({ width: 1280, height: 900 })
+  for (const route of ['/', '/transaksi', '/kategori', '/ringkasan', '/insights', '/goals', '/pengaturan']) {
+    await page.goto(route)
+    await page.waitForTimeout(250)
+    const el = page.locator('[data-qa="page-container"]').first()
+    await expect(el).toBeVisible()
+    const b = await el.boundingBox()
+    if (!b) throw new Error(`container tidak terukur di ${route}`)
+    expect(b.width, `${route} width`).toBeGreaterThanOrEqual(1116)
+    expect(b.width, `${route} width`).toBeLessThanOrEqual(1124)
+    expect(Math.abs(b.x - 80), `${route} centered`).toBeLessThanOrEqual(4)
+  }
+})
+
+test('wheel picker rentang tanggal di Transaksi', async ({ page }) => {
+  await stub(page)
+  await page.goto('/transaksi')
+  await page.locator('[data-qa="range-trigger"]').click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.getByRole('listbox')).toHaveCount(3)
+  await page.screenshot({ path: 'tests/visual/out/smoke-transaksi-sheet.png' })
+  await page.locator('[data-qa="preset-last7"]').click()
+  await page.locator('[data-qa="range-apply"]').click()
+  const trigger = page.locator('[data-qa="range-trigger"]')
+  await expect(trigger).toContainText('–')
+  await expect(trigger).not.toContainText('…')
+  await page.screenshot({ path: 'tests/visual/out/smoke-transaksi-range.png' })
+
+  await page.locator('[data-qa="sort-trigger"]').click()
+  await expect(page.getByRole('dialog', { name: 'Urutkan' })).toBeVisible()
+  await page.getByRole('button', { name: 'Amount terbesar' }).click()
+  await expect(page.locator('[data-qa="sort-trigger"]')).toContainText('Amount terbesar')
+})
+
 test('Hari Ini responsif — tanpa overflow 320–1440 + tampilan desktop', async ({ page }) => {
   await stub(page)
   for (const width of [320, 390, 640, 768, 1024, 1280, 1440]) {

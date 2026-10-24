@@ -15,6 +15,8 @@ const COMPACT_RUPIAH_FORMAT = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 1,
 })
 
+const MONTH_SHORT_FORMAT = new Intl.DateTimeFormat('id-ID', { month: 'short' })
+
 const SHORT_DATE_FORMAT = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' })
 
 const LONG_DATE_FORMAT = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' })
@@ -42,6 +44,19 @@ export function formatNumber(value: number): string {
 
 export function formatShortDate(value: string | Date): string {
   return SHORT_DATE_FORMAT.format(toDate(value))
+}
+
+/** Rentang ringkas untuk trigger filter: "18–24 Okt" / "18 Okt – 24 Nov" / dengan tahun bila beda. */
+export function formatRangeShort(from: string, to: string): string {
+  const f = toDate(from)
+  const t = toDate(to)
+  const fm = MONTH_SHORT_FORMAT.format(f)
+  const tm = MONTH_SHORT_FORMAT.format(t)
+  if (f.getFullYear() === t.getFullYear()) {
+    if (f.getMonth() === t.getMonth()) return `${f.getDate()}–${t.getDate()} ${fm}`
+    return `${f.getDate()} ${fm} – ${t.getDate()} ${tm}`
+  }
+  return `${f.getDate()} ${fm} ${f.getFullYear()} – ${t.getDate()} ${tm} ${t.getFullYear()}`
 }
 
 export function formatLongDate(value: string | Date): string {

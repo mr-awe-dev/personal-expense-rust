@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Trash2 } from 'lucide-react'
+import { CalendarDays, Camera, Check, ChevronDown, Pencil, Search, Trash2, X } from 'lucide-react'
 import {
   upsert as upsertTransaction,
   _delete as deleteTransaction,
@@ -25,17 +25,19 @@ import {
 } from '~/lib/outbox'
 import { uuidV7 } from '~/lib/uuid-v7'
 import { OfflineBadge, OfflineCacheNotice } from '~/components/cache-notice'
+import { DateRangeSheet } from '~/components/date-range-sheet'
 import { PageShell } from '~/components/layout/page'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent } from '~/components/ui/card'
+import { HexagonIcon } from '~/components/ui/hexagon-icon'
+import { IconButton } from '~/components/ui/icon-button'
 import { EmptyState, ErrorState } from '~/components/ui/states'
-import { Skeleton } from '~/components/ui/skeleton'
 import { Input } from '~/components/ui/input'
-import { Label } from '~/components/ui/label'
+import { Skeleton } from '~/components/ui/skeleton'
 import TransactionForm from '~/features/transactions/transaction-form'
 import { STRINGS } from '~/lib/strings'
 import { cn } from '~/lib/cn'
-import { formatRupiah, formatShortDate } from '~/lib/format'
+import { formatRangeShort, formatRupiah, formatShortDate } from '~/lib/format'
 import { useToast } from '~/components/toast'
 
 const PAGE_SIZE = 50
@@ -90,7 +92,7 @@ export default function TransactionsPage() {
   const [to, setTo] = useState('')
   const [searchInput, setSearchInput] = useState('')
   const [debouncedQ, setDebouncedQ] = useState('')
-  const [sort, setSort] = useState<List2Params['sort']>(List2Sort.DATE_DESC)
+  const [sort, setSort] = useState<List2Sort>(List2Sort.DATE_DESC)
   // Halaman tambahan dimuat via tombol Muat lagi; halaman pertama live dari react-query.
   // extras disimpan bersama kunci filter aktif sehingga perubahan filter otomatis diabaikan.
   const filterKey = useKeyOf([type, from, to, debouncedQ, sort])
@@ -101,6 +103,8 @@ export default function TransactionsPage() {
   const extraPages = useExtraPages(extraState, filterKey)
   const [editing, setEditing] = useState<Transaction | null>(null)
   const [formOpen, setFormOpen] = useState(false)
+  const [rangeOpen, setRangeOpen] = useState(false)
+  const [sortOpen, setSortOpen] = useState(false)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQ(searchInput.trim()), 300)
@@ -241,8 +245,37 @@ export default function TransactionsPage() {
     <PageShell
       title={STRINGS.transactions.title}
       description={STRINGS.transactions.description}
+      action={
+        <div className="flex items-center gap-2">
+          <IconButton asChild label={STRINGS.receipt.openScan}>
+            <Link to="/scan">
+              <Camera aria-hidden strokeWidth={1.75} className="size-6" />
+            </Link>
+          </IconButton>
+          <IconButton asChild label={STRINGS.nav.settings}>
+            <Link to="/pengaturan">
+              <HexagonIcon size={24} />
+            </Link>
+          </IconButton>
+        </div>
+      }
     >
       <div className="flex flex-col gap-3">
+        <div className="relative">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-text-faint"
+          />
+          <Input
+            id="tx-q"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder={STRINGS.transactions.searchPlaceholder}
+            aria-label={STRINGS.transactions.searchLabel}
+            className="h-11 pl-10"
+          />
+        </div>
+
         <div
           role="group"
           aria-label={STRINGS.transactions.filterAll}
@@ -264,52 +297,47 @@ export default function TransactionsPage() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="min-w-36 flex-1">
-            <Label htmlFor="tx-from">{STRINGS.transactions.fromLabel}</Label>
-            <Input
-              id="tx-from"
-              type="date"
-              value={from}
-              onChange={(event) => setFrom(event.target.value)}
-            />
-          </div>
-          <div className="min-w-36 flex-1">
-            <Label htmlFor="tx-to">{STRINGS.transactions.toLabel}</Label>
-            <Input
-              id="tx-to"
-              type="date"
-              value={to}
-              onChange={(event) => setTo(event.target.value)}
-            />
-          </div>
-          <div className="min-w-36 flex-1">
-            <Label htmlFor="tx-q">{STRINGS.transactions.searchLabel}</Label>
-            <Input
-              id="tx-q"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              placeholder={STRINGS.transactions.searchPlaceholder}
-            />
-          </div>
-          <div className="min-w-40 flex-1">
-            <Label htmlFor="tx-sort">{STRINGS.transactions.sortLabel}</Label>
-            <select
-              id="tx-sort"
-              value={sort}
-              onChange={(event) => {
-                const value = SORT_KEYS.find((key) => key === event.target.value)
-                if (value) setSort(value)
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            data-qa="range-trigger"
+            onClick={() => setRangeOpen(true)}
+            aria-label={STRINGS.transactions.rangeSheetTitle}
+            className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-bg-muted px-4 text-sm font-medium text-text-strong transition duration-100 active:scale-[.98] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <CalendarDays aria-hidden className="size-4 shrink-0 text-primary-500" />
+            <span className="min-w-0 flex-1 truncate text-left tabular-nums">
+              {from && to
+                ? formatRangeShort(from, to)
+                : from || to
+                  ? `${from ? formatShortDate(from) : '…'} – ${to ? formatShortDate(to) : '…'}`
+                  : STRINGS.transactions.rangeAll}
+            </span>
+            <ChevronDown aria-hidden className="size-4 shrink-0 text-text-muted" />
+          </button>
+          {from || to ? (
+            <button
+              type="button"
+              aria-label={STRINGS.transactions.clearRangeShort}
+              onClick={() => {
+                setFrom('')
+                setTo('')
               }}
-              className="tap-target w-full rounded-full border-0 bg-bg-muted px-4 text-base text-text-strong outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-bg-muted text-text-muted transition duration-100 active:scale-[.98] outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {SORT_KEYS.map((key) => (
-                <option key={key} value={key}>
-                  {STRINGS.transactions.sortOptions[key]}
-                </option>
-              ))}
-            </select>
-          </div>
+              <X aria-hidden className="size-4" />
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-qa="sort-trigger"
+            onClick={() => setSortOpen(true)}
+            aria-label={STRINGS.transactions.sortLabel}
+            className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-bg-muted px-4 text-sm font-medium text-text-strong transition duration-100 active:scale-[.98] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="max-w-32 truncate">{STRINGS.transactions.sortOptions[sort]}</span>
+            <ChevronDown aria-hidden className="size-4 shrink-0 text-text-muted" />
+          </button>
         </div>
 
         {totals ? (
@@ -422,6 +450,26 @@ export default function TransactionsPage() {
         </Button>
       ) : null}
 
+      {sortOpen ? (
+        <SortSheet
+          sort={sort}
+          onSelect={setSort}
+          onClose={() => setSortOpen(false)}
+        />
+      ) : null}
+
+      {rangeOpen ? (
+        <DateRangeSheet
+          from={from}
+          to={to}
+          onClose={() => setRangeOpen(false)}
+          onApply={(nextFrom, nextTo) => {
+            setFrom(nextFrom)
+            setTo(nextTo)
+          }}
+        />
+      ) : null}
+
       {formOpen || openAdd ? (
         <TransactionForm
           key={editing?.id ?? 'add'}
@@ -438,6 +486,77 @@ export default function TransactionsPage() {
         />
       ) : null}
     </PageShell>
+  )
+}
+
+/** Bottom-sheet "Urutkan" — pengganti select native (lebar terkontrol). */
+function SortSheet({
+  sort,
+  onSelect,
+  onClose,
+}: {
+  sort: List2Sort
+  onSelect: (sort: List2Sort) => void
+  onClose: () => void
+}) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <div
+      role="presentation"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-6"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onClose()
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={STRINGS.transactions.sortLabel}
+        className="w-full max-w-md rounded-t-[var(--r-xl)] bg-bg-surface px-4 pt-4 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-card md:rounded-[var(--r-xl)] md:pb-4"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-section font-medium text-text-strong">
+            {STRINGS.transactions.sortLabel}
+          </h2>
+          <Button variant="ghost" size="icon" aria-label={STRINGS.common.close} onClick={onClose}>
+            <X aria-hidden />
+          </Button>
+        </div>
+        <ul className="mt-3 flex flex-col gap-1">
+          {SORT_KEYS.map((key) => (
+            <li key={key}>
+              <button
+                type="button"
+                aria-pressed={sort === key}
+                onClick={() => {
+                  onSelect(key)
+                  onClose()
+                }}
+                className={cn(
+                  'flex h-12 w-full items-center justify-between rounded-[var(--r-md)] px-4 text-row-title font-medium transition duration-100 active:scale-[.98] outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  sort === key
+                    ? 'bg-primary-500 text-primary-foreground'
+                    : 'bg-bg-muted text-text-strong',
+                )}
+              >
+                {STRINGS.transactions.sortOptions[key]}
+                {sort === key ? <Check aria-hidden className="size-4" /> : null}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   )
 }
 

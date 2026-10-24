@@ -39,6 +39,8 @@ export * from './loginResponse';
 export * from './me';
 export * from './meRole';
 export * from './previewParams';
+export * from './receiptScanResponse';
+export * from './scanBody';
 export * from './summaryKpi';
 export * from './summaryParams';
 export * from './summaryResponse';

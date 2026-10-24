@@ -42,6 +42,8 @@ import type {
   LoginResponse,
   Me,
   PreviewParams,
+  ReceiptScanResponse,
+  ScanBody,
   SummaryParams,
   SummaryResponse,
   SummaryTableResponse,
@@ -416,6 +418,81 @@ export const useDelete1 = <TError = unknown,
       > => {
 
       const mutationOptions = getDelete1MutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * Upload multipart field `file` (gambar ≤ 10 MB). Server menjalankan OCR lalu mengembalikan hasil parse heuristik; berkas tidak dipersistenkan.
+ * @summary Scan foto struk → nominal, tanggal, merchant
+ */
+export const getScanUrl = () => {
+
+
+  
+
+  return `/api/v1/receipts/scan`
+}
+
+export const scan = async (scanBody: ScanBody, options?: RequestInit): Promise<ReceiptScanResponse> => {
+    const formData = new FormData();
+formData.append(`file`, scanBody.file)
+
+  return petMutator<ReceiptScanResponse>(getScanUrl(),
+  {      
+    ...options,
+    method: 'POST'
+    ,
+    body: 
+      formData,
+  }
+);}
+
+
+
+
+export const getScanMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof scan>>, TError,{data: ScanBody}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof scan>>, TError,{data: ScanBody}, TContext> => {
+
+const mutationKey = ['scan'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof scan>>, {data: ScanBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  scan(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ScanMutationResult = NonNullable<Awaited<ReturnType<typeof scan>>>
+    export type ScanMutationBody = ScanBody
+    export type ScanMutationError = unknown
+
+    /**
+ * @summary Scan foto struk → nominal, tanggal, merchant
+ */
+export const useScan = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof scan>>, TError,{data: ScanBody}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof scan>>,
+        TError,
+        {data: ScanBody},
+        TContext
+      > => {
+
+      const mutationOptions = getScanMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

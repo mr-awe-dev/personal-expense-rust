@@ -52,7 +52,7 @@ export default function GoalsPage() {
           <ellipse cx="196" cy="112" rx="180" ry="56" style={{ fill: 'var(--bg-surface)' }} fillOpacity=".16" />
         </svg>
 
-        <header className="relative flex items-center justify-between gap-2 px-[var(--page-x)] pt-[calc(env(safe-area-inset-top)+22px)]">
+        <header className="relative mx-auto flex w-full max-w-[1120px] items-center justify-between gap-2 px-[var(--page-x)] pt-[calc(env(safe-area-inset-top)+22px)] sm:px-6">
           <h1 className="text-page-title font-medium text-white">{STRINGS.goals.title}</h1>
           <IconButton asChild label={STRINGS.goals.openSettings} tone="onHero" data-qa="header-icon">
             <Link to="/pengaturan">
@@ -72,9 +72,10 @@ export default function GoalsPage() {
       </section>
 
       {/* §6.3.2 Container — menumpuk hero −28 */}
+      <div data-qa="page-container" className="relative mx-auto w-full max-w-[1120px] px-4 sm:px-6">
       <div
         data-qa="goals-container"
-        className="relative -mt-7 mx-4 rounded-[var(--r-xl)] bg-bg-surface px-4 pt-5 pb-4 shadow-card"
+        className="-mt-7 rounded-[var(--r-xl)] bg-bg-surface px-4 pt-5 pb-4 shadow-card"
       >
         <h2 className="text-card-title font-bold text-text-strong">{STRINGS.goals.containerTitle}</h2>
 
@@ -111,6 +112,7 @@ export default function GoalsPage() {
           <Plus aria-hidden strokeWidth={1.75} className="size-5" />
           {STRINGS.goals.addGoal}
         </Button>
+      </div>
       </div>
 
       {dialogOpen ? (

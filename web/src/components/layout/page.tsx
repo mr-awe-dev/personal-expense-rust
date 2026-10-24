@@ -1,9 +1,27 @@
+import type * as React from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { HexagonIcon } from '~/components/ui/hexagon-icon'
 import { IconButton } from '~/components/ui/icon-button'
 import { cn } from '~/lib/cn'
 import { STRINGS } from '~/lib/strings'
+
+/** §5 — wadah konten seragam: 16px mobile, max 640 sm, max 1120 lg (sama dengan Hari Ini). */
+export function PageContainer({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-qa="page-container"
+      className={cn('mx-auto w-full max-w-[1120px] px-[var(--page-x)] sm:px-6', className)}
+      {...props}
+    >
+      {children}
+    </div>
+  )
+}
 
 export function PageHeader({
   title,
@@ -22,7 +40,7 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        'flex items-start justify-between gap-3 px-[var(--page-x)] pt-[calc(env(safe-area-inset-top)+22px)] pb-4',
+        'mx-auto flex w-full max-w-[1120px] items-start justify-between gap-3 px-[var(--page-x)] pt-[calc(env(safe-area-inset-top)+22px)] pb-4 sm:px-6',
         hero && 'pb-3',
       )}
     >
@@ -54,11 +72,7 @@ export function PageHeader({
 }
 
 export function PageBody({ children }: { children: ReactNode }) {
-  return (
-    <div className="mx-auto flex w-full max-w-[640px] flex-col gap-4 px-[var(--page-x)] pb-6 sm:px-6">
-      {children}
-    </div>
-  )
+  return <PageContainer className="flex flex-col gap-4 pb-6">{children}</PageContainer>
 }
 
 export function PageShell({

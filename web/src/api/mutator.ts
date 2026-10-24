@@ -79,6 +79,7 @@ function withQuery(url: string, params?: Record<string, unknown>): string {
 function toBody(value: unknown): BodyInit | undefined {
   if (value === undefined || value === null) return undefined
   if (typeof value === 'string') return value
+  if (value instanceof FormData) return value
   return JSON.stringify(value)
 }
 
@@ -103,7 +104,7 @@ export async function request<T>(url: string, options: PetRequestOptions = {}): 
   const method = (options.method ?? 'GET').toUpperCase()
   const headers = new Headers(options.headers ?? {})
   const body = toBody(options.body)
-  if (body !== undefined && !headers.has('Content-Type')) {
+  if (body !== undefined && !(body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
   if (!SAFE_METHODS.has(method)) {

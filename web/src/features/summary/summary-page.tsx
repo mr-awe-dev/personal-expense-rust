@@ -9,6 +9,7 @@ import type {
   SummaryTableResponse,
 } from '~/api/generated/model'
 import { ApiError, NetworkError } from '~/api/mutator'
+import { PageContainer } from '~/components/layout/page'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
@@ -105,9 +106,9 @@ export default function SummaryPage() {
     <div className="relative bg-bg-app">
       <div aria-hidden className="hero-gradient absolute inset-x-0 top-0 h-[360px]" />
 
-      <div className="relative">
+      <PageContainer className="relative">
         {/* §6.1.1 Header — pt safe+22, tinggi 50 */}
-        <header className="flex items-center justify-between gap-2 px-[var(--page-x)] pt-[calc(env(safe-area-inset-top)+22px)]">
+        <header className="flex items-center justify-between gap-2 pt-[calc(env(safe-area-inset-top)+22px)]">
           <h1 className="sr-only">{STRINGS.summary.title}</h1>
           <p className="min-w-0 truncate text-page-title font-medium text-white">
             {displayName || STRINGS.app.name}
@@ -130,7 +131,7 @@ export default function SummaryPage() {
         </header>
 
         {/* §6.1.2 Sapaan — header → 28 → display(38) → 4 → sub(22) → 24 → Balance */}
-        <div className="px-[var(--page-x)] pt-7">
+        <div className="pt-7">
           <p className="text-display text-white">{STRINGS.greeting[greetingPart()]},</p>
           <p className="mt-1 text-hero-sub text-white/85">
             {STRINGS.dashboard.subtitle}
@@ -138,7 +139,7 @@ export default function SummaryPage() {
         </div>
 
         {/* §5 md: 2 kolom — kiri balance+income/expense, kanan spending overview */}
-        <div className="px-[var(--page-x)] md:grid md:grid-cols-[1.05fr_0.95fr] md:items-start md:gap-6">
+        <div className="md:grid md:grid-cols-[1.05fr_0.95fr] md:items-start md:gap-6">
           <div>
         {/* §6.1.3 Kartu Total Balance — tinggi 240, padding 16 */}
         <div className="mt-6 md:mt-0">
@@ -228,10 +229,10 @@ export default function SummaryPage() {
           )}
         </section>
         </div>
-      </div>
+      </PageContainer>
 
       {/* Sisa fitur spec v5 §5.6 — bahasa visual sama */}
-      <div className="relative mx-auto flex w-full max-w-[640px] flex-col gap-4 px-[var(--page-x)] pb-6 pt-7 sm:px-6">
+      <PageContainer className="relative flex flex-col gap-4 pb-6 pt-7">
         <OfflineNotice summaryQuery={summaryQuery} />
 
         {summaryQuery.isPending ? (
@@ -267,7 +268,7 @@ export default function SummaryPage() {
             />
           </>
         )}
-      </div>
+      </PageContainer>
 
       {sheetOpen ? (
         <PeriodSheet

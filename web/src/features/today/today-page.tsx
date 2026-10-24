@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import {
+  Camera,
   CircleCheck,
   CircleDollarSign,
   CircleX,
@@ -191,7 +192,10 @@ export default function TodayPage() {
 
       <div className="relative">
         {/* §6.1.1 header — nama kiri; Sparkles → /insights; avatar → /pengaturan */}
-        <header className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-2 px-[var(--page-x)] pt-[calc(env(safe-area-inset-top)+22px)] sm:px-6">
+        <header
+          data-qa="page-container"
+          className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-2 px-[var(--page-x)] pt-[calc(env(safe-area-inset-top)+22px)] sm:px-6"
+        >
           <h1 className="sr-only">{STRINGS.today.title}</h1>
           <p className="min-w-0 truncate text-page-title font-medium text-white">
             {displayName || STRINGS.app.name}
@@ -460,7 +464,19 @@ function TodayTransactionsSection({
         <h2 id="today-tx-title" className="text-section font-medium text-text-strong">
           {STRINGS.today.transactionsTitle}
         </h2>
-        <IconButton icon={Plus} label={STRINGS.today.addTransaction} size={40} iconSize={20} onClick={onAdd} />
+        <div className="flex items-center gap-2">
+          <IconButton
+            asChild
+            label={STRINGS.receipt.openScan}
+            size={40}
+            iconSize={20}
+          >
+            <Link to="/scan">
+              <Camera aria-hidden strokeWidth={1.75} className="size-5" />
+            </Link>
+          </IconButton>
+          <IconButton icon={Plus} label={STRINGS.today.addTransaction} size={40} iconSize={20} onClick={onAdd} />
+        </div>
       </div>
       {isPending ? (
         <div className="mt-4 flex flex-col gap-2" aria-busy="true">

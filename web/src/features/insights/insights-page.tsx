@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useMe, useSummary } from '~/api/generated/pet'
 import { ApiError, NetworkError } from '~/api/mutator'
+import { PageContainer } from '~/components/layout/page'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import { HexagonIcon } from '~/components/ui/hexagon-icon'
@@ -70,17 +71,18 @@ export default function InsightsPage() {
 
   return (
     <div className="min-h-dvh bg-bg-app">
-      {/* §6.2.1 Header — pt safe+22, tinggi 50 */}
-      <header className="flex items-center justify-between gap-2 px-[var(--page-x)] pt-[calc(env(safe-area-inset-top)+22px)]">
-        <h1 className="text-page-title font-medium text-text-strong">{STRINGS.insights.title}</h1>
-        <IconButton asChild label={STRINGS.insights.openSettings} tone="default" data-qa="header-icon">
-          <Link to="/pengaturan">
-            <HexagonIcon size={24} />
-          </Link>
-        </IconButton>
-      </header>
+      <PageContainer>
+        {/* §6.2.1 Header — pt safe+22, tinggi 50 */}
+        <header className="flex items-center justify-between gap-2 pt-[calc(env(safe-area-inset-top)+22px)]">
+          <h1 className="text-page-title font-medium text-text-strong">{STRINGS.insights.title}</h1>
+          <IconButton asChild label={STRINGS.insights.openSettings} tone="default" data-qa="header-icon">
+            <Link to="/pengaturan">
+              <HexagonIcon size={24} />
+            </Link>
+          </IconButton>
+        </header>
 
-      <main className="px-[var(--page-x)]">
+        <main>
         {curQuery.isError ? (
           <div className="mt-6">
             <ErrorState
@@ -159,7 +161,8 @@ export default function InsightsPage() {
             </section>
           </>
         )}
-      </main>
+        </main>
+      </PageContainer>
 
       <div className="h-8" />
     </div>
