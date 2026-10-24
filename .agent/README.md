@@ -82,9 +82,10 @@ to the committed one — no contract drift). A second pass re-ran the same three
 the audit edits.
 
 **Remaining gaps / to verify later**
-- The Compose stack was exercised from this project on 2026-10-24 (M5-D): `docker compose exec`
-  backup (fresh dump + restore drill into `restore_drill` + guard refusal); see `testing.md`.
-  Playwright e2e (`web/e2e/auth.spec.ts`) remains unrun locally.
+- The Compose stack was exercised from this project on 2026-10-24 twice: the M5 restore drill
+  (`docker compose exec` backup → fresh dump + restore into `restore_drill` + guard refusal) and
+  the **Playwright e2e run, 3/3 passed** against `http://localhost` with a disposable CLI user
+  (see `testing.md`). No meaningful local gap remains.
 - ~~No feature code exists yet for categories, transactions…~~ **M1 is implemented and committed**
   (commits `b5fbe6d`/`4ffda80`/`12e5a05`). **M2** (budgets + today) is committed
   (`527ac35`/`d1aa318`), **M3** (summary) is committed (`1900d9e`/`08148cf`), **M4**
@@ -215,9 +216,12 @@ Ordered; re-verify against source before acting on any item.
 10. ~~**Start milestone M4**~~ — **Done** (2026-10-24); see "M4 implementation pass" above.
 11. ~~**Start milestone M5**~~ — **Done** (2026-10-24); see the "M5 implementation pass" in
     `task-history.md` (backup.json + import, rate limit, outbox, restore drill; API 102/102).
-    **Spec §11 is now fully implemented** — remaining work is hardening/polish: Playwright e2e run,
-    commit + push (queue item 2/3), multi-instance Redis for the limiter if scaling ever happens.
-12. **Push the repository** still blockiert until the push credentials (403 `yand06`) are fixed.
+    **Spec §11 is now fully implemented.** Same-day follow-up: the **Playwright e2e passed 3/3**
+    against the running Compose stack with a disposable CLI user (see `testing.md`), so the only
+    open remaining work is below.
+12. **Push the repository** — still blocked until the push credentials (403 `yand06`) are fixed;
+    re-attempted 2026-10-24 and still denied. `multi-instance Redis for the limiter` stays a
+    hypothetical scaling note (D30), not an active task.
 
 ## Required task workflow
 
@@ -244,9 +248,8 @@ Ordered; re-verify against source before acting on any item.
 
 After initial analysis, replace the `Pending source-code inspection` status with an accurate status, list the areas reviewed, and record important unreviewed areas or blockers. Use `Complete` only when all meaningful areas of the repository have actually been reviewed; otherwise use `In progress` and state what remains.
 
-**Current status: `Completed with limitations`.** All meaningful areas of the repository have been
-read from source, including the M1–M5 feature code (M5 finished 2026-10-24). Earlier environment
-limits (API suite, Docker) were cleared on 2026-10-23; the M5 restore drill exercised the Compose
-backup pipeline from this project on 2026-10-24. The remaining limitation is local only: Playwright
-e2e was not run in this environment. If a future task touches it, update the status and `testing.md`
-with the commands actually run.
+**Current status: `Complete`.** All meaningful areas of the repository have been read from source,
+including the M1–M5 feature code (M5 finished 2026-10-24). Earlier environment limits (API suite,
+Docker) were cleared on 2026-10-23; the M5 restore drill exercised the Compose backup pipeline and
+the Playwright e2e suite ran 3/3 against the live Compose stack on 2026-10-24. The only remaining
+external blocker is the git push credential (403 `yand06`), which is not an inspection gap.

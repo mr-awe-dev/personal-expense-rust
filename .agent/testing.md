@@ -252,6 +252,22 @@ a refusal) — after `docker compose build backup` the current refusal works; al
 drills; (4) `infra/backups/pg-20261023T153651Z.dump` is a 0-byte plaintext leftover from a failed
 older run (gitignored; harmless but untidy).
 
+## E2E run (2026-10-24) — Playwright against the live Compose stack
+
+First local run of `web/e2e/auth.spec.ts`, enabled by the still-running Compose stack
+(caddy serving `web/dist` at `http://localhost`, api healthy):
+
+| Command | Result |
+|---|---|
+| `docker compose … run --rm api --spring.profiles.active=cli create-user e2e-drill@invalid.local --password …` | **Passed** — disposable user created (`run`, NOT `exec`; `exec` hits the "Port 8080 was already in use" failure inside the running container) |
+| `$env:PET_EMAIL='e2e-drill@invalid.local'; $env:PET_PASSWORD='…'; pnpm --filter @pet/web e2e` | **Passed — 3/3** (mobile-chrome, one worker, 7.1 s total): login happy path from `/`, wrong-password rejection ("Email atau password salah"), profile email visible on `/pengaturan` |
+| Cleanup psql into `db` | **Passed** — deleted the user's `spring_session`/`spring_session_attributes` (`principal_name` column in this Spring Session version) rows and the user; `users` back to the single owner row; api/db still healthy after |
+
+Notes: non-owner e2e traffic never touches the owner account; the wrong-password test also runs
+against the disposable email only. The password never entered memory or the repo. Rate-limit
+buckets were irrelevant (4 attempts total, in-memory). Browser binaries were already installed
+(`chromium-1248`).
+
 ## Known gaps in coverage
 
 - No unit tests for React components, the auth provider, the mutator, or the router (DOM flows
@@ -262,7 +278,9 @@ older run (gitignored; harmless but untidy).
 - The M5 web outbox/backup UI (form offline path, badges, settings cards) has no Vitest/Playwright
   coverage — the queue/flush helpers are unit-tested (`outbox.test.ts`), the integration paths are
   covered by API tests + manual reasoning only.
-- E2E is not exercised locally here (needs a running API and Docker for the database).
+- E2E (`web/e2e/auth.spec.ts`) ran locally 2026-10-24 against the live Compose stack with a
+  disposable CLI user (3/3; see the section above) — but it is not part of any automated local
+  loop; it needs the Compose stack up and per-run disposable credentials.
 - The web `category-flow` (list/create/archive) has no Vitest test; it is covered only via the API
   integration tests plus manual reasoning.
 - The category-filtered transaction list (`categoryId` query param) has no dedicated test.

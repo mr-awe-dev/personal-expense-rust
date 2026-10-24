@@ -506,3 +506,31 @@ limiter semantics), `business-logic.md` (import/limiter/outbox rules), `decision
 **Committed:** 2026-10-24 — `feat(m5): backup.json + rate limit + offline outbox` +
 `docs(agent): reflect milestone M5 in memory`; push still blocked (403 `yand06`).
 
+## 2026-10-24 — Playwright e2e drill + queue sweep
+
+**Scope:** close the last open local gap by running the Playwright e2e suite against the still-
+running Compose stack, then re-check every queue item.
+
+**Actions**
+- Confirmed the stack (db/api/backup/caddy) healthy and the SPA served by Caddy at
+  `http://localhost` (status 200 for `/` and `/masuk`).
+- Discovered that the documented CLI procedure (`docker compose exec api …`) fails in a running
+  container ("Port 8080 was already in use"); the working procedure is
+  `docker compose run --rm api --spring.profiles.active=cli create-user …` — fixed in
+  `deployment.md` step 5 and recorded in `known-issues.md`.
+- Created disposable user `e2e-drill@invalid.local` via the CLI, ran
+  `pnpm --filter @pet/web e2e` → **3/3 passed** (7.1 s), then removed the disposable user plus its
+  `spring_session(_attributes)` rows (`principal_name` column) and verified `users` back to 1 row
+  and api/db still healthy.
+- Re-attempted `git push origin main` → still 403 `yand06` (credential issue on the user side).
+
+**Validation actually performed**
+| Command | Result |
+|---|---|
+| `pnpm --filter @pet/web e2e` (with `PET_EMAIL`/`PET_PASSWORD` of the disposable user) | **3/3 passed** (`mobile-chrome`, one worker) |
+| Cleanup psql + `docker ps` | Disposable user + sessions deleted; **users=1** (owner only); api/db/caddy/backup all healthy/Up |
+
+**Memory updated:** `README.md` (status `Complete`, remaining gaps, queue), `testing.md` (e2e run
+section), `known-issues.md` (environment notes: CLI-vs-`exec`, `principal_name`, Compose exercised),
+`deployment.md` (CLI `run` not `exec`), `task-history.md`.
+

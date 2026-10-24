@@ -104,9 +104,14 @@ the source of truth.
   were used. The default Oracle `javapath` shim still hangs, so always set the environment variables.
 - **Docker.** Docker Desktop was started and `docker info` succeeded. Testcontainers-based API tests
   ran as part of `mvn verify` (41/41 green after the M1 suite: 13 auth + 10 categories +
-  14 transactions + 3 UUIDv7 + 1 OpenAPI). The Compose stack was observed healthy and running on the
-  daemon around 23:30 local time (api/db/caddy containers `Up ~1h`, `docker ps`) — it was started
-  outside this session, so its behavior from this project was not exercised end-to-end.
+  14 transactions + 3 UUIDv7 + 1 OpenAPI). The Compose stack has been exercised from this project
+  since: the M5 restore drill (2026-10-24) and the Playwright e2e drill (same day — see `testing.md`).
+- **CLI inside a running container.** `docker compose exec api java -jar /app/app.jar
+  --spring.profiles.active=cli …` fails with "Port 8080 was already in use" because the CLI boots a
+  second JVM in the same container as an already-running api. Use
+  `docker compose run --rm api …` (fresh container on the same network) — corrected in
+  `deployment.md` step 5. Spring Session column is `principal_name` (not `principal`) in this
+  version — relevant when pruning a disposable test user's sessions.
 
 ## Known implementation gaps (intentional, tracked by the milestone plan)
 

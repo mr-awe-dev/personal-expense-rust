@@ -57,12 +57,16 @@ means changing `DOMAIN` and the Caddyfile (origin cookie follows automatically).
    `infra/backups/` is gitignored).
 4. `docker compose -f infra/docker-compose.yml up -d --build`.
 5. Create the first user:
-   `docker compose -f infra/docker-compose.yml exec api java -jar /app/app.jar --spring.profiles.active=cli create-user <email>`
-   (or run the jar directly with `PET_INITIAL_PASSWORD` set).
+   `docker compose -f infra/docker-compose.yml run --rm api --spring.profiles.active=cli create-user <email> [--password <min. 12 chars>]`
+   (or set `PET_INITIAL_PASSWORD` instead of `--password`; non-interactive runs need one of the two).
 6. Verify: `curl -fsS https://$DOMAIN/api/v1/health` and open the site in a browser.
 
 The `cli` profile exits the process after the command, so it must be run against a running
-database; in Compose the `api` service already has `DB_*` configured.
+database; in Compose the `api` service already has `DB_*` configured. **Use `run`, not `exec`:**
+the CLI boots a second JVM inside the same container, and against a running `api` container it
+fails with "Port 8080 was already in use" (`exec` shares the running container). `docker compose
+run` starts a fresh container on the same `private` network — verified on 2026-10-24 while running
+the Playwright e2e drill with a disposable user.
 
 ## Backup & restore
 
