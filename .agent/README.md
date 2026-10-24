@@ -16,9 +16,13 @@ This is the index and workflow for the persistent project knowledge base. OpenCo
   **full visual re-skin per `docs/ui-ux-finance-mobile-first.md`** (teal → blue §3, Dashboard/
   AI Insights/Goals §6 + primitives + chart + visual QA 6/6) was implemented and validated the
   same day (web **43/43** + 130.8 kB; see "Visual re-skin" in `task-history.md`), and **committed
-  2026-10-24** (`6208d51` + `6737fdd` + this docs commit).
-  Every meaningful area of the repository has been read. Remaining limitations: Playwright e2e was
-  not run locally — see "Remaining gaps".
+  2026-10-24** (`6208d51` + `6737fdd` + this docs commit). Later follow-ups (validated, **not yet
+  committed** as of this pass): Transaksi wheel-picker + uniform desktop width (web **46/46**,
+  playwright **9/9**), live-stack recovery (stale api image + YAML `//` pitfall), and the
+  **Scan Struk feature** (API `receipt/` + Tesseract in the api image + web `/scan`; API
+  **125/125**, web **46/46**, playwright **13/13**, live OCR drill verified end-to-end).
+  Every meaningful area of the repository has been read. No meaningful local gap remains (the
+  Playwright e2e ran 3/3 against the live Compose stack on 2026-10-24).
 - **Verified root-level observations:** The root contains `api/` (Maven/Spring Boot, **not** a pnpm
   workspace package), `docs/`, `infra/`, `web/` (the only pnpm workspace package, `@pet/web`),
   `.github/workflows/ci.yml`, `.agent/`, `.editorconfig`, `.gitattributes`, `.gitignore`,
@@ -224,12 +228,17 @@ Ordered; re-verify against source before acting on any item.
 12. ~~**Push the repository**~~ — **Done** (2026-10-24, see item 3). `multi-instance Redis for the
     limiter` stays a hypothetical scaling note (D30), not an active task.
 13. ~~**Commit the re-skin work**~~ — **Done** (2026-10-24): `6208d51` (ops/db-port),
-    `6737fdd` (web re-skin + error-state + docs normatif), `docs(agent)` (this). **Note:** the
-    working tree still holds an uncommitted real `DB_PASSWORD` default in
-    `api/src/main/resources/application.yml` (redacted from the commit) — move it to env or
-    `infra/.env` before any future `git add -A`. Lighthouse mobile (checklist item terakhir §15)
-    has not been run; `docs/reference/*.png` absent so §13.2 side-by-side was skipped — screenshots
-    ready in `web/tests/visual/out/` (gitignored) for the user's visual comparison.
+    `6737fdd` (web re-skin + error-state + docs normatif), `docs(agent)` (this). Lighthouse mobile
+    (checklist item terakhir §15) has not been run; `docs/reference/*.png` absent so §13.2
+    side-by-side was skipped — screenshots ready in `web/tests/visual/out/` (gitignored) for the
+    user's visual comparison.
+14. **Commit the follow-up batch** — validated but uncommitted (2026-10-25): Transaksi wheel-picker
+    + sort sheet + uniform desktop width (`PageContainer` 1120), the live-stack recovery, and the
+    **Scan Struk feature** (API `receipt/` + Tesseract image + web `/scan`). The former
+    `DB_PASSWORD` secret default in `api/src/main/resources/application.yml` was **resolved** —
+    the working tree now matches the committed clean form (`${DB_PASSWORD:expense}`; compose
+    injects the real value from `infra/.env`). The api image in the local stack was rebuilt with
+    tesseract and the live OCR drill passed; `web/dist` is current (served by Caddy).
 
 ## Required task workflow
 

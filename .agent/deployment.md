@@ -56,6 +56,10 @@ means changing `DOMAIN` and the Caddyfile (origin cookie follows automatically).
    (generate the age key with `age-keygen -o backup.key`; keep the private key out of the repo —
    `infra/backups/` is gitignored).
 4. `docker compose -f infra/docker-compose.yml up -d --build`.
+   **After any backend milestone, rebuild the `api` image explicitly**
+   (`cd infra && docker compose build api && docker compose up -d api`) — a running container keeps
+   its old jar across `up -d` unless the image changes; this bit the local stack on 2026-10-25
+   (all M1–M5 endpoints 404'd from a stale M0-only image). See `known-issues.md`.
 5. Create the first user:
    `docker compose -f infra/docker-compose.yml run --rm api --spring.profiles.active=cli create-user <email> [--password <min. 12 chars>]`
    (or set `PET_INITIAL_PASSWORD` instead of `--password`; non-interactive runs need one of the two).

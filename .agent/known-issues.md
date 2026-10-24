@@ -170,10 +170,17 @@ in `task-history.md`. `docs/reference/*.png` remains absent; QA runs from the do
   `closed_at asc, id asc` instead. Swagger's `@RequestBody` annotation must be fully qualified
   (Java has no `import ... as`), so `ExportController.import` uses
   `@io.swagger.v3.oas.annotations.parameters.RequestBody` next to Spring's `@RequestBody`.
-- **The Compose `backup` image can be stale relative to `infra/scripts/`:** the local image pre-dated
-  the guard-reworded `restore.sh`, so its "JANGAN restore…" warning path let a destructive-looking
-  run continue; `docker compose build backup` + `up -d backup` restored the correct refusal.
-  Always rebuild the image before drills.
+- **Compose images can be stale relative to source (bit twice):** the local `backup` image
+  pre-dated the guard-reworded `restore.sh` (2026-10-24 drill), and the `api` image pre-dated all
+  of M1–M5 so every new endpoint answered `404 NOT_FOUND "Endpoint tidak ditemukan"` from the live
+  stack at `http://localhost` even though the SPA was current (2026-10-25). `docker compose build
+  <svc>` + `up -d <svc>` fixes both. **Always rebuild after backend milestones, before any
+  drill/live use.**
+- **YAML has no `//` comments:** a trailing `// …` on a value line becomes **part of the value**.
+  A working-tree edit `password: ${DB_PASSWORD:<real>} // not hardcoded…` made Spring send
+  `<real-password> // not hardcoded…` to Postgres → `28P01 password authentication failed`, and
+  the api container crash-looped on Flyway. Use `# …` for YAML comments; keep real credentials in
+  `infra/.env` (compose already injects `DB_PASSWORD`), never as a yml default.
 - The outbox lazily resolves a queued inline category only from the **current process** map
   (`rememberInlineCategory`); if the tab is reloaded between queueing and the flush, the entry
   still flushes (category-create is the first entry) — only `pendingSync` chip styling for the

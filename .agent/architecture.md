@@ -53,9 +53,8 @@ Root package `com.fastwork.expense` (`api/src/main/java/com/fastwork/expense/`):
 | `summary` | Summary & dashboard aggregation: KPI, largest-remainder shares, budget-vs-actual, trend, grouped table (M3) | `SummaryController`, `SummaryService` (JdbcClient native SQL), 9 DTO records (`SummaryResponse`, `SummaryKpi`, `CategoryShare`, `BudgetActualRow`, `TrendPoint`, `TableRow`, `TableGroup`, `TableTotals`, `SummaryTableResponse`) |
 | `closing` | Close period, Excel archive export, reopen, delete-data (M4) | `ClosingController`, `ClosingService` (JdbcClient native SQL, `@Transactional` close), `ClosingExcelWriter` (POI SXSSF), DTOs `ClosingRecord`, `ClosingPreview`, `ClosePeriodRequest`, `ClosingExport` (+ `ExportRow`/`CategorySubtotal`) |
 | `export` | `backup.json` export + idempotent merge import (M5-A) | `ExportController` (GET `/export/backup.json`, POST `/import`), `ExportService` (JdbcClient readOnly reads), `ImportService` (@Transactional merge), records `BackupFile` (+ 5 nested row records), `ImportResult` |
+| `receipt` | Scan struk: foto → OCR Tesseract CLI → parse heuristik (2026-10-25, D35) | `ReceiptScanController` (POST `/receipts/scan` multipart), `ReceiptScanService`, `ReceiptParser` (pure), `TextExtractor`/`TesseractTextExtractor` (ProcessBuilder, `ind+eng --psm 6`, 25 s), `ReceiptProperties` (`app.receipt.*`), `ReceiptOcrException`, `ReceiptScanResponse` |
 | `auth/auth` extra | Login rate limiter (M5-B) | `LoginRateLimiter` (in-memory Bucket4j, `@ConfigurationProperties app.rate-limit`) — consumed by `AuthService.login` |
-| `ops` | Public health endpoint | `OpsController` |
-| `cli` | Admin CLI (profile `cli`) | `CliCommandRunner` |
 
 Pattern per feature: `controller → service → repository`, DTOs as Java `record`s, validation with
 Jakarta Bean Validation. The JPA pattern covers `users`, `categories`, `transactions`, `budgets`
@@ -70,9 +69,9 @@ web/src/
 ├── main.tsx              entry: registerSW → createRoot → AppProviders → RouterProvider
 ├── app/                  router.tsx, providers.tsx, outbox-sync-provider.tsx (M5), lazy-pages.ts
 ├── api/                  mutator.ts (hand-written fetch wrapper) + generated/ (Orval)
-├── features/             auth, today (real page), budgets (dialog), transactions (list + form), categories, summary (M3 + §6.1 Dashboard re-skin), insights (baru, §6.2), goals (baru, §6.3), settings (+ closing/backup/outbox sections), not-found
+├── features/             auth, today (real page), budgets (dialog), transactions (list + form), categories, summary (M3 + §6.1 Dashboard re-skin), insights (baru, §6.2), goals (baru, §6.3), receipts (scan struk, baru), settings (+ closing/backup/outbox sections), not-found
 ├── components/           layout/ (app-shell 5-item nav, page: PageShell tone="hero" hero-gradient), ui/ (button, card, input, label, loader, states, tick-progress, icon-button, pill, badge, icon-circle, list-row, skeleton, hexagon-icon), charts/ (spending-area-chart), cache-notice.tsx (M5), toast.tsx
-├── lib/                  cn, format, parse-amount, persist, query-client, strings, uuid-v7, dates (M3), outbox (M5), periods, series, goals-store, use-theme-color
+├── lib/                  cn, format, parse-amount, persist, query-client, strings, uuid-v7, dates (M3), outbox (M5), periods, series, goals-store, category-icon, normalize-photo, use-theme-color
 ├── mocks/                §10.1 data mock (hanya test/QA visual)
 ├── assets/               goals-hero.svg (ilustrasi orisinal §6.3)
 ├── styles/index.css      Tailwind v4 theme tokens
@@ -124,6 +123,11 @@ cookie `fetch` and saves the response as an `<a download>` blob.
 - `app/outbox-sync-provider.tsx` (M5-C) sits inside `AppProviders` (after `ToastProvider`) and owns
   the auto-flush triggers plus the context/hook; `components/cache-notice.tsx` renders the offline
   "Data per <waktu>" banner and the row badge.
+- `features/receipts/scan-page.tsx` (`/scan`, 2026-10-25): file input `capture="environment"` →
+  `normalize-photo.ts` (≤1600px JPEG) → `POST /receipts/scan` (generated `scan`) → confidence ≥60
+  auto-saves via `upsert` (client UUIDv7, EXPENSE, no category) else prefilled confirm form; error
+  states offer "Coba lagi"/"Isi manual". Entry points: camera IconButton in the Transaksi header
+  and the "Transaksi hari ini" section title on Hari Ini.
 
 ## Data flow (browser → server)
 

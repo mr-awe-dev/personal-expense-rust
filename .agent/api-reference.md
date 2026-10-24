@@ -34,6 +34,7 @@ this page documents the currently implemented subset.
 | `DELETE` | `/api/v1/closings/{id}/data` | session | `confirm` query (`HAPUS`, required) | 204; wrong/missing confirm → 400 `CONFIRM_MISMATCH` (missing param → `MALFORMED_REQUEST`); log row kept | `closing/ClosingController.java:59` |
 | `GET` | `/api/v1/export/backup.json` | session | – | 200 `BackupFile` (v1 JSON, `Content-Disposition: attachment; filename=backup_YYYYMMDD.json`) | `export/ExportController.java` |
 | `POST` | `/api/v1/import` | session | `BackupFile` body (same version 1 shape; >10 MiB → 413) | 200 `ImportResult` { categories, transactions, budgets, closings }; malformed JSON → 400 `MALFORMED_REQUEST` | `export/ExportController.java` |
+| `POST` | `/api/v1/receipts/scan` | session | multipart `file` (image ≤10 MB; `app.receipt.max-image-bytes`) | 200 `ReceiptScanResponse` { amount?, date?, description?, confidence } — OCR via Tesseract CLI, image NOT persisted; empty/non-image → 400 `INVALID_IMAGE`; OCR fail/blank text → 422 `RECEIPT_UNREADABLE`; extractor down → 503 `OCR_UNAVAILABLE`; >12 MB part → 413 `PAYLOAD_TOO_LARGE` | `receipt/ReceiptScanController.java` |
 | `GET` | `/api/v1/health` | public | – | 200 `{"status":"UP"}` | `ops/OpsController.java:17` |
 
 \* `/auth/logout` is not in the `permitAll` list, so it requires a session in practice; an

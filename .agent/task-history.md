@@ -696,3 +696,128 @@ ringkasan; commit dan push").
 
 **Memory updated:** `task-history.md`, `architecture.md` (routes), `coding-conventions.md`.
 
+## 2026-10-24 — Transaksi filter UX (wheel picker) + lebar desktop seragam
+
+**Scope:** user feedback dari screenshot HP/desktop — (1) tata letak filter Transaksi di mobile
+berantak & berdekatan, (2) minta "scroll bar khusus pilih tanggal bulan dan tahun", (3) semua
+halaman desktop harus selebar Hari Ini (max 1120) agar seragam.
+
+**Actions**
+- **Baru `components/ui/date-wheel-picker.tsx`** — wheel 3 kolom Hari/Bulan/Tahun tanpa library
+  (snap-scroll `ITEM_H=44`, `requestAnimationFrame` → `onChange`, highlight baris tengah
+  `bg-primary-100` di **belakang** list (`z-10` pada ul — bug z-order pertama diperbaiki),
+  mask-image fade, panah keyboard ↑/↓ + `role="listbox"`/`option`/`aria-selected`, clamp
+  days-in-month).
+- **Baru `components/date-range-sheet.tsx`** — bottom-sheet "Rentang tanggal": preset chip
+  (Hari ini/Kemarin/7 hari/30 hari/Bulan ini, scroll-x) + tab Dari/Sampai + DateWheelPicker +
+  Bersihkan/Terapkan; auto-swap dari>to; Escape/backdrop close.
+- `transactions-page.tsx` ditulis ulang bagian filter: **cari full-width dengan ikon** (di atas),
+  segmented jenis full-width, satu baris `[trigger rentang (tanggal ringkas) · X hapus ·
+  Urutkan]`. `<select>` sort native **diganti tombol + SortSheet** (select melebarkan baris karena
+  opsi terpanjang "Amount terbesar" → trigger terpotong). Rentang trigger via
+  `formatRangeShort` (`lib/format.ts` +3 unit test): "18–24 Okt" / "18 Okt – 24 Nov" / +tahun bila
+  beda tahun.
+- **Lebar seragam §5**: `PageContainer` (max-w-[1120px], px 16/sm:24, `data-qa="page-container"`)
+  di `components/layout/page.tsx`; dipakai di PageHeader/PageBody + Dashboard/Insights (wrapper),
+  Goals (header + wrapper container), Hari Ini (header), bottom-nav (`max-w-3xl`→1120). Semua
+  halaman kini sama lebar dengan Hari Ini di desktop.
+- QA (`tests/visual/smoke.spec.ts`): +spec "konten desktop seragam" (7 rute @1280 — container
+  1120±4, terpusat x≈80) dan +spec "wheel picker rentang tanggal" (3 listbox, preset last7 →
+  apply → trigger "18–24 Okt" tanpa elipsis, sort sheet → "Amount terbesar"). Screenshot
+  `smoke-transaksi-sheet.png` / `smoke-transaksi-range.png`.
+
+**Validation actually performed**
+| Command | Result |
+|---|---|
+| `pnpm typecheck` / `lint` | passed |
+| `pnpm test` | passed — **46/46** (format.test.ts +3 `formatRangeShort`) |
+| `pnpm build:check` | passed — initial JS 131.0 kB gzip (budget 150) |
+| `pnpm exec playwright test --config playwright.visual.config.ts` | passed — **9/9** (termasuk 2 spec baru) |
+
+**Memory updated:** `task-history.md`, `testing.md`, `project-structure.md`.
+
+## 2026-10-25 — Live stack recovery: stale api image + YAML `//` pitfall
+
+**Scope:** user reported "Endpoint tidak ditemukan" on the live `http://localhost` stack (Hari Ini
+& Transaksi error cards) although the new UI was deployed. Diagnosis + fix, no feature code change.
+
+**Findings**
+- All 4 Compose containers were up and the `api` "healthy", but the `personal-expense-api` image
+  was built **2026-10-20** — before M1–M5 existed. Only M0 endpoints (`/me`, `/auth/*`, `/health`)
+  existed; `/transactions`, `/today`, `/summary`, … hit the no-handler path →
+  `GlobalExceptionHandler` → `404 NOT_FOUND "Endpoint tidak ditemukan"`. The error-state cards the
+  user saw were the new UI faithfully rendering the stale API.
+- `docker compose build api` + `up -d api` then crash-looped with
+  `FATAL: password authentication failed for user "expense"` (28P01) at Flyway init. Root cause:
+  the user's uncommitted working-tree edit in `api/src/main/resources/application.yml` was
+  `password: ${DB_PASSWORD:<real>} // not hardcoded, but should be stored in a secure way` —
+  **`//` is not a YAML comment**, so the trailing text became part of the resolved password.
+  Container env was verified correct (`DB_PASSWORD` == db's `POSTGRES_PASSWORD`, `DB_PORT=5432`).
+
+**Actions**
+- Restored the working-tree `application.yml` datasource password line to the committed clean form
+  `${DB_PASSWORD:expense}` (the real credential lives in `infra/.env`, which compose injects —
+  nothing lost for the stack; for bare host runs set `DB_PASSWORD` in the environment).
+- Rebuilt (`docker compose build api`) and recreated (`up -d api`); the build's COPY layer picked
+  the clean file. Container healthy in ~25 s.
+
+**Validation actually performed**
+| Check | Result |
+|---|---|
+| `docker ps` / `docker images personal-expense-api` | api image created 2026-10-25 00:22; container `Up (healthy)` |
+| `curl http://localhost/api/v1/health` | `200 {"status":"UP"}` |
+| `curl` `/transactions` `/today` `/summary` `/categories` `/budgets` `/closings` `/export/backup.json` | all `401 UNAUTHORIZED` (endpoints exist; auth required) — **no more 404** |
+| `git status api` after fix | clean (working tree == committed) |
+
+**Memory updated:** `known-issues.md` (stale-image + YAML-`//` pitfalls), `deployment.md` (step 4
+rebuild warning), `task-history.md`.
+
+## 2026-10-25 — Fitur Scan Struk (foto → OCR → auto-simpan)
+
+**Scope:** user request — "tambah menu tambah transaksi menggunakan foto dan auto simpan data
+sesuai dengan struk yang di foto".
+
+**Actions**
+- **API paket baru `api/.../receipt/`**: `ReceiptScanController` (`POST /api/v1/receipts/scan`,
+  multipart `file`), `ReceiptScanService` (validasi ≤10 MB + `image/*` → temp file → OCR →
+  parse; **gambar tidak dipersistenkan**, temp dihapus di `finally`), `ReceiptParser` (heuristik
+  murni: TOTAL/Jumlah/amount-due strict > tunai/bayar/paid loose > fallback angka bergolongan
+  dengan carry-baris untuk "TOTAL\nRp 45.000"; exclude kembali/diskon/ppn; tanggal dd/mm/yyyy,
+  yyyy-mm-dd, "24 Okt 2026", tahun 2 digit → 2000-an, tolak masa depan; merchant = baris
+  alfabetis pertama non-keyword; confidence 0–100), `TesseractTextExtractor` (ProcessBuilder ke
+  CLI `tesseract <img> stdout -l ind+eng --psm 6`, timeout 25 s, tanpa dependensi JNI),
+  `ReceiptProperties` (`app.receipt.*`, env `TESSERACT_BIN`/`TESSERACT_LANGS`),
+  `ReceiptOcrException` → `422 RECEIPT_UNREADABLE`; `ReceiptScanResponse` record.
+  `application.yml`: `spring.servlet.multipart` 12/14 MB + blok `app.receipt`;
+  `GlobalExceptionHandler`: +`MissingServletRequestPartException` (400) +
+  `MaxUploadSizeExceededException` (413 `PAYLOAD_TOO_LARGE`).
+- **Dockerfile api**: +`tesseract-ocr tesseract-ocr-ind tesseract-ocr-eng` (layer apt).
+- **Web**: `mutator.ts` FormData-aware (tanpa Content-Type manual untuk FormData); orval regen
+  (`scan`/`useScan`, `ScanBody`, `ReceiptScanResponse`); `lib/normalize-photo.ts`
+  (createImageBitmap + canvas → JPEG ≤1600px, fallback jujur); halaman baru
+  `features/receipts/scan-page.tsx` (`/scan`, lazy): dropzone kamera (`capture="environment"`),
+  confidence ≥60 → **auto-simpan** via `upsert` UUIDv7 (EXPENSE, tanpa kategori), <60 → form
+  konfirmasi terisi (nominal/tanggal/merchant) → simpan; error → "Coba lagi"/"Isi manual";
+  sukses → kartu ringkas + Ubah (TransactionForm) + Selesai/Scan lagi. Strings `receipt` di
+  `lib/strings.ts`. Entry points: IconButton kamera di header Transaksi + di judul
+  "Transaksi hari ini" Hari Ini.
+- **Tes baru**: `ReceiptParserTest` (15), `ReceiptScanFlowTest` (8, `@MockitoBean TextExtractor`
+  + MockMvc multipart), `tests/visual/scan.spec.ts` (4 spec Playwright, OCR di-stub).
+
+**Validation actually performed**
+| Command | Result |
+|---|---|
+| `mvn -B -ntp verify` (api) | passed — **125/125** (+23), regen `docs/openapi.json` (+66 baris receipts) |
+| `pnpm api:generate` | passed — klien baru cocok kontrak |
+| `pnpm typecheck` / `lint` | passed |
+| `pnpm test` | passed — **46/46** |
+| `pnpm build:check` | passed — initial JS 131.5 kB gzip (budget 150) |
+| `pnpm exec playwright test --config playwright.visual.config.ts` | passed — **13/13** (4 scan baru) |
+| `docker compose build api` + `up -d --force-recreate api` | image baru (tesseract ind+eng terpasang, `--list-langs` OK), kontainer healthy |
+| **Live drill end-to-end** (user sekali-pakai CLI, struk PNG sintetis 700×900) | login OK → `POST /receipts/scan` → `{"amount":45000,"date":"2026-10-24","description":"WARUNG MAJU MUNDUR","confidence":100}` → PUT transaksi → muncul di list dengan totals; user+sesi dibersihkan (DELETE 2 users, 1 sesi), `users` kembali 1 baris pemilik; `http://localhost/scan` 200 + chunk `scan-page-*.js` tersaji |
+
+**Not committed** — menunggu persetujuan user (instruksi awal: jangan commit sebelum setuju).
+
+**Memory updated:** `task-history.md`, `api-reference.md`, `decisions.md` (D35),
+`project-structure.md`, `architecture.md`, `testing.md`, `README.md`.
+

@@ -47,15 +47,21 @@ Config: `web/playwright.config.ts` — `testDir: ./e2e`, device `Pixel 7`, `base
 ### Web visual QA (Playwright) — `web/tests/visual/`, 6 specs (2026-10-24)
 Config terpisah `web/playwright.visual.config.ts`: viewport **390×844**, `deviceScaleFactor: 2`,
 `reducedMotion: reduce`, `webServer` menjalankan `pnpm dev` (reuse jika sudah jalan). Tidak butuh
-API/stack — semua respons di-stub via `page.route` (`/api/v1/me`, `/summary**`, localStorage
-goals mock §10.1).
+API/stack — semua respons di-stub via `page.route` (`/api/v1/me`, `/summary**`, `/receipts/scan`,
+`/transactions/*`, localStorage goals mock §10.1).
 - `qa.spec.ts` (4 specs): Dashboard `/ringkasan`, Insights `/insights`, Goals `/goals` —
   screenshot ke `tests/visual/out/` (gitignored) + ukur `getBoundingClientRect` lewat
   `data-qa` vs tabel §3.2 (toleransi ±4px: balance 240, metric 131, row 72, tick 30/32,
   insight 310, suggestion 84, goal 134, add-goal 60, pill/badge 30, icon 50, hero 276,
   overlap container −28, goal% 28/32) + spec overflow horizontal 320–1440px × 3 rute.
-- `smoke.spec.ts` (2 specs): screenshot 390px hari Ini/Transaksi/Kategori/Pengaturan/404 +
-  login (sesi 401) untuk pemeriksaan visual halaman non-referensi.
+- `scan.spec.ts` (4 specs, 2026-10-25): alur Scan Struk — confidence ≥60 → tersimpan otomatis,
+  <60 → form konfirmasi terisi → simpan, 422 `RECEIPT_UNREADABLE` → error + "Coba lagi"/"Isi
+  manual", tanpa foto → dropzone (`[data-qa="scan-*"]`).
+- `smoke.spec.ts` (4 specs): screenshot 390px hari Ini/Transaksi/Kategori/Pengaturan/404 +
+  login (sesi 401); **konten desktop seragam** (7 rute @1280 — `[data-qa="page-container"]`
+  lebar 1120±4 terpusat); **wheel picker rentang tanggal** (3 listbox, preset → apply →
+  trigger tanpa elipsis, sort sheet); Hari Ini responsif (overflow 320–1440 + screenshot
+  desktop 1280).
 
 Run: `pnpm exec playwright test --config playwright.visual.config.ts` (butuh `pnpm e2e:install`
 sekali bila browser belum terpasang).
@@ -109,6 +115,18 @@ sekali bila browser belum terpasang).
 - `api/src/test/java/com/fastwork/expense/contract/OpenApiExportTest.java` — 1 test: boots a random
   port with profile `openapi`, fetches `/v3/api-docs`, writes `docs/openapi.json` without the
   `servers` block.
+- `api/src/test/java/com/fastwork/expense/receipt/ReceiptParserTest.java` — 15 unit tests (2026-10-25):
+  empty/null text, TOTAL/Jumlah keyword (incl. one-line carry "TOTAL\nRp 45.000"), change/discount
+  exclusion, grouped-number fallback (confidence capped 55), plain digits ignored, amount clamp,
+  English grouping, ISO/dd-mm/month-name/2-digit dates, swapped-day tolerance, future-date reject,
+  merchant skips numeric/section lines, confidence sums to 100.
+- `api/src/test/java/com/fastwork/expense/receipt/ReceiptScanFlowTest.java` — 8 integration tests
+  (2026-10-25, `@MockitoBean TextExtractor`): auth 401 (with CSRF), missing part 400, empty file
+  400 `INVALID_IMAGE`, non-image content-type 400, happy path 200 (amount/date/description/
+  confidence), extractor throw → 422 `RECEIPT_UNREADABLE`, blank OCR text → 422, null-fields
+  absent from JSON (`non_null`).
+
+Suite total as of 2026-10-25: **125 tests** (`mvn -B -ntp verify` inside `api/`, BUILD SUCCESS).
 
 ## CI (`.github/workflows/ci.yml`)
 

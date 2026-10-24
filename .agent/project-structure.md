@@ -24,7 +24,8 @@ Repository-relative paths only. Files not listed are either trivial or build out
 | `api/pom.xml` | Spring Boot 3.5.16 parent, Java 21, Spring Security/JPA/Validation/Actuator/Session-JDBC, Flyway, springdoc 2.8.17, BouncyCastle 1.81, **Bucket4j-core 8.10.1 (M5)**, Testcontainers; Spotless (google-java-format AOSP) |
 | `api/mvnw`, `api/mvnw.cmd`, `api/.mvn/wrapper/maven-wrapper.properties` | Maven wrapper pinned to Maven 3.9.16 |
 | `api/src/main/java/com/fastwork/expense/ExpenseApplication.java` | Spring Boot entry point |
-| `api/src/main/java/com/fastwork/expense/{auth,user,category,transaction,budget,today,summary,closing,export,common,config,ops,cli}/` | Feature packages (see `architecture.md`) |
+| `api/src/main/java/com/fastwork/expense/{auth,user,category,transaction,budget,today,summary,closing,export,receipt,common,config,ops,cli}/` | Feature packages (see `architecture.md`) |
+| `api/src/main/java/com/fastwork/expense/receipt/` | Scan struk (2026-10-25, D35): `ReceiptScanController` (POST `/receipts/scan`, multipart), `ReceiptScanService` (validasi + temp-file + parse), `ReceiptParser` (heuristik murni), `TextExtractor`/`TesseractTextExtractor` (CLI tesseract `ind+eng --psm 6`), `ReceiptProperties` (`app.receipt.*`), `ReceiptOcrException`, `ReceiptScanResponse` |
 | `api/src/main/java/com/fastwork/expense/export/` | M5-A: `ExportController` (GET `/export/backup.json` + POST `/import`), `ExportService`, `ImportService`, `BackupFile`(+nested records), `ImportResult` |
 | `api/src/main/java/com/fastwork/expense/auth/LoginRateLimiter.java` | M5-B: in-memory Bucket4j login limiter (`app.rate-limit.*`) consumed by `AuthService` |
 | `api/src/main/resources/application.yml` | Base config: datasource, JPA, Flyway, session, Jackson, server, actuator, springdoc, `app.security`, `app.cors`, `app.rate-limit` (M5) |
@@ -40,6 +41,8 @@ Repository-relative paths only. Files not listed are either trivial or build out
 | `api/src/test/java/com/fastwork/expense/summary/SummaryFlowTest.java` | Summary integration tests (15, M3) |
 | `api/src/test/java/com/fastwork/expense/closing/ClosingFlowTest.java` | Closing integration tests (14, M4: preview/close/export-reopen/delete-data) |
 | `api/src/test/java/com/fastwork/expense/export/ExportImportFlowTest.java` | Backup export/import integration tests (7, M5-A: roundtrip, merge, rejects, rollback) |
+| `api/src/test/java/com/fastwork/expense/receipt/ReceiptParserTest.java` | Parser heuristik unit tests (15, 2026-10-25) |
+| `api/src/test/java/com/fastwork/expense/receipt/ReceiptScanFlowTest.java` | Scan flow integration tests (8, 2026-10-25; `@MockitoBean TextExtractor`, MockMvc multipart) |
 | `api/src/test/java/com/fastwork/expense/auth/{AuthRateLimitTest,AuthRateLimitDelayTest}.java` | Rate-limit tests (3 + 1, M5-B: window 429 + Retry-After, per-email, delay) |
 | `api/src/test/java/com/fastwork/expense/common/UuidV7Test.java` | UUIDv7 unit tests (3) |
 | `api/src/test/java/com/fastwork/expense/contract/OpenApiExportTest.java` | Writes `docs/openapi.json` (profile `openapi`) |
@@ -67,16 +70,18 @@ Repository-relative paths only. Files not listed are either trivial or build out
 | `web/src/features/summary/` | `summary-page.tsx` (M3 + §6.1 Dashboard re-skin 2026-10-24: hero, balance card 240px + SpendingAreaChart, metric cards, Spending Overview, plus donut/budget/tren/tabel v5), `charts.tsx` (hand-rolled SVG Donut + TrendChart), `palette.ts` (kategori tones §3) |
 | `web/src/features/insights/` | §6.2 (baru): `insights-page.tsx` (insight card 310px + suggestion rows 84px), `rules.ts` (+`rules.test.ts`) — headline/suggestion dihitung dari data nyata (D33) |
 | `web/src/features/goals/` | §6.3 (baru): `goals-page.tsx` (hero sky + container −28 + goal items + Add Goal), `goal-dialog.tsx` (create/edit/delete) |
+| `web/src/features/receipts/scan-page.tsx` | Scan Struk (`/scan`, 2026-10-25): dropzone kamera → OCR stub/nyata → auto-simpan (confidence ≥60) atau form konfirmasi; entry via ikon kamera di Transaksi & Hari Ini |
 | `web/src/features/settings/closing-section.tsx` | M4 archive section: close-period card (preview + range + confirm dialog) and history card (download via `lib/download-closing.ts`, reopen, delete-data with mandatory `HAPUS` confirm) |
 | `web/src/features/settings/backup-section.tsx` | M5-A "Cadangan & Data": `exportBackupJson()` blob download + file-input import with version check & confirm |
 | `web/src/features/settings/outbox-section.tsx` | M5-C "Sinkronisasi Offline": status/online chip, manual flush, confirm-guarded queue clear |
 | `web/src/components/cache-notice.tsx` | M5: `OfflineCacheNotice` ("Data per <waktu>") + `OfflineBadge` row chip |
 | `web/src/features/{settings,not-found}/` | Route pages (settings placeholder) |
 | `web/src/components/layout/` | `app-shell.tsx` (skip link, FAB → `/transaksi?add=1`, bottom nav with Kategori), `page.tsx` (`PageShell`, `PlaceholderNotice`) |
-| `web/src/components/ui/` | `button.tsx` (pill, variant primary size inline 46/full 60), `card.tsx` (radius xl/lg/md, tone surface/muted, tanpa border), `input.tsx` (pill bg-muted), `label.tsx`, `loader.tsx`, `states.tsx`, `tick-progress.tsx` (§9.2 clip-path, vars `--c`/`--p`), `icon-button.tsx` (50×50 tone onHero/default), `pill.tsx` (Pill + PillButton h30 + tap 44 ::after), `badge.tsx`, `icon-circle.tsx` (7 tone, ikon 50% diameter), `list-row.tsx`, `skeleton.tsx`, `hexagon-icon.tsx` (custom SVG §8) |
+| `web/src/components/ui/` | `button.tsx` (pill, variant primary size inline 46/full 60), `card.tsx` (radius xl/lg/md, tone surface/muted, tanpa border), `input.tsx` (pill bg-muted), `label.tsx`, `loader.tsx`, `states.tsx`, `tick-progress.tsx` (§9.2 clip-path, vars `--c`/`--p`), `icon-button.tsx` (50×50 tone onHero/default), `pill.tsx` (Pill + PillButton h30 + tap 44 ::after), `badge.tsx`, `icon-circle.tsx` (7 tone, ikon 50% diameter), `list-row.tsx`, `skeleton.tsx`, `hexagon-icon.tsx` (custom SVG §8), `date-wheel-picker.tsx` (wheel 3 kolom Hari/Bulan/Tahun, snap + keyboard) |
+| `web/src/components/date-range-sheet.tsx` | Bottom-sheet rentang tanggal (preset chip + tab Dari/Sampai + DateWheelPicker) — filter Transaksi |
 | `web/src/components/charts/` | `spending-area-chart.tsx` (§9.1: layer area CSS tekstur + clipPath objectBoundingBox + garis non-scaling-stroke 1.75) |
 | `web/src/components/toast.tsx` | Toast provider/hook (`useToast`) |
-| `web/src/lib/` | `cn.ts`, `dates.ts` (Intl timezone math + ISO-week Monday, M3), `periods.ts` (resolveRange/previousRange untuk Dashboard & Insights), `download-closing.ts` (XLSX blob download, M4), `outbox.ts` (+`outbox.test.ts`, M5: `pet:outbox` queue, flush, optimistic helpers), `series.ts` (+`series.test.ts`, §9.1 mock anchors/normalize/downsample), `goals-store.ts` (+`goals-store.test.ts`, D34 localStorage `pet.goals.v1`), `use-theme-color.ts` (§3.3 meta per rute), `format.ts`, `parse-amount.ts`, `persist.ts`, `query-client.ts`, `strings.ts`, `uuid-v7.ts` |
+| `web/src/lib/` | `cn.ts`, `dates.ts` (Intl timezone math + ISO-week Monday, M3), `periods.ts` (resolveRange/previousRange untuk Dashboard & Insights), `category-icon.ts` (heuristik ikon kategori + inisial avatar, Dashboard/Hari Ini/Scan), `normalize-photo.ts` (createImageBitmap+canvas → JPEG ≤1600px sebelum upload scan), `download-closing.ts` (XLSX blob download, M4), `outbox.ts` (+`outbox.test.ts`, M5: `pet:outbox` queue, flush, optimistic helpers), `series.ts` (+`series.test.ts`, §9.1 mock anchors/normalize/downsample), `goals-store.ts` (+`goals-store.test.ts`, D34 localStorage `pet.goals.v1`), `use-theme-color.ts` (§3.3 meta per rute), `format.ts`, `parse-amount.ts`, `persist.ts`, `query-client.ts`, `strings.ts`, `uuid-v7.ts` |
 | `web/src/mocks/` | `index.ts` — §10.1 data mock (hanya test/QA visual, bukan runtime) |
 | `web/src/assets/` | `goals-hero.svg` — ilustrasi hero Goals **orisinal** (placeholder SVG, bukan karakter referensi) |
 | `web/src/styles/index.css` | §3 tokens (hex) + §3.4 shadcn mapping + `@theme` Tailwind v4 (14 token tipografi §3.1, radius, shadow) + utilities `hero-gradient`/`sky-gradient`/`tap-target`/`safe-bottom` + `.tick`/`.chart-area`/`.skeleton`; font `@fontsource-variable/plus-jakarta-sans` |
@@ -87,6 +92,7 @@ Repository-relative paths only. Files not listed are either trivial or build out
 | `web/playwright.config.ts` | Pixel 7 device, `PET_BASE_URL` (default `http://localhost`), `testDir: ./e2e` |
 | `web/playwright.visual.config.ts` | §13 QA visual: 390×844, dsf2, reducedMotion, webServer `pnpm dev` |
 | `web/tests/visual/{qa,smoke}.spec.ts` | QA dimensi §3.2 via `data-qa` + getBoundingClientRect (±4px), overflow 320–1440, smoke screenshot; output `web/tests/visual/out/` (gitignored) |
+| `web/tests/visual/scan.spec.ts` | Alur Scan Struk (4 spec, OCR di-stub via route): auto-simpan ≥60, konfirmasi <60, error 422, dropzone |
 | `web/scripts/check-bundle-size.mjs` | Enforces 150 kB gzip initial-JS budget from `dist/.vite/manifest.json` |
 | `web/eslint.config.js` | Flat config: typescript-eslint (type-checked), jsx-a11y, react-hooks, react-refresh, prettier |
 | `web/.prettierrc.json` | No semicolons, single quotes, trailing commas, width 100, tailwind plugin |

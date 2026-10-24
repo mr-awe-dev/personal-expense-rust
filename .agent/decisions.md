@@ -247,6 +247,22 @@ extended without a user decision; localStorage keeps it reversible.
 *Trade-off:* goals are per-device and not in `backup.json`; promoting to an API feature would
 need a migration + endpoints.
 
+### D35 — Receipt scan: server-side Tesseract CLI + pure heuristic parser, images never stored (2026-10-25)
+`POST /api/v1/receipts/scan` (spec v5 has no receipt feature — added on user request). The API
+runs the `tesseract` **CLI** via `ProcessBuilder` (`-l ind+eng --psm 6`, 25 s timeout) instead of
+a JNI/cloud dependency: the runtime image gains only `tesseract-ocr-{ind,eng}`, tests mock the
+`TextExtractor` interface, and no native Java dependency is added. `ReceiptParser` is a pure
+function (amount from TOTAL/Jumlah lines with a one-line carry, exclusion keywords, grouped-number
+fallback; dd/mm/yyyy | yyyy-mm-dd | "24 Okt 2026" dates; first alphabetic line as merchant;
+confidence 0–100). The client auto-saves only at confidence ≥60 (`features/receipts/scan-page.tsx`),
+otherwise shows a prefilled confirm form; the transaction is saved through the existing idempotent
+`PUT /transactions/{id}` (client UUIDv7, EXPENSE, no category) — no new write path. Upload images
+go to a temp file and are deleted in `finally`; nothing is persisted (privacy + storage).
+*Rationale:* offline-capable, zero marginal cost, honest fallback UX; matches spec principle
+"calculation on the server" (OCR+parse server-side, client only formats/displays).
+*Trade-off:* heuristics beat a real ML receipt API on messy photos; confidence gating keeps bad
+reads from auto-saving. A future paid OCR service can replace `TextExtractor` only.
+
 ## Deferred
 
 ### D19 — 2FA / passkeys
