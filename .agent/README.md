@@ -11,7 +11,8 @@ This is the index and workflow for the persistent project knowledge base. OpenCo
   Docker daemon were verified on 2026-10-23, **milestone M1 (categories, transactions, quick-add)
   was implemented, validated and committed** (2026-10-23/24), **M2 (budgets + the "Hari Ini"
   page) was implemented, validated and committed** on 2026-10-24 (`527ac35` + `d1aa318`), and
-  **M3 (summary & dashboard) was implemented and validated** on 2026-10-24.
+  **M3 (summary & dashboard) was implemented, validated and committed** on 2026-10-24
+  (`1900d9e` + `08148cf`).
   Every meaningful area of the repository has been read. Remaining limitations: the Compose stack
   was not exercised from this project and closing/export (M4) plus the offline outbox (M5) are
   still pending — see "Remaining gaps".
