@@ -35,6 +35,12 @@ export const STRINGS = {
     today: 'Hari ini',
     yesterday: 'Kemarin',
   },
+  greeting: {
+    pagi: 'Selamat pagi',
+    siang: 'Selamat siang',
+    sore: 'Selamat sore',
+    malam: 'Selamat malam',
+  },
   errors: {
     network: 'Tidak ada koneksi ke server.',
     unauthorized: 'Tidak terautentikasi.',
@@ -47,6 +53,8 @@ export const STRINGS = {
   },
   today: {
     title: 'Hari Ini',
+    heroSubtitle: 'Berikut ringkasan pengeluaranmu hari ini.',
+    progressLabel: 'Pemakaian batas harian',
     remainingLabel: 'Sisa hari ini',
     spentLabel: 'Terpakai',
     ofLabel: 'dari',

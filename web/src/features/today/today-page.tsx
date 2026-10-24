@@ -7,6 +7,7 @@ import {
   _delete as deleteTransactionRequest,
   useToday,
   useList1,
+  useMe,
   getTodayQueryKey,
   getList1QueryKey,
   getMeQueryKey,
@@ -31,7 +32,9 @@ import TransactionForm from '~/features/transactions/transaction-form'
 import { STRINGS } from '~/lib/strings'
 import { cn } from '~/lib/cn'
 import { formatRupiah } from '~/lib/format'
+import { greetingPart } from '~/lib/dates'
 import { parseAmount } from '~/lib/parse-amount'
+import { TickProgress } from '~/components/ui/tick-progress'
 import { useToast } from '~/components/toast'
 
 type TodayData = Today | undefined
@@ -42,10 +45,10 @@ const STATUS_TEXT: Record<TodayStatus, string> = {
   MELEBIHI: 'text-destructive',
 }
 
-const STATUS_BAR: Record<TodayStatus, string> = {
-  AMAN: 'bg-success',
-  WASPADA: 'bg-warning',
-  MELEBIHI: 'bg-destructive',
+const STATUS_COLOR: Record<TodayStatus, string> = {
+  AMAN: 'var(--success)',
+  WASPADA: 'var(--warning)',
+  MELEBIHI: 'var(--destructive)',
 }
 
 function errorText(error: unknown): string {
@@ -57,6 +60,7 @@ function errorText(error: unknown): string {
 export default function TodayPage() {
   const queryClient = useQueryClient()
   const { show } = useToast()
+  const meQuery = useMe()
   const todayQuery = useToday()
   const today = todayQuery.data
 
@@ -115,7 +119,13 @@ export default function TodayPage() {
   const dayCategories = today?.categories ?? []
 
   return (
-    <PageShell title={STRINGS.today.title}>
+    <PageShell
+      tone="hero"
+      title={`${STRINGS.greeting[greetingPart()]}, ${
+        meQuery.data?.displayName ?? STRINGS.today.title
+      }`}
+      description={STRINGS.today.heroSubtitle}
+    >
       {todayQuery.isPending ? (
         <p className="text-sm text-muted-foreground">{STRINGS.common.loading}</p>
       ) : todayQuery.isError ? (
@@ -281,8 +291,14 @@ function DailyLimitCard({
     status != null ? STRINGS.today.statusLabels[status] : null
   const statusTextClass =
     status != null ? STATUS_TEXT[status] : usage >= 1 ? STATUS_TEXT.MELEBIHI : STATUS_TEXT.AMAN
-  const barClass =
-    status != null ? STATUS_BAR[status] : usage >= 1 ? STATUS_BAR.MELEBIHI : STATUS_BAR.AMAN
+  const tickColor =
+    status != null
+      ? STATUS_COLOR[status]
+      : usage >= 1
+        ? STATUS_COLOR.MELEBIHI
+        : usage >= 0.8
+          ? STATUS_COLOR.WASPADA
+          : STATUS_COLOR.AMAN
 
   return (
     <Card>
@@ -316,12 +332,12 @@ function DailyLimitCard({
           {STRINGS.today.spentLabel} {formatRupiah(spent)} {STRINGS.today.ofLabel}{' '}
           {formatRupiah(limit)}
         </p>
-        <div aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
-          <div
-            className={cn('h-full rounded-full', barClass)}
-            style={{ width: `${Math.min(Math.max(usage, 0), 1) * 100}%` }}
-          />
-        </div>
+        <TickProgress
+          value={usage * 100}
+          height={28}
+          color={tickColor}
+          label={`${STRINGS.today.progressLabel}: ${formatRupiah(spent)} / ${formatRupiah(limit)}`}
+        />
         <Button variant="ghost" size="sm" className="self-start" onClick={onChangeLimit}>
           {STRINGS.today.editLimit}
         </Button>
@@ -335,38 +351,44 @@ function BudgetRow({ row }: { row: TodayCategory }) {
   const spent = row.spent ?? 0
   const remaining = row.remaining ?? limit - spent
   const usage = limit > 0 ? spent / limit : 1
+  const tickColor =
+    usage >= 1
+      ? STATUS_COLOR.MELEBIHI
+      : usage >= 0.8
+        ? STATUS_COLOR.WASPADA
+        : STATUS_COLOR.AMAN
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg px-2 py-2">
-      <span className="min-w-0 flex-1 truncate text-sm">
-        {row.categoryName ?? '—'}
-        {row.categoryArchived ? (
-          <span className="ml-2 rounded-full border border-border px-1.5 py-0.5 text-xs text-muted-foreground">
-            {STRINGS.categories.archivedBadge}
-          </span>
-        ) : null}
-      </span>
-      <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-        <span>
-          {formatRupiah(spent)} / {formatRupiah(limit)}
+    <div className="rounded-lg px-2 py-2">
+      <div className="flex items-center justify-between gap-3">
+        <span className="min-w-0 flex-1 truncate text-sm">
+          {row.categoryName ?? '—'}
+          {row.categoryArchived ? (
+            <span className="ml-2 rounded-full border border-border px-1.5 py-0.5 text-xs text-muted-foreground">
+              {STRINGS.categories.archivedBadge}
+            </span>
+          ) : null}
         </span>
         <span
           className={cn(
-            'w-16 text-right font-medium tabular-nums',
+            'shrink-0 text-sm font-medium tabular-nums',
             remaining < 0 ? 'text-destructive' : 'text-success',
           )}
         >
           {formatRupiah(remaining)}
         </span>
-        <span aria-hidden className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
-          <span
-            className={cn(
-              'block h-full rounded-full',
-              usage >= 1 ? STATUS_BAR.MELEBIHI : usage >= 0.8 ? STATUS_BAR.WASPADA : STATUS_BAR.AMAN,
-            )}
-            style={{ width: `${Math.min(Math.max(usage, 0), 1) * 100}%` }}
-          />
+      </div>
+      <div className="mt-1 flex items-center gap-3">
+        <TickProgress
+          value={usage * 100}
+          height={14}
+          color={tickColor}
+          label={`${row.categoryName ?? '—'}: ${formatRupiah(spent)} / ${formatRupiah(limit)}`}
+          className="min-w-16 flex-1"
+        />
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+          {formatRupiah(spent)} / {formatRupiah(limit)}
         </span>
-      </span>
+      </div>
     </div>
   )
 }

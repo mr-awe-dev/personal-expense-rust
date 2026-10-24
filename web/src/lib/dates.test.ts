@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, isValidISODate, startOfWeekMonday, zonedISODate } from './dates'
+import { addDays, greetingPart, isValidISODate, startOfWeekMonday, zonedISODate } from './dates'
 
 describe('zonedISODate', () => {
   it('returns the profile-timezone date, not UTC', () => {
@@ -39,5 +39,18 @@ describe('isValidISODate', () => {
     expect(isValidISODate('2026-02-30')).toBe(false)
     expect(isValidISODate('2026-2-3')).toBe(false)
     expect(isValidISODate('bukan tanggal')).toBe(false)
+  })
+})
+
+describe('greetingPart', () => {
+  it('splits the day into Indonesian time parts', () => {
+    expect(greetingPart(new Date(2026, 9, 24, 5))).toBe('pagi')
+    expect(greetingPart(new Date(2026, 9, 24, 10))).toBe('pagi')
+    expect(greetingPart(new Date(2026, 9, 24, 11))).toBe('siang')
+    expect(greetingPart(new Date(2026, 9, 24, 14))).toBe('siang')
+    expect(greetingPart(new Date(2026, 9, 24, 15))).toBe('sore')
+    expect(greetingPart(new Date(2026, 9, 24, 18))).toBe('sore')
+    expect(greetingPart(new Date(2026, 9, 24, 19))).toBe('malam')
+    expect(greetingPart(new Date(2026, 9, 24, 2))).toBe('malam')
   })
 })

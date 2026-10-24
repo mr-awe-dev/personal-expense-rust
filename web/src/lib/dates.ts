@@ -42,3 +42,14 @@ export function startOfWeekMonday(iso: string): string {
   const offset = weekday === 0 ? -6 : 1 - weekday
   return addDays(iso, offset)
 }
+
+export type GreetingPart = 'pagi' | 'siang' | 'sore' | 'malam'
+
+/** Bagian waktu harian untuk sapaan (jam perangkat, 0–23). */
+export function greetingPart(date: Date = new Date()): GreetingPart {
+  const hour = date.getHours()
+  if (hour >= 4 && hour < 11) return 'pagi'
+  if (hour >= 11 && hour < 15) return 'siang'
+  if (hour >= 15 && hour < 19) return 'sore'
+  return 'malam'
+}

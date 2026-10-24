@@ -12,10 +12,16 @@
 
   --spacing-safe-b: env(safe-area-inset-bottom, 0px);
   --spacing-safe-t: env(safe-area-inset-top, 0px);
+
+  --shadow-card: 0 8px 24px rgb(15 23 42 / 0.06);
+  --shadow-soft: 0 2px 8px rgb(15 23 42 / 0.04);
 }
 
 :root {
   --radius: 0.75rem;
+
+  --tick-w: 1.5px;
+  --tick-pitch: 3px;
 
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -105,4 +111,44 @@
 @utility tap-target {
   min-height: 2.75rem;
   min-width: 2.75rem;
+}
+
+@utility hero-teal {
+  background: linear-gradient(
+    180deg,
+    var(--primary) 0%,
+    color-mix(in oklab, var(--primary), var(--background) 35%) 45%,
+    color-mix(in oklab, var(--primary), var(--background) 85%) 72%,
+    var(--background) 100%
+  );
+}
+
+@layer components {
+  .tick-progress {
+    position: relative;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .tick-progress::before,
+  .tick-progress > i {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--tick-color, var(--primary)) 0 var(--tick-w, 1.5px),
+      transparent var(--tick-w, 1.5px) var(--tick-pitch, 3px)
+    );
+  }
+
+  .tick-progress::before {
+    opacity: 0.15;
+  }
+
+  .tick-progress > i {
+    clip-path: inset(0 calc((1 - var(--tick-p, 0)) * 100%) 0 0);
+    font-style: normal;
+    transition: clip-path 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
 }

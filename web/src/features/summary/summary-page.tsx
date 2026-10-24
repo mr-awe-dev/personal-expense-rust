@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ComponentType } from 'react'
 import { useMe, useSummary, useTable } from '~/api/generated/pet'
 import type {
   BudgetActualRow,
@@ -6,10 +6,12 @@ import type {
   SummaryResponse,
   SummaryTableResponse,
 } from '~/api/generated/model'
+import { PiggyBank, Receipt, TrendingUp, Wallet } from 'lucide-react'
 import { ApiError, NetworkError } from '~/api/mutator'
 import { PageShell } from '~/components/layout/page'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
 import { EmptyState, ErrorState } from '~/components/ui/states'
+import { TickProgress } from '~/components/ui/tick-progress'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { Donut, TrendChart, type Segment } from '~/features/summary/charts'
@@ -146,46 +148,84 @@ export default function SummaryPage() {
   )
 }
 
+type KpiCellProps = {
+  icon: ComponentType<{ className?: string }>
+  iconTint: string
+  iconClass: string
+  label: string
+  value: string
+  valueClass?: string
+}
+
 function KpiCard({ summary }: { summary: SummaryResponse | undefined }) {
   const kpi = summary?.kpi
   if (!kpi) return null
+  const cells: KpiCellProps[] = [
+    {
+      icon: Wallet,
+      iconTint: 'bg-success/10',
+      iconClass: 'text-success',
+      label: STRINGS.summary.kpiIncome,
+      value: formatRupiah(kpi.totalIncome ?? 0),
+    },
+    {
+      icon: Receipt,
+      iconTint: 'bg-destructive/10',
+      iconClass: 'text-destructive',
+      label: STRINGS.summary.kpiExpense,
+      value: formatRupiah(kpi.totalExpense ?? 0),
+    },
+    {
+      icon: TrendingUp,
+      iconTint: 'bg-primary/10',
+      iconClass: 'text-primary',
+      label: STRINGS.summary.kpiNet,
+      value: formatRupiah(kpi.net ?? 0),
+      valueClass: (kpi.net ?? 0) < 0 ? 'text-destructive' : 'text-success',
+    },
+    {
+      icon: PiggyBank,
+      iconTint: 'bg-accent',
+      iconClass: 'text-accent-foreground',
+      label: STRINGS.summary.kpiSavingsRate,
+      value:
+        kpi.savingsRate != null
+          ? `${kpi.savingsRate}${STRINGS.summary.savingsRateSuffix}`
+          : STRINGS.summary.noValue,
+    },
+  ]
   return (
-    <Card>
-      <CardContent className="grid grid-cols-2 gap-2 py-4">
-        <KpiCell label={STRINGS.summary.kpiIncome} value={formatRupiah(kpi.totalIncome ?? 0)} />
-        <KpiCell label={STRINGS.summary.kpiExpense} value={formatRupiah(kpi.totalExpense ?? 0)} />
-        <KpiCell
-          label={STRINGS.summary.kpiNet}
-          value={formatRupiah(kpi.net ?? 0)}
-          valueClass={cn((kpi.net ?? 0) < 0 ? 'text-destructive' : 'text-success')}
-        />
-        <KpiCell
-          label={STRINGS.summary.kpiSavingsRate}
-          value={
-            kpi.savingsRate != null
-              ? `${kpi.savingsRate}${STRINGS.summary.savingsRateSuffix}`
-              : STRINGS.summary.noValue
-          }
-        />
-      </CardContent>
-    </Card>
+    <div className="grid grid-cols-2 gap-3">
+      {cells.map((cell) => (
+        <KpiCell key={cell.label} {...cell} />
+      ))}
+    </div>
   )
 }
 
 function KpiCell({
+  icon: Icon,
+  iconTint,
+  iconClass,
   label,
   value,
   valueClass,
-}: {
-  label: string
-  value: string
-  valueClass?: string
-}) {
+}: KpiCellProps) {
   return (
-    <div className="rounded-lg bg-accent/40 px-3 py-2">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={cn('text-lg font-semibold tabular-nums', valueClass)}>{value}</p>
-    </div>
+    <Card className="shadow-card">
+      <CardContent className="flex h-full min-h-28 flex-col justify-between gap-4 py-4">
+        <div className="flex items-start justify-between gap-2">
+          <span
+            aria-hidden
+            className={cn('grid size-10 shrink-0 place-items-center rounded-full', iconTint)}
+          >
+            <Icon className={cn('size-5', iconClass)} />
+          </span>
+          <span className="text-xs text-muted-foreground">{label}</span>
+        </div>
+        <p className={cn('min-h-8 text-2xl font-semibold tabular-nums', valueClass)}>{value}</p>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -297,12 +337,12 @@ function BudgetActualItem({ row }: { row: BudgetActualRow }) {
           {formatRupiah(remaining)}
         </span>
       </div>
-      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div
-          className={cn('h-full rounded-full', remaining < 0 ? 'bg-destructive' : 'bg-primary')}
-          style={{ width: `${Math.min(Math.max(ratio, 0), 1) * 100}%` }}
-        />
-      </div>
+      <TickProgress
+        value={ratio * 100}
+        height={14}
+        color={remaining < 0 ? 'var(--destructive)' : 'var(--primary)'}
+        label={`${row.categoryName ?? STRINGS.summary.noCategory}: ${formatRupiah(spent)} / ${formatRupiah(budget)}`}
+      />
       <p className="text-xs text-muted-foreground tabular-nums">
         {formatRupiah(spent)} / {formatRupiah(budget)}
       </p>

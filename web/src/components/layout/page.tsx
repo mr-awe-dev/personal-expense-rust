@@ -1,20 +1,37 @@
 import type { ReactNode } from 'react'
+import { cn } from '~/lib/cn'
 import { STRINGS } from '~/lib/strings'
 
 export function PageHeader({
   title,
   description,
   action,
+  tone = 'default',
 }: {
   title: string
   description?: string
   action?: ReactNode
+  tone?: 'default' | 'hero'
 }) {
+  const hero = tone === 'hero'
   return (
-    <header className="flex items-start justify-between gap-3 px-4 pt-6 pb-4">
+    <header className={cn('flex items-start justify-between gap-3 px-4 pt-6 pb-4', hero && 'pb-3')}>
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+        <h1
+          className={cn(
+            'tracking-tight',
+            hero
+              ? 'text-[1.75rem] leading-8 font-semibold text-primary-foreground'
+              : 'text-xl font-semibold',
+          )}
+        >
+          {title}
+        </h1>
+        {description ? (
+          <p className={cn('text-sm', hero ? 'text-primary-foreground/85' : 'text-muted-foreground')}>
+            {description}
+          </p>
+        ) : null}
       </div>
       {action}
     </header>
@@ -29,16 +46,31 @@ export function PageShell({
   title,
   description,
   action,
+  tone = 'default',
+  hero,
   children,
 }: {
   title: string
   description?: string
   action?: ReactNode
+  tone?: 'default' | 'hero'
+  hero?: ReactNode
   children: ReactNode
 }) {
+  if (tone !== 'hero') {
+    return (
+      <>
+        <PageHeader title={title} description={description} action={action} />
+        <PageBody>{children}</PageBody>
+      </>
+    )
+  }
   return (
     <>
-      <PageHeader title={title} description={description} action={action} />
+      <div className="hero-teal pt-[var(--spacing-safe-t)] pb-8">
+        <PageHeader tone="hero" title={title} description={description} action={action} />
+        {hero}
+      </div>
       <PageBody>{children}</PageBody>
     </>
   )
