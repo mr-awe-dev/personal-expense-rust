@@ -76,7 +76,8 @@ class CliCommandRunner implements ApplicationRunner {
         }
         for (int i = start; i < sourceArgs.length; i++) {
             String arg = sourceArgs[i];
-            if (arg.startsWith("--") && arg.contains("=")) continue;
+            if (arg.startsWith("--") && arg.contains("="))
+                continue;
             result.add(arg);
         }
         return result;
@@ -99,14 +100,12 @@ class CliCommandRunner implements ApplicationRunner {
             exit(1);
             return;
         }
-        String email = userService.normalizeEmail(argv.get(0));
-        User user =
-                userRepository
-                        .findByEmail(email)
-                        .orElseThrow(
-                                () ->
-                                        new IllegalArgumentException(
-                                                "Pengguna tidak ditemukan: " + email));
+        String email = UserService.normalizeEmail(argv.get(0));
+        User user = userRepository
+                .findByEmail(email)
+                .orElseThrow(
+                        () -> new IllegalArgumentException(
+                                "Pengguna tidak ditemukan: " + email));
         userService.setPassword(user, readPassword(argv));
         log.info("Password diperbarui untuk: {}", user.getEmail());
         exit(0);
@@ -116,12 +115,11 @@ class CliCommandRunner implements ApplicationRunner {
         userRepository
                 .findAll()
                 .forEach(
-                        u ->
-                                log.info(
-                                        "id={} email={} role={}",
-                                        u.getId(),
-                                        u.getEmail(),
-                                        u.getRole()));
+                        u -> log.info(
+                                "id={} email={} role={}",
+                                u.getId(),
+                                u.getEmail(),
+                                u.getRole()));
         exit(0);
     }
 
