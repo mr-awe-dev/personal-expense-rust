@@ -192,6 +192,18 @@ integration tests: auth, window defaults, KPI/savings rate, share rounding, uncl
 budget scaling, trend fill, INVALID_RANGE, closed-row exclusion, foreign-user invisibility, table
 groups + truncation).
 
+## UI pattern pass validation (2026-10-24, Windows, local machine)
+
+"Adopt reference patterns, keep teal" (decision D27): TickProgress component + CSS, PageShell
+`tone="hero"` + `hero-teal` gradient, greeting helper, reference-style KPI cards.
+
+| Command | Result |
+|---|---|
+| `pnpm --filter @pet/web typecheck` | **Passed** - after `displayName` (not `name`) and the CSS-var style cast |
+| `pnpm --filter @pet/web lint` | **Passed** |
+| `pnpm --filter @pet/web test` | **Passed** - 3 files, **15 tests** (`dates.test.ts` +1 greeting test) |
+| `pnpm --filter @pet/web build:check` | **Passed** - initial JS **124.6 kB gzip** (budget 150), total 185.1 kB gzip |
+
 ## Known gaps in coverage
 
 - No unit tests for React components, the auth provider, the mutator, or the router (DOM flows

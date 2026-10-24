@@ -68,7 +68,7 @@ web/src/
 ├── app/                  router.tsx, providers.tsx, lazy-pages.ts
 ├── api/                  mutator.ts (hand-written fetch wrapper) + generated/ (Orval)
 ├── features/             auth, today (real page), budgets (dialog), transactions (list + form), categories, summary (M3), settings, not-found
-├── components/           layout/ (app-shell, page), ui/ (button, card, input, label, loader, states), toast.tsx
+├── components/           layout/ (app-shell, page: PageShell tone="hero"), ui/ (button, card, input, label, loader, states, tick-progress), toast.tsx
 ├── lib/                  cn, format, parse-amount, persist, query-client, strings, uuid-v7, dates (M3)
 ├── styles/index.css      Tailwind v4 theme tokens
 └── test/setup.ts         Vitest setup (jest-dom, matchMedia stub)
@@ -78,11 +78,13 @@ Path alias `~/*` → `web/src/*` (`web/tsconfig.app.json` + `web/vite.config.ts`
 
 ## Web M1/M2 UX structure
 
-- Routes: `/` (Hari Ini: daily-limit card + status chip, daily-budget rows, today's transactions
-  with edit/delete/undo, `DailyLimitDialog` PATCHing `/me`), `/transaksi` (list + filters + totals +
-  load-more), `/kategori` (categories/sources + budget chips → `features/budgets/budget-dialog`),
-  `/ringkasan` (M3: period presets via `lib/dates.ts`, KPI + donuts + budget bars + trend +
-  grouped table via `features/summary/charts.tsx`, hand-rolled SVG, D25), FAB → `/transaksi?add=1`.
+- Routes: `/` (D27 hero header: greeting by device time via `lib/dates.ts`, teal gradient
+  `hero-teal`; daily-limit card with status chip + `TickProgress` bar, daily-budget rows, today's
+  transactions with edit/delete/undo, `DailyLimitDialog` PATCHing `/me`), `/transaksi` (list +
+  filters + totals + load-more), `/kategori` (categories/sources + budget chips →
+  `features/budgets/budget-dialog`), `/ringkasan` (M3: period presets via `lib/dates.ts`, KPI
+  cards with tinted icon circles (D27), donuts + share lists, `TickProgress` budget bars, trend +
+  grouped table via `features/summary/charts.tsx`), FAB → `/transaksi?add=1`.
 - `features/transactions/transaction-form.tsx` is a mount/unmount dialog used for quick-add and
   edit (`onSaved` optional callback for host pages); it generates UUIDv7 ids (`lib/uuid-v7.ts`) for
   new transactions, keeps chips of the type-matched categories, supports inline category creation, a

@@ -12,7 +12,8 @@ This is the index and workflow for the persistent project knowledge base. OpenCo
   was implemented, validated and committed** (2026-10-23/24), **M2 (budgets + the "Hari Ini"
   page) was implemented, validated and committed** on 2026-10-24 (`527ac35` + `d1aa318`), and
   **M3 (summary & dashboard) was implemented, validated and committed** on 2026-10-24
-  (`1900d9e` + `08148cf`).
+  (`1900d9e` + `08148cf`), and a **UI pattern pass** (adopt `referensi-ui.webp` patterns, keep
+  teal — D27) was implemented and validated on 2026-10-24.
   Every meaningful area of the repository has been read. Remaining limitations: the Compose stack
   was not exercised from this project and closing/export (M4) plus the offline outbox (M5) are
   still pending — see "Remaining gaps".

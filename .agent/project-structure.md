@@ -61,7 +61,7 @@ Repository-relative paths only. Files not listed are either trivial or build out
 | `web/src/features/summary/` | `summary-page.tsx` (M3 real page: period presets, KPI, donuts, budget bars, trend, grouped table), `charts.tsx` (hand-rolled SVG Donut + TrendChart), `palette.ts` (segment colors) |
 | `web/src/features/{settings,not-found}/` | Route pages (settings placeholder) |
 | `web/src/components/layout/` | `app-shell.tsx` (skip link, FAB → `/transaksi?add=1`, bottom nav with Kategori), `page.tsx` (`PageShell`, `PlaceholderNotice`) |
-| `web/src/components/ui/` | `button.tsx`, `card.tsx`, `input.tsx`, `label.tsx`, `loader.tsx`, `states.tsx` |
+| `web/src/components/ui/` | `button.tsx`, `card.tsx` (rounded-2xl + soft shadow), `input.tsx`, `label.tsx`, `loader.tsx`, `states.tsx`, `tick-progress.tsx` (barcode bar, D27) |
 | `web/src/components/toast.tsx` | Toast provider/hook (`useToast`) |
 | `web/src/lib/` | `cn.ts`, `dates.ts` (Intl timezone math + ISO-week Monday, M3), `format.ts`, `parse-amount.ts`, `persist.ts`, `query-client.ts`, `strings.ts`, `uuid-v7.ts` |
 | `web/src/styles/index.css` | Tailwind v4 theme tokens (oklch), safe-area + tap-target utilities |

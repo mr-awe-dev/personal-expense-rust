@@ -369,3 +369,27 @@ Committed as `feat(m3): summary + dashboard` plus `docs(agent): reflect mileston
 **Memory updated:** `README.md`, `api-reference.md`, `business-logic.md`, `decisions.md`,
 `testing.md`, `task-history.md`.
 
+
+
+## UI pattern pass (2026-10-24)
+
+The user compared the UI with `docs/SKILL-UI-UX.md` + `docs/referensi-ui.webp` and chose
+"adopt the reference *patterns*, keep the teal identity" (decision D27). Implemented:
+
+- `web/src/components/ui/tick-progress.tsx` (new) + `.tick-progress` CSS + `--tick-*` tokens in
+  `web/src/styles/index.css` - barcode progress bar (clip-path, not scaleX).
+- `web/src/components/layout/page.tsx` - `PageShell` gained `tone="hero"` + a `hero` slot; hero
+  header is white-on-gradient (`hero-teal` utility) with safe-area padding.
+- `web/src/features/today/today-page.tsx` - teal hero header (greeting by device time + name from
+  `/me displayName`), daily-limit progress and per-category budget rows switched to `TickProgress`
+  (status colors: success/warning/destructive).
+- `web/src/features/summary/summary-page.tsx` - KPI section rebuilt as four reference-style cards
+  (tinted lucide icon circles Wallet/Receipt/TrendingUp/PiggyBank + large tabular values);
+  budget-vs-actual bars switched to `TickProgress`.
+- `Card` now `rounded-2xl` + soft shadow (`shadow-card` tokens).
+- `web/src/lib/strings.ts` - new `greeting` section + `today.heroSubtitle`/`today.progressLabel`.
+
+Validation (full table in `testing.md`): typecheck, lint, test **15/15**, build:check **124.6 kB
+gzip** (budget 150) - all passed. Committed as `feat(ui): adopt reference patterns, keep teal`
+plus `docs(agent): record the UI pattern pass`.
+

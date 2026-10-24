@@ -146,6 +146,19 @@ budgets keeps one consistent budget-vs-actual answer per range.
 (D24) remains the authoritative daily-limit view.
 *Status:* **Implemented and tested in M3 (2026-10-24).**
 
+### D27 — Reference-image UI patterns were adopted; the teal identity stands (2026-10-24)
+`docs/referensi-ui.webp` + `SKILL-UI-UX.md` (non-normative) were compared against the implemented
+UI and the user chose "adopt the patterns, keep teal": pattern-level borrowings only —
+TickProgress barcode bars (`web/src/components/ui/tick-progress.tsx`, CSS `.tick-progress` +
+`--tick-*` tokens in `web/src/styles/index.css`, clip-path not scaleX, reduced-motion safe), a
+hero gradient header via `PageShell tone="hero"` (`web/src/components/layout/page.tsx`, the
+`hero-teal` utility), device-time greeting (`lib/dates.ts greetingPart`), and reference-style KPI
+cards with tinted icon circles in the summary page (lucide icons — already a dependency).
+*Trade-off:* at ~14px height the ticks read as texture rather than a barcode; the blue palette,
+AI-Insights/Goals screens, and per-route theme-color remain out of scope (the functional spec v5
+has no such features; teal + Indonesian strings stay the source of truth).
+*Status:* **Implemented on 2026-10-24.**
+
 ## Deferred
 
 ### D19 — 2FA / passkeys
