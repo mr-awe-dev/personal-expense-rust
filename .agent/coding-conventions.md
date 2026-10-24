@@ -71,7 +71,8 @@ Indonesian. Code identifiers are English.
 
 ## Git
 
-- Branch: `main`. The initial commit is `e824a18 chore: initial commit (M0 auth, PWA shell, CI,
-  infra)` (153 files).
-- No remote is configured yet, so there is no pushed history and no established commit-message
-  convention beyond the initial commit.
+- Branch: `main`, pushed to `origin` = `https://github.com/mr-awe-dev/personal-expense.git`
+  (push verified 2026-10-24). The initial commit is `e824a18 chore: initial commit (M0 auth, PWA
+  shell, CI, infra)` (153 files).
+- Established commit style: Conventional Commits with a scope — `feat(mX): …`, `feat(web|ops|ui): …`,
+  `docs(agent): …` — one feature commit plus one `docs(agent)` memory commit per task.

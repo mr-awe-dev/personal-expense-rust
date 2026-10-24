@@ -97,8 +97,8 @@ the audit edits.
   rate limit, offline outbox, restore drill) passed all validation on 2026-10-24
   (API **102/102**, web 25/25, build:check 128.7 kB; committed after the memory update — see
   `task-history.md`).
-- Initial commit `e824a18` exists on `main`; `origin` is configured but the push is blocked on
-  403 credentials (queue item 3).
+- Initial commit `e824a18` exists on `main`; `origin` is configured and **pushed successfully
+  2026-10-24** (`9bbb1e3..97de6ff`) — the former 403 credential blocker is resolved.
 
 ## M1 implementation pass (2026-10-23/24)
 
@@ -203,10 +203,8 @@ Ordered; re-verify against source before acting on any item.
 1. ~~**Commit the M1 work**~~ — **Done** (2026-10-24): `b5fbe6d`, `4ffda80`, `12e5a05`.
 2. ~~Commit the M2 work~~ — **Done** (2026-10-24): `527ac35 feat(m2): budgets + today page` +
    `d1aa318 docs(agent): reflect milestone M2 in memory`.
-3. **Push the repository** — `origin` exists (`https://github.com/mr-awe-dev/personal-expense.git`),
-   but push failed **403 permission denied to `yand06`**: the local credential store is signed in
-   with an account that cannot push to that repo. Blocked until the user fixes credentials
-   (see `known-issues.md` issue 2).
+3. ~~**Push the repository**~~ — **Done** (2026-10-24): `git push origin main` succeeded
+   (`9bbb1e3..97de6ff`); the 403 `yand06` credential blocker is gone (see `known-issues.md` 2).
 4. ~~**Run the API suite once**~~ — **Done** (2026-10-23). `mvn -B -ntp verify` inside `api/` passed;
    re-run with the M2 suite on 2026-10-24: **62/62** tests.
 5. ~~**Verify the Docker daemon**~~ — **Done** (2026-10-23). Docker Desktop was started and
@@ -223,9 +221,8 @@ Ordered; re-verify against source before acting on any item.
     **Spec §11 is now fully implemented.** Same-day follow-up: the **Playwright e2e passed 3/3**
     against the running Compose stack with a disposable CLI user (see `testing.md`), so the only
     open remaining work is below.
-12. **Push the repository** — still blocked until the push credentials (403 `yand06`) are fixed;
-    re-attempted 2026-10-24 and still denied. `multi-instance Redis for the limiter` stays a
-    hypothetical scaling note (D30), not an active task.
+12. ~~**Push the repository**~~ — **Done** (2026-10-24, see item 3). `multi-instance Redis for the
+    limiter` stays a hypothetical scaling note (D30), not an active task.
 13. ~~**Commit the re-skin work**~~ — **Done** (2026-10-24): `6208d51` (ops/db-port),
     `6737fdd` (web re-skin + error-state + docs normatif), `docs(agent)` (this). **Note:** the
     working tree still holds an uncommitted real `DB_PASSWORD` default in
@@ -262,5 +259,5 @@ After initial analysis, replace the `Pending source-code inspection` status with
 **Current status: `Complete`.** All meaningful areas of the repository have been read from source,
 including the M1–M5 feature code (M5 finished 2026-10-24). Earlier environment limits (API suite,
 Docker) were cleared on 2026-10-23; the M5 restore drill exercised the Compose backup pipeline and
-the Playwright e2e suite ran 3/3 against the live Compose stack on 2026-10-24. The only remaining
-external blocker is the git push credential (403 `yand06`), which is not an inspection gap.
+the Playwright e2e suite ran 3/3 against the live Compose stack on 2026-10-24. The former git push
+credential blocker (403 `yand06`) was resolved the same day — `origin/main` is up to date.

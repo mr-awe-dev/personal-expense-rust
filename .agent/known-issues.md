@@ -6,14 +6,9 @@ Verified against the source during onboarding and the consistency audit (both 20
 
 ## Open issues
 
-### 2. Push blocked: pusher `yand06` has no permission on `mr-awe-dev/personal-expense`
-The remote is now configured (`git remote -v`: origin = `https://github.com/mr-awe-dev/personal-expense.git`),
-but `git push -u origin main` fails with `403 Permission to mr-awe-dev/personal-expense.git denied
-to yand06`. The local Windows credential store is authenticated as the GitHub account `yand06`,
-which has no push access to that repository.
-*Fix (user-side):* either sign in with the `mr-awe-dev` account (Windows: "Credential Manager" →
-`git:https://github.com`), grant the `mr-awe-dev` repo to `yand06` (Settings → Collaborators), or
-use an SSH remote with the correct key. No repo-side change is needed.
+### 2. ~~Push blocked: pusher `yand06` has no permission on `mr-awe-dev/personal-expense`~~ — **Resolved 2026-10-24**
+The credential issue is gone: `git push origin main` succeeded (`9bbb1e3..97de6ff`), so the local
+credential store now authenticates as an account with push access. `origin/main` tracks `main`.
 
 ## Resolved during the M2 implementation pass (2026-10-24)
 

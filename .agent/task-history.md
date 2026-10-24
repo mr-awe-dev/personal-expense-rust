@@ -656,7 +656,8 @@ pending DBeaver-port + application.yml changes; the DB_PASSWORD default with the
 was sitting in the working tree was **redacted from the commit** — `${DB_PASSWORD:expense}` — and
 left uncommitted locally for the user's bare dev run), `6737fdd feat(web): re-skin ui per
 docs/ui-ux-finance-mobile-first.md` (59 files; includes the error-state UI variants), and
-`docs(agent)` (this commit).
+`docs(agent)` (this commit). **Pushed** the same day — `git push origin main` succeeded
+(`9bbb1e3..97de6ff`); the former 403 `yand06` credential blocker is gone (see `known-issues.md` 2).
 
 **Memory updated:** `task-history.md`, `testing.md`, `decisions.md` (D32–D34), `README.md` (queue).
 
