@@ -176,13 +176,29 @@ the composite FK, so the test inserts the parent `closings` row first.
 - `PATH` including `C:\Program Files\Java\jdk-21\bin` and `C:\Program Files\Maven\apache-maven-3.9.16\bin`
 - Docker Desktop running (Testcontainers required Docker).
 
+## M3 validation (2026-10-24, Windows, local machine)
+
+| Command | Result |
+|---|---|
+| `cd api && mvn -B -ntp clean verify` (after the M3 API + tests) | **BUILD SUCCESS** - Tests run: **77**, Failures: 0, Errors: 0, Skipped: 0 (13 auth + 10 categories + 14 transactions + 9 budgets + 9 today + 3 TodayStatus + 15 summary + 3 uuid + 1 openapi); `docs/openapi.json` regenerated |
+| `pnpm --filter @pet/web api:generate` | **Passed** - client regenerated with the M3 `summary` + `table` pairs (no existing names renamed, diff was additions only) |
+| `pnpm --filter @pet/web typecheck` | **Passed** - after adding the missing `Label`/`SummaryTableResponse` imports and a segmented-index color fallback |
+| `pnpm --filter @pet/web lint` | **Passed** - after moving `segmentColor` into `features/summary/palette.ts` (react-refresh rule) |
+| `pnpm --filter @pet/web test` | **Passed** - 3 files, **14 tests** (new `src/lib/dates.test.ts`, 5 tests; one wrong test expectation fixed - 18:00Z is Nov 1 in Jakarta, the code was right) |
+| `pnpm --filter @pet/web build:check` | **Passed** - initial JS **124.5 kB gzip** (budget 150), total 183.8 kB gzip |
+
+New API test file: `api/src/test/java/com/fastwork/expense/summary/SummaryFlowTest.java` (15
+integration tests: auth, window defaults, KPI/savings rate, share rounding, unclassified rows,
+budget scaling, trend fill, INVALID_RANGE, closed-row exclusion, foreign-user invisibility, table
+groups + truncation).
+
 ## Known gaps in coverage
 
 - No unit tests for React components, the auth provider, the mutator, or the router (DOM flows
   covered only by Playwright specs for auth).
-- No tests for summary/closing/export (not yet implemented). Budgets and today **are** covered by
-  the M2 API suite (21 new tests); the new Today page and budget dialog have no Vitest/Playwright
-  coverage yet.
+- No tests for closing/export (not yet implemented; M4/M5). Summary **is** covered by the M3 API
+  suite (15 new tests). The new Summary page, Today page, and budget dialog still have no
+  Vitest/Playwright coverage beyond `src/lib/dates.test.ts`.
 - E2E is not exercised locally here (needs a running API and Docker for the database).
 - The web `category-flow` (list/create/archive) has no Vitest test; it is covered only via the API
   integration tests plus manual reasoning.

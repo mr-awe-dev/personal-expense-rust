@@ -118,8 +118,33 @@ natural HTTP shape; no client ID knowledge is needed since budgets are never off
 `period = 'DAILY'` budgets with that day's unclosed expense per category. Status thresholds live in
 `TodayStatus.of`: `< 0.8 → AMAN`, `<= 1 → WASPADA`, `> 1 → MELEBIHI`.
 *Rationale:* spec §5.4/§10.9; the client must not duplicate the arithmetic (D5).
-*Trade-off:* monthly budgets do not surface anywhere yet (M3 dashboard work).
+*Trade-off:* daily budgets only; monthly ones surfaced later via the M3 summary (D25/D26).
 *Status:* **Implemented and tested in M2 (2026-10-24).**
+
+### D25 — The M3 charts are hand-rolled SVG; period math is native Intl/integers
+`web/src/features/summary/charts.tsx` renders the Donut (stroke-dasharray arcs) and the TrendChart
+(bars + a dashed daily-limit line) with no chart library, and
+`web/src/features/summary/palette.ts` cycles five CSS-variable colors. Period presets (today /
+ISO-week Monday start / month / custom) are computed in `web/src/lib/dates.ts` from the profile
+timezone via `Intl` (`en-CA` formatting parts); "Bulan ini" sends **no** `from/to` params so the
+server window (D26) is authoritative.
+*Rationale:* spec §9 mentions Recharts but the UI needs only two primitives; hand-rolled SVG added
+~0.5 kB gzip versus a full dependency, and the text lists next to each chart provide the required
+accessible alternative.
+*Trade-off:* no interactivity (hover tooltips, drag) — revisit only if a later milestone needs it.
+*Status:* **Implemented and tested in M3 (2026-10-24).**
+
+### D26 — Summary semantics are server-computed, including budget scaling (M3)
+All aggregation lives in `summary/SummaryService.java` (`JdbcClient` SQL): KPI totals net of income
+with `savingsRate = null` when income <= 0; largest-remainder shares summing to 100; trend rows
+zero-filled; the table splits subtotals (always exact, GROUP BY) from capped detail rows
+(`limit` 1..5000, default 2000, `truncated` flag). DAILY budgets are compared against the range by
+scaling `amount x days-in-range`; MONTHLY budgets directly.
+*Rationale:* D5 (the server owns arithmetic) plus spec §5.6's "agregasi di SQL"; scaling daily
+budgets keeps one consistent budget-vs-actual answer per range.
+*Trade-off:* a month-wide comparison of daily budgets distorts per-day intent — the Hari Ini page
+(D24) remains the authoritative daily-limit view.
+*Status:* **Implemented and tested in M3 (2026-10-24).**
 
 ## Deferred
 

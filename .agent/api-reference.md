@@ -24,6 +24,8 @@ this page documents the currently implemented subset.
 | `PUT` | `/api/v1/budgets/{categoryId}` | session | `UpsertBudgetRequest` (idempotent upsert) | 200 `Budget` | `budget/BudgetController.java:40` |
 | `DELETE` | `/api/v1/budgets/{categoryId}` | session | – | 204 | `budget/BudgetController.java:48` |
 | `GET` | `/api/v1/today` | session | `date` (ISO, optional; default = today in the user's timezone) | 200 `Today` | `today/TodayController.java:22` |
+| `GET` | `/api/v1/summary` | session | `from`, `to` (ISO, both optional; default = first-of-month..today in the user's tz) | 200 `SummaryResponse` | `summary/SummaryController.java` |
+| `GET` | `/api/v1/summary/table` | session | `from`, `to` (optional), `limit` (1..5000, default 2000) | 200 `SummaryTableResponse` | `summary/SummaryController.java` |
 | `GET` | `/api/v1/health` | public | – | 200 `{"status":"UP"}` | `ops/OpsController.java:17` |
 
 \* `/auth/logout` is not in the `permitAll` list, so it requires a session in practice; an
@@ -60,6 +62,15 @@ UpsertBudgetRequest { period: "DAILY"|"MONTHLY" (required), amount (0..999999999
 Today             { date: yyyy-MM-dd, dailyLimit?, spentToday, remaining?, status?: "AMAN"|"WASPADA"|"MELEBIHI",
                     categories: TodayCategory[] }   # remaining/status omitted when the user has no daily limit
 TodayCategory     { categoryId, categoryName?, categoryArchived?, limitAmount, spent, remaining }
+SummaryResponse   { from, to, kpi: SummaryKpi, incomeBySource: CategoryShare[],
+                    expenseByCategory: CategoryShare[], budgetVsActual: BudgetActualRow[], trend: TrendPoint[] }
+SummaryKpi        { totalIncome, totalExpense, net, savingsRate }   # savingsRate = null when totalIncome <= 0
+CategoryShare     { categoryId?, categoryName?, categoryArchived?, amount, share }   # categoryName null = expense without a category; share sums to 100 (largest remainder)
+BudgetActualRow   { categoryId?, categoryName, categoryArchived, period: "DAILY"|"MONTHLY", budgetAmount, spent, remaining }   # DAILY budgets are scaled by the days in the range
+TrendPoint        { date: yyyy-MM-dd, expense }   # zero-filled for days with no expense
+SummaryTableResponse { from, to, groups: TableGroup[], totals: { income, expense, net }, truncated: boolean }
+TableGroup        { categoryId?, categoryName?, type: "EXPENSE"|"INCOME", rows: TableRow[], subtotal, budgetAmount?, difference? }   # budget/difference only for EXPENSE groups with a budget
+TableRow          { id, date, type, categoryId?, categoryName?, description?, amount }
 ```
 
 `Today.categories` lists only **daily** budgets plus that day's per-category spent; `users`
@@ -102,6 +113,25 @@ exists, `remaining = dailyLimit − spentToday` (it may be negative when over bu
   `> 1 → MELEBIHI`. Spent ≤ 0 → usage 0 (AMAN); limit ≤ 0 with spent > 0 → usage 2 (MELEBIHI).
 - Every count excludes closed transactions (`closing_id is null`) and income.
 
+## Summary semantics (M3)
+
+Implemented in `summary/SummaryService.java` (all aggregation in native `JdbcClient` SQL; single
+user scoping everywhere):
+
+- Window default: `from` = first-of-month and `to` = today in `ZoneId.of(user.timezone)`
+  (UTC fallback). `from.isAfter(to)` - 400 `INVALID_RANGE` "Rentang tanggal tidak valid"; a date
+  literal that cannot parse - 400 `MALFORMED_REQUEST` (bean validation).
+- `savingsRate = round(net*100/income)`, **null when income <= 0** (no division by zero).
+- Shares (income and expense): largest remainder, so `share` always sums to 100; 0 when the total
+  is 0. An expense without a category appears once with `categoryName = null`.
+- Budget vs actual includes **archived** categories; MONTHLY budgets are compared directly,
+  DAILY budgets are scaled by `days-in-range = to - from + 1`.
+- Trend: GROUP BY over days in the range, zero-filled client-side into `TrendPoint`.
+- Table: groups are ordered `type EXPENSE first, then INCOME, name asc nulls first`
+  (an expense without a category leads). `limit` (1..5000, default 2000) caps **detail rows only**;
+  subtotals and totals are always exact (`truncated` = total detail rows exceeded the limit).
+- Closed transactions are excluded from every figure (same `closing_id is null` rule).
+
 ## Authentication & CSRF
 
 - Cookie session `PET_SESSION` (HttpOnly, SameSite=Lax, Secure by default, 30-day timeout).
@@ -139,18 +169,21 @@ Handler: `api/src/main/java/com/fastwork/expense/common/GlobalExceptionHandler.j
   - budgets: `list2`, `upsert1`, `delete1`
   - transactions: `list1`, `upsert`, `update`, `_delete`
   - today: `today` (GET only)
+  - summary: `summary`, `table` (added 2026-10-24; no existing ordinal shifted - alphabetically
+    `summary` sorts after `settings`/`today` siblings that already reserved their ordinals)
+    with hooks `useSummary`/`useTable` and key helpers `getSummaryQueryKey`/`getTableQueryKey`.
   Always re-check the import aliases in the feature files after `api:generate`
   (an M2 slip, importing `delete1` for the category delete, was caught before commit).
 
 ## Specified but not yet implemented (spec §7)
 
-`/summary*`, `/closings*`, `/export/backup.json`, `/export/*.xlsx`, `/import`. These are absent
+`/closings*`, `/export/backup.json`, `/export/*.xlsx`, `/import`. These are absent
 from `docs/openapi.json` and from the code — do not document them as available.
 
 ## Client consumption
 
 - Generated functions: `web/src/api/generated/pet.ts` (`login`, `logout`, `changePassword`, `me`,
-  `updateMe`, `health`, the category/budget/transaction/today functions above, plus `use*` hooks
+  `updateMe`, `health`, the category/budget/transaction/today/summary functions above, plus `use*` hooks
   and `get*QueryKey` helpers).
 - All requests go through `petMutator` (`web/src/api/mutator.ts`), which adds the CSRF header,
   sends cookies, and converts failures to `ApiError` (with `status`, `code`, `fieldErrors`) or

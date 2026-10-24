@@ -24,7 +24,7 @@ Repository-relative paths only. Files not listed are either trivial or build out
 | `api/pom.xml` | Spring Boot 3.5.16 parent, Java 21, Spring Security/JPA/Validation/Actuator/Session-JDBC, Flyway, springdoc 2.8.17, BouncyCastle 1.81, Testcontainers; Spotless (google-java-format AOSP) |
 | `api/mvnw`, `api/mvnw.cmd`, `api/.mvn/wrapper/maven-wrapper.properties` | Maven wrapper pinned to Maven 3.9.16 |
 | `api/src/main/java/com/fastwork/expense/ExpenseApplication.java` | Spring Boot entry point |
-| `api/src/main/java/com/fastwork/expense/{auth,user,category,transaction,budget,today,common,config,ops,cli}/` | Feature packages (see `architecture.md`) |
+| `api/src/main/java/com/fastwork/expense/{auth,user,category,transaction,budget,today,summary,common,config,ops,cli}/` | Feature packages (see `architecture.md`) |
 | `api/src/main/resources/application.yml` | Base config: datasource, JPA, Flyway, session, Jackson, server, actuator, springdoc, `app.security`, `app.cors` |
 | `api/src/main/resources/application-{dev,prod,test,openapi,cli}.yml` | Spring profiles |
 | `api/src/main/resources/db/migration/V1__core_schema.sql` | Users, categories, budgets, closings, transactions, enums, indexes |
@@ -35,6 +35,7 @@ Repository-relative paths only. Files not listed are either trivial or build out
 | `api/src/test/java/com/fastwork/expense/transaction/TransactionFlowTest.java` | Transaction flow integration tests (14, M1) |
 | `api/src/test/java/com/fastwork/expense/budget/BudgetFlowTest.java` | Budget flow integration tests (9, M2) |
 | `api/src/test/java/com/fastwork/expense/today/{TodayFlowTest,TodayStatusTest}.java` | Today integration tests (9) + status unit tests (3, M2) |
+| `api/src/test/java/com/fastwork/expense/summary/SummaryFlowTest.java` | Summary integration tests (15, M3) |
 | `api/src/test/java/com/fastwork/expense/common/UuidV7Test.java` | UUIDv7 unit tests (3) |
 | `api/src/test/java/com/fastwork/expense/contract/OpenApiExportTest.java` | Writes `docs/openapi.json` (profile `openapi`) |
 
@@ -57,14 +58,15 @@ Repository-relative paths only. Files not listed are either trivial or build out
 | `web/src/features/today/today-page.tsx` | "Hari Ini": daily-limit card (progress + status chip), daily-budget rows, today's transactions (edit/delete/undo), `DailyLimitDialog` → `PATCH /me {dailyLimit}` (M2) |
 | `web/src/features/transactions/transactions-page.tsx` | Transaction list: filters (type/from/to/q), sort, totals row, keyset "Muat lagi", delete + undo (M1) |
 | `web/src/features/transactions/transaction-form.tsx` | Quick-add/edit dialog: type toggle, category chips, inline category create, UUIDv7 id, undo; optional `onSaved` callback (M1+M2) |
-| `web/src/features/{summary,settings,not-found}/` | Route pages — `summary` is still a placeholder (M3) |
+| `web/src/features/summary/` | `summary-page.tsx` (M3 real page: period presets, KPI, donuts, budget bars, trend, grouped table), `charts.tsx` (hand-rolled SVG Donut + TrendChart), `palette.ts` (segment colors) |
+| `web/src/features/{settings,not-found}/` | Route pages (settings placeholder) |
 | `web/src/components/layout/` | `app-shell.tsx` (skip link, FAB → `/transaksi?add=1`, bottom nav with Kategori), `page.tsx` (`PageShell`, `PlaceholderNotice`) |
 | `web/src/components/ui/` | `button.tsx`, `card.tsx`, `input.tsx`, `label.tsx`, `loader.tsx`, `states.tsx` |
 | `web/src/components/toast.tsx` | Toast provider/hook (`useToast`) |
-| `web/src/lib/` | `cn.ts`, `format.ts`, `parse-amount.ts`, `persist.ts`, `query-client.ts`, `strings.ts`, `uuid-v7.ts` |
+| `web/src/lib/` | `cn.ts`, `dates.ts` (Intl timezone math + ISO-week Monday, M3), `format.ts`, `parse-amount.ts`, `persist.ts`, `query-client.ts`, `strings.ts`, `uuid-v7.ts` |
 | `web/src/styles/index.css` | Tailwind v4 theme tokens (oklch), safe-area + tap-target utilities |
 | `web/src/test/setup.ts` | Vitest setup |
-| `web/src/lib/{format,parse-amount}.test.ts` | The only two Vitest files |
+| `web/src/lib/{format,parse-amount,dates}.test.ts` | Vitest unit tests (format/parse + dates, 14 total) |
 | `web/e2e/auth.spec.ts` | Playwright specs (login, wrong password, settings profile) |
 | `web/playwright.config.ts` | Pixel 7 device, `PET_BASE_URL` (default `http://localhost`), `testDir: ./e2e` |
 | `web/scripts/check-bundle-size.mjs` | Enforces 150 kB gzip initial-JS budget from `dist/.vite/manifest.json` |

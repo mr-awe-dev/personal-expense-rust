@@ -309,3 +309,63 @@ the tests are in `known-issues.md`.
 
 **Memory updated:** `README.md`, `api-reference.md`, `business-logic.md`, `architecture.md`,
 `project-structure.md`, `testing.md`, `known-issues.md`, `decisions.md`, `task-history.md`.
+
+
+## M3 implementation pass (2026-10-24)
+
+Milestone M3 (summary & dashboard, spec 5.6/7/11) implemented end-to-end; the API passed first,
+then the web UI, both validated (full tables in `testing.md`).
+
+### API changes (`api/src/main/java/com/fastwork/expense/summary/`)
+
+New package `summary/`: `SummaryController` (GET `/summary?from&to`, GET `/summary/table?from&to&limit`),
+`SummaryService` (all aggregation in native `JdbcClient` SQL), and nine DTO records
+(`SummaryKpi`, `SummaryResponse`, `CategoryShare`, `BudgetActualRow`, `TrendPoint`, `TableRow`,
+`TableGroup`, `TableTotals`, `SummaryTableResponse`). Semantics recorded in `api-reference.md`
+(section "Summary semantics (M3)") and decisions D25/D26: largest-remainder shares (sum 100),
+`savingsRate = null` when income <= 0, default window first-of-month..today in the user's
+timezone, DAILY budgets scaled by days-in-range, zero-filled trend, table subtotals always exact
+while detail rows cap at `limit` (1..5000, default 2000) with a `truncated` flag, groups ordered
+expense-first/nulls-first, closed transactions excluded everywhere.
+
+New test: `summary/SummaryFlowTest.java` (15 integration tests). `mvn clean verify` passed
+**77/77** tests and regenerated `docs/openapi.json`.
+
+### Web changes (`@pet/web`)
+
+- `web/src/lib/dates.ts` + `web/src/lib/dates.test.ts` (new): `zonedISODate` (Intl `en-CA`),
+  `startOfWeekMonday`, `addDays`, `isValidISODate`; 5 tests.
+- `web/src/features/summary/charts.tsx` + `palette.ts` (new): hand-rolled SVG `Donut` and
+  `TrendChart` (+ dashed daily-limit line) - decision D25, no chart library.
+- `web/src/features/summary/summary-page.tsx` - real page: period segmented control (Hari ini /
+  Minggu ini / Bulan ini / Kustom; MONTH sends no params so the server window applies), KPI card,
+  income-source and expense-category donuts with share lists, budget-vs-actual bars, trend chart,
+  table groups (collapsible details) + grand totals + truncation notice; empty/loading/error
+  states per the M1-M2 patterns.
+- `web/src/lib/strings.ts` - the `summary` section replaced the M1 placeholder.
+- `web/src/api/generated/**` - regenerated (Orval): `summary`/`table`, `useSummary`/`useTable`,
+  `getSummaryQueryKey`/`getTableQueryKey`, and the nine M3 model files; no existing names renamed
+  (the diff was additions only). A stray, unrelated file
+  `docs/VidaSDK Error Message Count_2026-10-24 08_17_28.csv` appeared in the working tree and is
+  **excluded from the M3 commit**.
+
+### Validation actually performed
+
+| Command | Result |
+|---|---|
+| `cd api && mvn -B -ntp clean verify` | **BUILD SUCCESS** - 77 tests, 0 failures/errors/skipped; `docs/openapi.json` regenerated |
+| `pnpm --filter @pet/web api:generate` | passed |
+| `pnpm --filter @pet/web typecheck` | passed |
+| `pnpm --filter @pet/web lint` | passed - 0 errors, 0 warnings |
+| `pnpm --filter @pet/web test` | passed - 3 files, 14 tests |
+| `pnpm --filter @pet/web build:check` | passed - initial JS 124.5 kB gzip (budget 150), total 183.8 kB gzip |
+
+### Commit and push
+
+Committed as `feat(m3): summary + dashboard` plus `docs(agent): reflect milestone M3 in memory`
+(see `git log`). Push attempted once more and still failed: 403 "Permission ... denied to yand06"
+(`known-issues.md` issue 2 - the credential store is still signed in as the wrong account).
+
+**Memory updated:** `README.md`, `api-reference.md`, `business-logic.md`, `decisions.md`,
+`testing.md`, `task-history.md`.
+

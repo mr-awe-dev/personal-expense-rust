@@ -7,7 +7,7 @@ Rupiah, plus a Spring Boot API and PostgreSQL backend. Single account today (rol
 for multi-user later.
 
 Source of truth for intent: `docs/Functional_Specification_Personal_Expense_Tracker_v5_SpringBoot.md`
-(spec v5). The code implements **M0–M2**; summary, closing and export are still spec-only.
+(spec v5). The code implements **M0–M3**; closing and export are still spec-only.
 
 ## Users
 
@@ -28,10 +28,11 @@ Primary device: phone; laptop is secondary through the same responsive layout.
 | Transactions: list/totals, add/edit/delete with undo, idempotent upsert | Implemented (M1) | `api/src/main/java/com/fastwork/expense/transaction/`, `web/src/features/transactions/` |
 | Budgets per expense category (CRUD + chips in Kategori) | Implemented (M2) | `api/src/main/java/com/fastwork/expense/budget/`, `web/src/features/budgets/budget-dialog.tsx` |
 | "Hari Ini": daily limit status + daily-budget breakdown + today's transactions | Implemented (M2) | `api/src/main/java/com/fastwork/expense/today/`, `web/src/features/today/today-page.tsx` |
-| Summary/dashboard (SQL aggregation), closing, Excel export | **Not implemented (M3/M4)** | Spec §7 lists endpoints that do not exist |
+| Summary/dashboard (SQL aggregation) | Implemented (M3) | `api/src/main/java/com/fastwork/expense/summary/`, `web/src/features/summary/summary-page.tsx` |
+| Closing + Excel export | **Not implemented (M4)** | Spec §7 lists endpoints that do not exist |
 | Offline outbox, rate limit | **Not implemented (M5)** | No outbox code, no Bucket4j in `api/pom.xml` |
 
-The `Ringkasan` page remains a placeholder (`web/src/features/summary/summary-page.tsx`);
+`Ringkasan` is a real page since M3 (`web/src/features/summary/summary-page.tsx`);
 `Hari Ini`, `Transaksi` and `Kategori` are real pages since M2.
 
 ## Major workflows (implemented)
@@ -62,8 +63,8 @@ The `Ringkasan` page remains a placeholder (`web/src/features/summary/summary-pa
 
 ## Milestones
 
-Spec §11 defines M0–M5. **M0–M2 are done** (M2 completed on 2026-10-24, see `task-history.md`);
-M3 (summary & dashboard) is next.
+Spec §11 defines M0–M5. **M0–M3 are done** (M3 completed on 2026-10-24, see `task-history.md`);
+M4 (closing + Excel export + reopen) is next.
 
 ## Language / locale
 

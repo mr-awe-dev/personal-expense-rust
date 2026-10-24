@@ -140,7 +140,9 @@ messages/stack traces.
    upsert SQL in `TransactionService.upsert`; client IDs from `web/src/lib/uuid-v7.ts`.
 10. Offline outbox for transactions and inline categories — **not implemented (M5)**.
 11. Login rate limiting (Bucket4j, per IP + per email) with progressive delay — **not implemented**.
-12. Percentage shares computed server-side with the largest-remainder method — **not implemented**.
+12. ~~Percentage shares computed server-side with the largest-remainder method~~ — **Implemented**
+    in `SummaryService.sharePercentages` (floors plus largest-remainder bonuses, always summing to
+    100; 0 when the total is 0).
 13. Excel export from the server with streaming (`closing_YYYYMMDD-YYYYMMDD.xlsx`) — **not
     implemented**.
 
@@ -152,6 +154,7 @@ messages/stack traces.
   on 2026-10-23** (API + web UI + tests, see `task-history.md`).
 - **M2**: budgeting + "Hari Ini" page. — **Done on 2026-10-24** (`budget/` + `today/` API, Budget-/
   Today-Flow tests, web Today page + budget chips in Kategori; see `task-history.md`).
-- **M3**: summary & dashboard with SQL aggregation. — next.
+- **M3**: summary & dashboard with SQL aggregation. — **Done on 2026-10-24** (`summary/` API +
+  web Summary page; see `task-history.md`).
 - **M4**: closing + Excel export + reopen.
 - **M5**: offline outbox, encrypted backup + restore drill, hardening (rate limit, CSP).

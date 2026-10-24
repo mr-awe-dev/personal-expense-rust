@@ -110,25 +110,23 @@ the source of truth.
 
 ## Known implementation gaps (intentional, tracked by the milestone plan)
 
-- M1 and M2 (categories, transactions, quick-add, budgets, "Hari Ini" page) are implemented;
-  **not yet implemented**: summary/dashboard, closing, Excel export, offline outbox, login rate
-  limiting.
-- The "Ringkasan" page remains a placeholder (M3).
+- M1, M2 and M3 (categories, transactions, quick-add, budgets, "Hari Ini" page, summary &
+  dashboard) are implemented; **not yet implemented**: closing, Excel export, offline outbox,
+  login rate limiting.
 - Category-filtered transaction list (the `categoryId` query param) is supported by the API but not
   yet exposed in the UI.
 - `PATCH /me` treats a `null` field as "no change", so there is no way to remove an existing daily
   limit from the UI (setting 0 is possible but means "zero allowance", not "no limit").
 - Real quick-add submits are confirmed-then-invalidated rather than optimistic (the offline queue
   that would make them instant is M5).
-- Excel export (POI), server-side aggregation endpoints and closing/export endpoints are specified
-  but absent.
+- Excel export (POI) and the closing/export endpoints are specified but absent.
 
 ## M2 design notes (not bugs, recorded for future passes)
 
 - Budgets of archived categories remain listed on `GET /budgets` and in the Today card (flag
   `categoryArchived`) — matching spec FR-B-1's "budget survives archive".
-- The Today card only shows `period = DAILY` budgets; monthly budgets exist but surface nowhere in
-  the UI yet (spec's dashboard work is M3).
+- The Today card only shows `period = DAILY` budgets; monthly budgets surface in the M3
+  Ringkasan budget-vs-actual block (`summary/SummaryService`) instead of the daily card.
 - Budget undo after delete re-PUTs the previous payload (`upsert1`) instead of a soft-delete,
   mirroring the transaction undo pattern.
 
@@ -138,9 +136,10 @@ the source of truth.
 |---|---|---|
 | §6 enum mapping via `@JdbcTypeCode(SqlTypes.NAMED_ENUM)` | custom `@JdbcType` classes + `AttributeConverter`s (`api/src/main/java/com/fastwork/expense/config/`, `common/TxTypeConverter`, `user/UserRoleConverter`, `budget/BudgetPeriodConverter`) | Different but working; the custom type also fixes `citext` binding. |
 | §3 Orval also generates Zod schemas | Orval generates TS types + react-query hooks only (`web/orval.config.ts`) | No Zod-from-OpenAPI pipeline. |
-| §3/§9 `JdbcClient` / native SQL aggregation | The transaction list/upsert/totals (M1) and budgets/today (M2) already use `JdbcClient` native SQL; summary/closing to follow | Matches the spec direction. |
+| §3/§9 `JdbcClient` / native SQL aggregation | The transaction list/upsert/totals (M1), budgets/today (M2) and summary (M3) already use `JdbcClient` native SQL; closing/export to follow | Matches the spec direction. |
 | §6 transaction ID may be client-generated | Implemented in M1 (`web/src/lib/uuid-v7.ts` + `TransactionService.upsert`) | Resolves the former divergence. |
 | §5.1 FR-QA-02 optimistic insert | Server-confirmed + immediate invalidation | Acceptable until the M5 offline queue. |
+| §5.6/§9 summary charts (spec mentions Recharts) | Hand-rolled SVG Donut/TrendChart (`web/src/features/summary/charts.tsx`, decision D25) | Bundle-friendly; a11y via text lists next to each chart. |
 
 ## Documentation gaps
 

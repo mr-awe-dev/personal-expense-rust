@@ -9,11 +9,12 @@ This is the index and workflow for the persistent project knowledge base. OpenCo
 - **Onboarding status:** **Completed with limitations** — the full source-code analysis was
   performed on 2026-10-21, re-checked in a consistency audit on the same day, the API suite plus
   Docker daemon were verified on 2026-10-23, **milestone M1 (categories, transactions, quick-add)
-  was implemented, validated and committed** (2026-10-23/24), and **milestone M2 (budgets + the
-  "Hari Ini" page) was implemented and validated** on 2026-10-24 (working tree, uncommitted).
+  was implemented, validated and committed** (2026-10-23/24), **M2 (budgets + the "Hari Ini"
+  page) was implemented, validated and committed** on 2026-10-24 (`527ac35` + `d1aa318`), and
+  **M3 (summary & dashboard) was implemented and validated** on 2026-10-24.
   Every meaningful area of the repository has been read. Remaining limitations: the Compose stack
-  was not exercised from this project and summary, closing and export are still pending — see
-  "Remaining gaps".
+  was not exercised from this project and closing/export (M4) plus the offline outbox (M5) are
+  still pending — see "Remaining gaps".
 - **Verified root-level observations:** The root contains `api/` (Maven/Spring Boot, **not** a pnpm
   workspace package), `docs/`, `infra/`, `web/` (the only pnpm workspace package, `@pet/web`),
   `.github/workflows/ci.yml`, `.agent/`, `.editorconfig`, `.gitattributes`, `.gitignore`,
@@ -84,11 +85,11 @@ the audit edits.
 - The Compose stack has not been started locally (Docker daemon is reachable, but `docker compose`
   was not exercised during this session).
 - ~~No feature code exists yet for categories, transactions…~~ **M1 is implemented and committed**
-  (commits `b5fbe6d`/`4ffda80`/`12e5a05`). **M2** (budgets + today) is implemented and validated,
-  **not yet committed** — see "M2 implementation pass" below. Summary, closing and export remain
+  (commits `b5fbe6d`/`4ffda80`/`12e5a05`). **M2** (budgets + today) is committed
+  (`527ac35`/`d1aa318`), **M3** (summary) is committed (see `git log`); closing and export remain
   specified-but-unimplemented (`business-logic.md`, `known-issues.md`).
-- Initial commit `e824a18` exists on `main`, but **no remote is configured**, so nothing has been
-  pushed and there is no established commit-message convention beyond that commit.
+- Initial commit `e824a18` exists on `main`; `origin` is configured but the push is blocked on
+  403 credentials (queue item 3).
 
 ## M1 implementation pass (2026-10-23/24)
 
@@ -137,7 +138,29 @@ table is in `task-history.md`.
   `closing_id` — see `known-issues.md`.
 - **Validation:** API 62/62; web `typecheck`, `lint`, `test` (9/9), `build:check` (124.0 kB gzip,
   budget 150) — all passed.
-- **Committed:** **not yet** — pending the user's go-ahead (queue item 1).
+- **Committed:** 2026-10-24 — `527ac35 feat(m2): budgets + today page` + `d1aa318 docs(agent): reflect milestone M2 in memory`.
+
+## M3 implementation pass (2026-10-24)
+
+Milestone M3 (summary & dashboard, server-side SQL aggregation) was implemented end-to-end and
+validated; details and the validation table are in `task-history.md`.
+
+- **API** (`api/src/main/java/com/fastwork/expense/summary/`): new package with
+  `SummaryController` (GET `/summary` and GET `/summary/table`), `SummaryService` (`JdbcClient`
+  native SQL: KPI, shares with largest-remainder that sum to 100, budget-vs-actual with DAILY
+  budgets scaled by days-in-range, zero-filled daily trend, grouped table with exact subtotals and
+  a capped detail `limit` + `truncated` flag), nine DTO records, and `SummaryFlowTest` (15).
+  `mvn clean verify` passed **77/77** tests and regenerated `docs/openapi.json`.
+- **Web** (`web/src/`): new `lib/dates.ts` (+ `dates.test.ts`, Intl timezone math, ISO-week Monday
+  start), new `features/summary/charts.tsx` + `palette.ts` (hand-rolled SVG Donut/TrendChart —
+  decision D25, no chart library), full rewrite of `features/summary/summary-page.tsx` (period
+  segmented control, KPI cards, two share donuts, budget-vs-actual bars, trend, grouped table with
+  grand totals), `strings.ts` `summary` section rewritten, Orval client regenerated
+  (`summary`/`table` — no existing names shifted).
+- **Validation:** API 77/77; web `typecheck`, `lint`, `test` (14/14), `build:check` (124.5 kB
+  gzip, budget 150) — all passed.
+- **Committed:** same day (see `git log`); push still blocked by the 403 credential issue
+  (queue item 3).
 
 ## Consistency audit (2026-10-21)
 
@@ -183,8 +206,9 @@ Ordered; re-verify against source before acting on any item.
    with a prominent notice at the top.
 7. ~~**Start milestone M1**~~ — **Done** (2026-10-23/24); see "M1 implementation pass" above.
 8. ~~**Start milestone M2**~~ — **Done** (2026-10-24); see "M1 commit + M2 implementation pass"
-   above. **Next milestone:** M3 — summary & dashboard with server-side SQL aggregation
-   (spec §5.3/§11).
+   above.
+9. ~~**Start milestone M3**~~ — **Done** (2026-10-24); see "M3 implementation pass" above.
+   **Next milestone:** M4 — closing + Excel export + reopen (spec §5.7/§11).
 
 ## Required task workflow
 
