@@ -12,6 +12,9 @@
     "name" : "User",
     "description" : "Profil pengguna yang sedang masuk"
   }, {
+    "name" : "Receipts",
+    "description" : "Pembacaan struk dari foto (OCR), gambar tidak disimpan"
+  }, {
     "name" : "Ops",
     "description" : "Endpoint operasional"
   }, {
@@ -184,6 +187,42 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/receipts/scan" : {
+      "post" : {
+        "tags" : [ "Receipts" ],
+        "summary" : "Scan foto struk → nominal, tanggal, merchant",
+        "description" : "Upload multipart field `file` (gambar ≤ 10 MB). Server menjalankan OCR lalu mengembalikan hasil parse heuristik; berkas tidak dipersistenkan.",
+        "operationId" : "scan",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReceiptScanResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -990,6 +1029,33 @@
           "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "ReceiptScanResponse" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Nominal rupiah terdeteksi",
+            "example" : 45000
+          },
+          "date" : {
+            "type" : "string",
+            "description" : "Tanggal ISO terdeteksi",
+            "example" : "2026-10-24"
+          },
+          "description" : {
+            "type" : "string",
+            "description" : "Nama merchant/line pertama terdeteksi",
+            "example" : "Warung Kopi"
+          },
+          "confidence" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Keyakinan heuristik 0–100",
+            "example" : 80
           }
         }
       },

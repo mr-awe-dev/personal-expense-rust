@@ -69,11 +69,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
         HttpMessageNotReadableException.class,
         MethodArgumentTypeMismatchException.class,
-        MissingServletRequestParameterException.class
+        MissingServletRequestParameterException.class,
+        org.springframework.web.multipart.support.MissingServletRequestPartException.class
     })
     public ResponseEntity<ApiError> handleMalformed(Exception ex) {
         return ResponseEntity.badRequest()
                 .body(ApiError.of("MALFORMED_REQUEST", "Permintaan tidak dapat dibaca"));
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> handleTooLarge(org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(ApiError.of("PAYLOAD_TOO_LARGE", "Berkas melebihi batas ukuran"));
     }
 
     @ExceptionHandler(NoHandlerFoundException.class)

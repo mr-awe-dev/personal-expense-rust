@@ -11,7 +11,11 @@ RUN mvn -B -ntp -DskipTests package
 FROM eclipse-temurin:21-jre-jammy AS runtime
 
 RUN apt-get update \
- && apt-get install --no-install-recommends -y curl \
+ && apt-get install --no-install-recommends -y \
+    curl \
+    tesseract-ocr \
+    tesseract-ocr-ind \
+    tesseract-ocr-eng \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system --gid 1001 pet \
  && useradd --system --uid 1001 --gid pet --create-home --home-dir /app pet

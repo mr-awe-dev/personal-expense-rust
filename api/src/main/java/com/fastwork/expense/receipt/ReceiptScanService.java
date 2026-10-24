@@ -1,0 +1,84 @@
+package com.fastwork.expense.receipt;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.fastwork.expense.common.ApiException;
+
+/** Validasi berkas gambar → OCR (ekstraktor) → parse heuristik. Gambar TIDAK disimpan. */
+@Service
+public class ReceiptScanService {
+
+    private static final Logger log = LoggerFactory.getLogger(ReceiptScanService.class);
+
+    private final TextExtractor extractor;
+    private final ReceiptProperties props;
+
+    public ReceiptScanService(TextExtractor extractor, ReceiptProperties props) {
+        this.extractor = extractor;
+        this.props = props;
+    }
+
+    public ReceiptScanResponse scan(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw ApiException.badRequest("INVALID_IMAGE", "Berkas foto kosong");
+        }
+        if (file.getSize() > props.getMaxImageBytes()) {
+            throw ApiException.badRequest(
+                    "INVALID_IMAGE", "Foto terlalu besar (maks " + (props.getMaxImageBytes() / (1024 * 1024)) + " MB)");
+        }
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.toLowerCase().startsWith("image/")) {
+            throw ApiException.badRequest("INVALID_IMAGE", "Berkas harus berupa gambar");
+        }
+
+        Path temp = null;
+        try {
+            temp = Files.createTempFile("pet-receipt-", extensionFor(contentType));
+            file.transferTo(temp);
+            String text = extractor.extract(temp);
+            if (text == null || text.isBlank()) {
+                throw new ReceiptOcrException("teks OCR kosong");
+            }
+            ReceiptParser.Extracted parsed = ReceiptParser.parse(text);
+            return new ReceiptScanResponse(
+                    parsed.amount(),
+                    parsed.date() == null ? null : parsed.date().toString(),
+                    parsed.merchant(),
+                    parsed.confidence());
+        } catch (ReceiptOcrException ex) {
+            log.warn("OCR struk gagal: {}", ex.getMessage());
+            throw new ApiException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "RECEIPT_UNREADABLE",
+                    "Struk tidak terbaca. Pastikan foto tajam, tegak, dan seluruh nominal terlihat.");
+        } catch (IOException ex) {
+            log.error("IO saat scan struk", ex);
+            throw new ApiException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "OCR_UNAVAILABLE", "Layanan pembacaan struk tidak tersedia");
+        } finally {
+            if (temp != null) {
+                try {
+                    Files.deleteIfExists(temp);
+                } catch (IOException ex) {
+                    log.debug("gagal menghapus temp struk", ex);
+                }
+            }
+        }
+    }
+
+    private static String extensionFor(String contentType) {
+        return switch (contentType.toLowerCase()) {
+            case "image/png" -> ".png";
+            case "image/webp" -> ".webp";
+            default -> ".jpg";
+        };
+    }
+}
