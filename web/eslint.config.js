@@ -30,7 +30,14 @@ export default tseslint.config(
         'warn',
         {
           allowConstantExport: true,
-          allowExportNames: ['useAuth', 'useToast', 'buttonVariants', 'router'],
+          allowExportNames: [
+            'useAuth',
+            'useToast',
+            'buttonVariants',
+            'router',
+            'useOutboxSync',
+            'useIsOffline',
+          ],
         },
       ],
       '@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports' }],

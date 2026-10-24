@@ -10,6 +10,8 @@ spring:
 app:
   security:
     hsts-enabled: false
+  rate-limit:
+    enabled: false
 
 logging:
   level:

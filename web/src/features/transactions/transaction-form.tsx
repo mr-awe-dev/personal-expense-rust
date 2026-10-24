@@ -11,6 +11,15 @@ import {
 } from '~/api/generated/pet'
 import type { Transaction, UpsertTransactionRequest } from '~/api/generated/model'
 import { ApiError, NetworkError } from '~/api/mutator'
+import {
+  addOutboxEntry,
+  buildOutboxTransaction,
+  discardOutboxEntry,
+  optimisticInsert,
+  optimisticRemove,
+  optimisticReplace,
+  type OutboxEntry,
+} from '~/lib/outbox'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
@@ -53,6 +62,8 @@ type FormState = {
   description: string
   inlineCategory: string
   showInlineCategory: boolean
+  pendingCategoryName: string | null
+  usePendingCategory: boolean
 }
 
 function formStateFor(editing: Transaction | null): FormState {
@@ -65,6 +76,8 @@ function formStateFor(editing: Transaction | null): FormState {
       description: editing.description ?? '',
       inlineCategory: '',
       showInlineCategory: false,
+      pendingCategoryName: null,
+      usePendingCategory: false,
     }
   }
   return {
@@ -75,6 +88,8 @@ function formStateFor(editing: Transaction | null): FormState {
     description: '',
     inlineCategory: '',
     showInlineCategory: false,
+    pendingCategoryName: null,
+    usePendingCategory: false,
   }
 }
 
@@ -127,6 +142,28 @@ export default function TransactionForm({
       focusAmount()
     },
     onError: (error) => {
+      if (error instanceof NetworkError) {
+        const name = state.inlineCategory.trim()
+        const entry = {
+          id: uuidV7(),
+          createdAt: new Date().toISOString(),
+          kind: 'category-create' as const,
+          type: state.type,
+          name,
+        }
+        void addOutboxEntry(entry).then(() => {
+          setState((current) => ({
+            ...current,
+            pendingCategoryName: name,
+            usePendingCategory: true,
+            categoryId: null,
+            inlineCategory: '',
+            showInlineCategory: false,
+          }))
+          show(STRINGS.quickAdd.categoryOffline, { variant: 'success' })
+        })
+        return
+      }
       show(errorText(error), { variant: 'error' })
     },
   })
@@ -163,7 +200,72 @@ export default function TransactionForm({
       focusAmount()
     },
     onError: (error) => {
-      show(errorText(error), { variant: 'error' })
+      if (!(error instanceof NetworkError)) {
+        show(errorText(error), { variant: 'error' })
+        return
+      }
+      const id = editing?.id ?? uuidV7()
+      const pendingCategory =
+        state.usePendingCategory && state.pendingCategoryName
+          ? state.pendingCategoryName
+          : null
+      const body: UpsertTransactionRequest = {
+        date: state.date,
+        type: state.type,
+        categoryId: pendingCategory ? undefined : state.categoryId ?? undefined,
+        description: state.description,
+        amount: parsedAmount ?? 0,
+      }
+      const entry: OutboxEntry = editing
+        ? {
+            id: uuidV7(),
+            createdAt: new Date().toISOString(),
+            kind: 'tx-edit',
+            transactionId: id,
+            data: body,
+          }
+        : {
+            id,
+            createdAt: new Date().toISOString(),
+            kind: 'tx-create',
+            data: body,
+            categoryName: pendingCategory ?? undefined,
+          }
+      void addOutboxEntry(entry).then(() => {
+        if (editing) {
+          optimisticReplace(
+            queryClient,
+            editing.id as string,
+            buildOutboxTransaction(entry),
+          )
+          show(STRINGS.quickAdd.editedOffline, { variant: 'success' })
+          onClose()
+          return
+        }
+        optimisticInsert(
+          queryClient,
+          buildOutboxTransaction(entry),
+        )
+        show(STRINGS.quickAdd.savedOffline, {
+          variant: 'success',
+          action: {
+            label: STRINGS.quickAdd.undo,
+            onClick: () => {
+              void discardOutboxEntry((candidate) => candidate.id === entry.id).then((removed) => {
+                if (removed) {
+                  optimisticRemove(queryClient, entry.id)
+                }
+              })
+            },
+          },
+        })
+        // FR-QA-02 offline: perilaku sama dengan simpan online — form tetap terbuka.
+        setState((current) => ({
+          ...formStateFor(null),
+          pendingCategoryName: current.pendingCategoryName,
+        }))
+        focusAmount()
+      })
     },
   })
 
@@ -184,10 +286,12 @@ export default function TransactionForm({
       return
     }
     const id = editing?.id ?? uuidV7()
+    const pendingLoad =
+      state.usePendingCategory && state.pendingCategoryName ? state.pendingCategoryName : null
     const body: UpsertTransactionRequest = {
       date: state.date,
       type: state.type,
-      categoryId: state.categoryId ?? undefined,
+      categoryId: pendingLoad ? undefined : state.categoryId ?? undefined,
       description: state.description,
       amount: parsedAmount,
     }
@@ -268,7 +372,22 @@ export default function TransactionForm({
               <CategoryChips
                 type={state.type}
                 selectedId={state.categoryId}
-                onSelect={(id) => setState((current) => ({ ...current, categoryId: id }))}
+                pendingName={state.pendingCategoryName}
+                usePending={state.usePendingCategory}
+                onSelect={(id) =>
+                  setState((current) => ({
+                    ...current,
+                    categoryId: id,
+                    usePendingCategory: false,
+                  }))
+                }
+                onSelectPending={() =>
+                  setState((current) => ({
+                    ...current,
+                    usePendingCategory: true,
+                    categoryId: null,
+                  }))
+                }
                 disabled={createCategoryMutation.isPending}
                 onOpenInline={() =>
                   setState((current) => ({ ...current, showInlineCategory: true }))
@@ -356,14 +475,20 @@ export default function TransactionForm({
 function CategoryChips({
   type,
   selectedId,
+  pendingName,
+  usePending,
   onSelect,
+  onSelectPending,
   disabled,
   onOpenInline,
   inlineOpen,
 }: {
   type: FormType
   selectedId: string | null
+  pendingName: string | null
+  usePending: boolean
   onSelect: (id: string | null) => void
+  onSelectPending: () => void
   disabled?: boolean
   onOpenInline: () => void
   inlineOpen: boolean
@@ -389,6 +514,16 @@ function CategoryChips({
           </ChipButton>
         )
       })}
+      {pendingName ? (
+        <ChipButton
+          active={usePending}
+          disabled={disabled}
+          onClick={onSelectPending}
+          pending
+        >
+          {pendingName}
+        </ChipButton>
+      ) : null}
       <ChipButton active={inlineOpen} disabled={disabled} onClick={onOpenInline}>
         <Plus aria-hidden className="size-3.5" /> {STRINGS.quickAdd.newCategoryAdd}
       </ChipButton>
@@ -399,11 +534,13 @@ function CategoryChips({
 function ChipButton({
   active,
   disabled,
+  pending,
   onClick,
   children,
 }: {
   active: boolean
   disabled?: boolean
+  pending?: boolean
   onClick: () => void
   children: ReactNode
 }) {
@@ -413,14 +550,22 @@ function ChipButton({
       onClick={onClick}
       aria-pressed={active}
       disabled={disabled}
+      title={pending ? STRINGS.outbox.pendingBadge : undefined}
       className={cn(
         'tap-target inline-flex items-center gap-1 rounded-full border px-3 text-sm font-medium transition-colors disabled:opacity-50',
         active
           ? 'border-primary bg-primary text-primary-foreground'
           : 'border-input bg-background text-foreground hover:bg-accent',
+        pending && !active ? 'border-dashed' : null,
       )}
     >
       {children}
+      {pending ? (
+        <span
+          aria-hidden
+          className="size-1.5 shrink-0 rounded-full bg-amber-400"
+        />
+      ) : null}
     </button>
   )
 }

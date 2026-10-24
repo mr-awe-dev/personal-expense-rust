@@ -15,7 +15,16 @@ import {
   type Transaction,
   type UpsertTransactionRequest,
 } from '~/api/generated/model'
-import { ApiError } from '~/api/mutator'
+import { ApiError, NetworkError } from '~/api/mutator'
+import {
+  addOutboxEntry,
+  discardOutboxEntry,
+  optimisticInsert,
+  optimisticRemove,
+  type OutboxEntry,
+} from '~/lib/outbox'
+import { uuidV7 } from '~/lib/uuid-v7'
+import { OfflineBadge, OfflineCacheNotice } from '~/components/cache-notice'
 import { PageShell } from '~/components/layout/page'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent } from '~/components/ui/card'
@@ -173,7 +182,48 @@ export default function TransactionsPage() {
       invalidateList()
     },
     onError: (error) => {
-      show(errorText(error), { variant: 'error' })
+      if (!(error instanceof NetworkError)) {
+        show(errorText(error), { variant: 'error' })
+        return
+      }
+      const allRows = [...(headQuery.data?.items ?? []), ...extraPages.flatMap((page) => page.items)]
+      const removed = allRows.find((transaction) => transaction.id === deleteMutation.variables)
+      if (!removed || !removed.id) {
+        return
+      }
+      const offlineId = removed.id
+      const isPendingRow = (removed as unknown as { pendingSync?: boolean }).pendingSync === true
+      const entry: OutboxEntry = {
+        id: uuidV7(),
+        createdAt: new Date().toISOString(),
+        kind: 'tx-delete',
+        transactionId: offlineId,
+      }
+      void addOutboxEntry(entry).then(() => {
+        optimisticRemove(queryClient, offlineId)
+        show(STRINGS.transactions.deletedOffline, {
+          variant: 'success',
+          action: {
+            label: STRINGS.quickAdd.undo,
+            onClick: () => {
+              void discardOutboxEntry((candidate) => candidate.id === entry.id).then(
+                (discarded) => {
+                  if (discarded) {
+                    if (isPendingRow) {
+                      optimisticInsert(
+                        queryClient,
+                        removed as unknown as Parameters<typeof optimisticInsert>[1],
+                      )
+                    } else {
+                      optimisticInsert(queryClient, { ...removed, pendingSync: undefined })
+                    }
+                  }
+                },
+              )
+            },
+          },
+        })
+      })
     },
   })
 
@@ -277,6 +327,8 @@ export default function TransactionsPage() {
             </CardContent>
           </Card>
         ) : null}
+
+        <OfflineCacheNotice updatedAt={headQuery.dataUpdatedAt} />
       </div>
 
       {headQuery.isError ? (
@@ -308,13 +360,16 @@ export default function TransactionsPage() {
             <span className="min-w-0 flex-1 truncate text-sm" title={transaction.description}>
               {transaction.description && transaction.description.length > 0
                 ? transaction.description
-                : '�'}
+                : '\u2014'}
               <span className="ml-2 text-xs text-muted-foreground">
                 {transaction.categoryName ??
                   (transaction.type === 'INCOME'
                     ? STRINGS.transactions.income
                     : STRINGS.transactions.noCategory)}
               </span>
+              {(transaction as unknown as { pendingSync?: boolean }).pendingSync === true ? (
+                <OfflineBadge label={STRINGS.outbox.pendingBadge} />
+              ) : null}
             </span>
             <span
               className={cn(

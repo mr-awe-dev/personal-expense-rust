@@ -18,6 +18,9 @@
     "name" : "Today",
     "description" : "Ringkasan hari ini: sisa batas harian & kategori ber-budget harian"
   }, {
+    "name" : "Export",
+    "description" : "Backup JSON seluruh data dan import kembali"
+  }, {
     "name" : "Budgets",
     "description" : "Budget per kategori pengeluaran (daily/monthly)"
   }, {
@@ -181,6 +184,36 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/import" : {
+      "post" : {
+        "tags" : [ "Export" ],
+        "summary" : "Import data dari backup.json (merge idempoten; tidak menghapus data)",
+        "description" : "Versi yang didukung: 1. Id kategori/transaksi/budget dipertahankan.",
+        "operationId" : "importData",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BackupFile"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportResult"
+                }
+              }
+            }
           }
         }
       }
@@ -700,6 +733,25 @@
         }
       }
     },
+    "/api/v1/export/backup.json" : {
+      "get" : {
+        "tags" : [ "Export" ],
+        "summary" : "Unduh backup seluruh data (JSON, termasuk transaksi arsip)",
+        "operationId" : "exportBackupJson",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BackupFile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/closings/{id}/export.xlsx" : {
       "get" : {
         "tags" : [ "Closings" ],
@@ -938,6 +990,218 @@
           "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "BackupBudget" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "period" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "BackupCategory" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "archived" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "BackupClosing" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "periodStart" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "periodEnd" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "totalIncome" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalExpense" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "net" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "txCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "closedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "BackupFile" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "exportedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/BackupProfile"
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BackupCategory"
+            }
+          },
+          "transactions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BackupTransaction"
+            }
+          },
+          "budgets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BackupBudget"
+            }
+          },
+          "closings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BackupClosing"
+            }
+          }
+        }
+      },
+      "BackupProfile" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "timezone" : {
+            "type" : "string"
+          },
+          "dailyLimit" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "BackupTransaction" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "closingId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "ImportResult" : {
+        "type" : "object",
+        "properties" : {
+          "categories" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "transactions" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "budgets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "closings" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

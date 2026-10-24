@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BackupFile,
   Budget,
   Category,
   ChangePasswordRequest,
@@ -34,6 +35,7 @@ import type {
   CreateCategoryRequest,
   DeleteDataParams,
   Health200,
+  ImportResult,
   List1Params,
   List2Params,
   LoginRequest,
@@ -414,6 +416,79 @@ export const useDelete1 = <TError = unknown,
       > => {
 
       const mutationOptions = getDelete1MutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * Versi yang didukung: 1. Id kategori/transaksi/budget dipertahankan.
+ * @summary Import data dari backup.json (merge idempoten; tidak menghapus data)
+ */
+export const getImportDataUrl = () => {
+
+
+  
+
+  return `/api/v1/import`
+}
+
+export const importData = async (backupFile: BackupFile, options?: RequestInit): Promise<ImportResult> => {
+  
+  return petMutator<ImportResult>(getImportDataUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      backupFile,)
+  }
+);}
+
+
+
+
+export const getImportDataMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importData>>, TError,{data: BackupFile}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof importData>>, TError,{data: BackupFile}, TContext> => {
+
+const mutationKey = ['importData'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importData>>, {data: BackupFile}> = (props) => {
+          const {data} = props ?? {};
+
+          return  importData(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportDataMutationResult = NonNullable<Awaited<ReturnType<typeof importData>>>
+    export type ImportDataMutationBody = BackupFile
+    export type ImportDataMutationError = unknown
+
+    /**
+ * @summary Import data dari backup.json (merge idempoten; tidak menghapus data)
+ */
+export const useImportData = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importData>>, TError,{data: BackupFile}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof importData>>,
+        TError,
+        {data: BackupFile},
+        TContext
+      > => {
+
+      const mutationOptions = getImportDataMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
@@ -1884,6 +1959,107 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = u
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getHealthQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+
+/**
+ * @summary Unduh backup seluruh data (JSON, termasuk transaksi arsip)
+ */
+export const getExportBackupJsonUrl = () => {
+
+
+  
+
+  return `/api/v1/export/backup.json`
+}
+
+export const exportBackupJson = async ( options?: RequestInit): Promise<BackupFile> => {
+  
+  return petMutator<BackupFile>(getExportBackupJsonUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getExportBackupJsonQueryKey = () => {
+    return [
+    `/api/v1/export/backup.json`
+    ] as const;
+    }
+
+    
+export const getExportBackupJsonQueryOptions = <TData = Awaited<ReturnType<typeof exportBackupJson>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportBackupJson>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportBackupJsonQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportBackupJson>>> = ({ signal }) => exportBackupJson(signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportBackupJson>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ExportBackupJsonQueryResult = NonNullable<Awaited<ReturnType<typeof exportBackupJson>>>
+export type ExportBackupJsonQueryError = unknown
+
+
+export function useExportBackupJson<TData = Awaited<ReturnType<typeof exportBackupJson>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportBackupJson>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportBackupJson>>,
+          TError,
+          Awaited<ReturnType<typeof exportBackupJson>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportBackupJson<TData = Awaited<ReturnType<typeof exportBackupJson>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportBackupJson>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportBackupJson>>,
+          TError,
+          Awaited<ReturnType<typeof exportBackupJson>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportBackupJson<TData = Awaited<ReturnType<typeof exportBackupJson>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportBackupJson>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Unduh backup seluruh data (JSON, termasuk transaksi arsip)
+ */
+
+export function useExportBackupJson<TData = Awaited<ReturnType<typeof exportBackupJson>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportBackupJson>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getExportBackupJsonQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -8,11 +8,17 @@ public class ApiException extends RuntimeException {
 
     private final HttpStatusCode status;
     private final String code;
+    private final Long retryAfterSeconds;
 
     public ApiException(HttpStatusCode status, String code, String message) {
+        this(status, code, message, null);
+    }
+
+    public ApiException(HttpStatusCode status, String code, String message, Long retryAfterSeconds) {
         super(message);
         this.status = status;
         this.code = code;
+        this.retryAfterSeconds = retryAfterSeconds;
     }
 
     public HttpStatusCode status() {
@@ -21,6 +27,10 @@ public class ApiException extends RuntimeException {
 
     public String code() {
         return code;
+    }
+
+    public Long retryAfterSeconds() {
+        return retryAfterSeconds;
     }
 
     public static ApiException notFound(String message) {
@@ -41,5 +51,10 @@ public class ApiException extends RuntimeException {
 
     public static ApiException unauthorized(String message) {
         return new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", message);
+    }
+
+    public static ApiException rateLimited(long retryAfterSeconds, String message) {
+        return new ApiException(
+                HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", message, Long.valueOf(retryAfterSeconds));
     }
 }

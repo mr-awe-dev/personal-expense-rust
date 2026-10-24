@@ -27,14 +27,17 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final PetUserDetailsService userDetailsService;
     private final SecurityContextRepository securityContextRepository;
+    private final LoginRateLimiter rateLimiter;
 
     public AuthService(
             AuthenticationManager authenticationManager,
             PetUserDetailsService userDetailsService,
-            SecurityContextRepository securityContextRepository) {
+            SecurityContextRepository securityContextRepository,
+            LoginRateLimiter rateLimiter) {
         this.authenticationManager = authenticationManager;
         this.userDetailsService = userDetailsService;
         this.securityContextRepository = securityContextRepository;
+        this.rateLimiter = rateLimiter;
     }
 
     @Transactional
@@ -43,6 +46,7 @@ public class AuthService {
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
         String email = request.email() == null ? "" : request.email().trim();
+        rateLimiter.assertAttemptAllowed(httpRequest.getRemoteAddr(), email);
         Authentication authentication;
         try {
             authentication =
@@ -50,10 +54,13 @@ public class AuthService {
                             UsernamePasswordAuthenticationToken.unauthenticated(
                                     email, request.password()));
         } catch (DisabledException ex) {
+            rateLimiter.recordFailure(email);
             throw ApiException.unauthorized("Akun dinonaktifkan");
         } catch (AuthenticationException ex) {
+            rateLimiter.recordFailure(email);
             throw ApiException.unauthorized("Email atau password salah");
         }
+        rateLimiter.recordSuccess(email);
 
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);

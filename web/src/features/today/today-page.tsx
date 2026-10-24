@@ -23,6 +23,15 @@ import type {
 import { List2Sort } from '~/api/generated/model'
 import { ApiError, NetworkError } from '~/api/mutator'
 import { PageShell } from '~/components/layout/page'
+import {
+  addOutboxEntry,
+  discardOutboxEntry,
+  optimisticInsert,
+  optimisticRemove,
+  type OutboxEntry,
+} from '~/lib/outbox'
+import { uuidV7 } from '~/lib/uuid-v7'
+import { OfflineBadge, OfflineCacheNotice } from '~/components/cache-notice'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
 import { EmptyState, ErrorState } from '~/components/ui/states'
@@ -112,8 +121,49 @@ export default function TodayPage() {
       })
       invalidateRelated()
     },
-    onError: (error) =>
-      show(errorText(error) || STRINGS.transactions.failDelete, { variant: 'error' }),
+    onError: (error) => {
+      if (!(error instanceof NetworkError)) {
+        show(errorText(error) || STRINGS.transactions.failDelete, { variant: 'error' })
+        return
+      }
+      const removed = transactions.find(
+        (transaction) => transaction.id === deleteMutation.variables,
+      )
+      if (!removed || !removed.id) {
+        return
+      }
+      const offlineId = removed.id
+      const isPendingRow = (removed as unknown as { pendingSync?: boolean }).pendingSync === true
+      const entry: OutboxEntry = {
+        id: uuidV7(),
+        createdAt: new Date().toISOString(),
+        kind: 'tx-delete',
+        transactionId: offlineId,
+      }
+      void addOutboxEntry(entry).then(() => {
+        optimisticRemove(queryClient, offlineId)
+        show(STRINGS.transactions.deletedOffline, {
+          variant: 'success',
+          action: {
+            label: STRINGS.quickAdd.undo,
+            onClick: () => {
+              void discardOutboxEntry((candidate) => candidate.id === entry.id).then(
+                (discarded) => {
+                  if (discarded) {
+                    optimisticInsert(
+                      queryClient,
+                      isPendingRow
+                        ? (removed as unknown as Parameters<typeof optimisticInsert>[1])
+                        : { ...removed, pendingSync: undefined },
+                    )
+                  }
+                },
+              )
+            },
+          },
+        })
+      })
+    },
   })
 
   const dayCategories = today?.categories ?? []
@@ -136,6 +186,8 @@ export default function TodayPage() {
       ) : (
         <div className="flex flex-col gap-4">
           <DailyLimitCard today={today} onChangeLimit={() => setLimitOpen(true)} />
+
+          <OfflineCacheNotice updatedAt={todayQuery.dataUpdatedAt} />
 
           <Card>
             <CardHeader>
@@ -195,6 +247,10 @@ export default function TodayPage() {
                   >
                     <span className="min-w-0 flex-1 truncate text-sm">
                       {transaction.description || transaction.categoryName || '—'}
+                      {(transaction as unknown as { pendingSync?: boolean }).pendingSync ===
+                      true ? (
+                        <OfflineBadge label={STRINGS.outbox.pendingBadge} />
+                      ) : null}
                     </span>
                     <span className="flex shrink-0 items-center gap-1">
                       <span

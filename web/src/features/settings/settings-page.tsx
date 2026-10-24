@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router'
 import { useMutation } from '@tanstack/react-query'
 import { LogOut } from 'lucide-react'
 import { useAuth } from '~/features/auth/auth-provider'
+import BackupSection from '~/features/settings/backup-section'
 import ClosingSection from '~/features/settings/closing-section'
+import OutboxSection from '~/features/settings/outbox-section'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import { PageShell, PlaceholderNotice } from '~/components/layout/page'
@@ -62,7 +64,8 @@ export default function SettingsPage() {
 
       <PlaceholderNotice message={STRINGS.settings.profilePlaceholder} />
       <ClosingSection />
-      <PlaceholderNotice message={STRINGS.settings.offlinePlaceholder} />
+      <BackupSection />
+      <OutboxSection />
     </PageShell>
   )
 }

@@ -31,7 +31,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ApiError> handleApiException(ApiException ex) {
-        return ResponseEntity.status(ex.status()).body(ApiError.of(ex.code(), ex.getMessage()));
+        ResponseEntity.BodyBuilder builder = ResponseEntity.status(ex.status());
+        if (ex.retryAfterSeconds() != null) {
+            builder.header(org.springframework.http.HttpHeaders.RETRY_AFTER, ex.retryAfterSeconds().toString());
+        }
+        return builder.body(ApiError.of(ex.code(), ex.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

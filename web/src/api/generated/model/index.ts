@@ -6,6 +6,12 @@
  * OpenAPI spec version: v1
  */
 
+export * from './backupBudget';
+export * from './backupCategory';
+export * from './backupClosing';
+export * from './backupFile';
+export * from './backupProfile';
+export * from './backupTransaction';
 export * from './budget';
 export * from './budgetActualRow';
 export * from './budgetPeriod';
@@ -19,6 +25,7 @@ export * from './createCategoryRequest';
 export * from './createCategoryRequestType';
 export * from './deleteDataParams';
 export * from './health200';
+export * from './importResult';
 export * from './list1Params';
 export * from './list1Sort';
 export * from './list1Type';

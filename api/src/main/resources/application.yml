@@ -86,6 +86,12 @@ app:
     hsts-enabled: ${HSTS_ENABLED:true}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    ip-requests-per-minute: ${RATE_LIMIT_IP_PER_MINUTE:20}
+    email-requests-per-window: ${RATE_LIMIT_EMAIL_PER_WINDOW:5}
+    delay-base-ms: ${RATE_LIMIT_DELAY_BASE_MS:500}
+    delay-max-ms: ${RATE_LIMIT_DELAY_MAX_MS:8000}
 
 logging:
   level:
