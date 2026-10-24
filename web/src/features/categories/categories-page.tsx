@@ -5,10 +5,10 @@ import {
   create as createCategory,
   update1 as updateCategory,
   delete2 as deleteCategory,
-  useList,
-  useList2,
-  getListQueryKey,
-  getList2QueryKey,
+  useList1,
+  useList3,
+  getList1QueryKey,
+  getList3QueryKey,
 } from '~/api/generated/pet'
 import type { Budget, Category } from '~/api/generated/model'
 import { ApiError, NetworkError } from '~/api/mutator'
@@ -34,8 +34,8 @@ function errorText(error: unknown): string {
 export default function CategoriesPage() {
   const queryClient = useQueryClient()
   const { show } = useToast()
-  const categories = useList({ includeArchived: true })
-  const budgets = useList2()
+  const categories = useList1({ includeArchived: true })
+  const budgets = useList3()
   const [budgetFor, setBudgetFor] = useState<Category | null>(null)
 
   const budgetByCategory = useMemo(() => {
@@ -47,8 +47,8 @@ export default function CategoriesPage() {
   }, [budgets.data])
 
   const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: getListQueryKey() })
-    void queryClient.invalidateQueries({ queryKey: getList2QueryKey() })
+    void queryClient.invalidateQueries({ queryKey: getList1QueryKey() })
+    void queryClient.invalidateQueries({ queryKey: getList3QueryKey() })
     void queryClient.invalidateQueries({ queryKey: ['/api/v1/today'] })
   }
 

@@ -28,13 +28,18 @@ import type {
   Budget,
   Category,
   ChangePasswordRequest,
+  ClosePeriodRequest,
+  ClosingPreview,
+  ClosingRecord,
   CreateCategoryRequest,
+  DeleteDataParams,
   Health200,
   List1Params,
-  ListParams,
+  List2Params,
   LoginRequest,
   LoginResponse,
   Me,
+  PreviewParams,
   SummaryParams,
   SummaryResponse,
   SummaryTableResponse,
@@ -414,9 +419,253 @@ export const useDelete1 = <TError = unknown,
     }
     
 /**
+ * @summary Riwayat arsip tutup periode
+ */
+export const getListUrl = () => {
+
+
+  
+
+  return `/api/v1/closings`
+}
+
+export const list = async ( options?: RequestInit): Promise<ClosingRecord[]> => {
+  
+  return petMutator<ClosingRecord[]>(getListUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListQueryKey = () => {
+    return [
+    `/api/v1/closings`
+    ] as const;
+    }
+
+    
+export const getListQueryOptions = <TData = Awaited<ReturnType<typeof list>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof list>>> = ({ signal }) => list(signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListQueryResult = NonNullable<Awaited<ReturnType<typeof list>>>
+export type ListQueryError = unknown
+
+
+export function useList<TData = Awaited<ReturnType<typeof list>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof list>>,
+          TError,
+          Awaited<ReturnType<typeof list>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useList<TData = Awaited<ReturnType<typeof list>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof list>>,
+          TError,
+          Awaited<ReturnType<typeof list>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useList<TData = Awaited<ReturnType<typeof list>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Riwayat arsip tutup periode
+ */
+
+export function useList<TData = Awaited<ReturnType<typeof list>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+
+/**
+ * @summary Tutup periode: arsipkan transaksi berjalan dalam rentang
+ */
+export const getCloseUrl = () => {
+
+
+  
+
+  return `/api/v1/closings`
+}
+
+export const close = async (closePeriodRequest: ClosePeriodRequest, options?: RequestInit): Promise<ClosingRecord> => {
+  
+  return petMutator<ClosingRecord>(getCloseUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      closePeriodRequest,)
+  }
+);}
+
+
+
+
+export const getCloseMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof close>>, TError,{data: ClosePeriodRequest}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof close>>, TError,{data: ClosePeriodRequest}, TContext> => {
+
+const mutationKey = ['close'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof close>>, {data: ClosePeriodRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  close(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CloseMutationResult = NonNullable<Awaited<ReturnType<typeof close>>>
+    export type CloseMutationBody = ClosePeriodRequest
+    export type CloseMutationError = unknown
+
+    /**
+ * @summary Tutup periode: arsipkan transaksi berjalan dalam rentang
+ */
+export const useClose = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof close>>, TError,{data: ClosePeriodRequest}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof close>>,
+        TError,
+        {data: ClosePeriodRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getCloseMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * @summary Buka kembali: transaksi kembali berjalan, log arsip dihapus
+ */
+export const getReopenUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/closings/${id}/reopen`
+}
+
+export const reopen = async (id: string, options?: RequestInit): Promise<void> => {
+  
+  return petMutator<void>(getReopenUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getReopenMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reopen>>, TError,{id: string}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof reopen>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['reopen'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reopen>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  reopen(id,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReopenMutationResult = NonNullable<Awaited<ReturnType<typeof reopen>>>
+    
+    export type ReopenMutationError = unknown
+
+    /**
+ * @summary Buka kembali: transaksi kembali berjalan, log arsip dihapus
+ */
+export const useReopen = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reopen>>, TError,{id: string}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reopen>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getReopenMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
  * @summary Daftar kategori/sumber, opsional difilter jenis & status arsip
  */
-export const getListUrl = (params?: ListParams,) => {
+export const getList1Url = (params?: List1Params,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -431,9 +680,9 @@ export const getListUrl = (params?: ListParams,) => {
   return stringifiedParams.length > 0 ? `/api/v1/categories?${stringifiedParams}` : `/api/v1/categories`
 }
 
-export const list = async (params?: ListParams, options?: RequestInit): Promise<Category[]> => {
+export const list1 = async (params?: List1Params, options?: RequestInit): Promise<Category[]> => {
   
-  return petMutator<Category[]>(getListUrl(params),
+  return petMutator<Category[]>(getList1Url(params),
   {      
     ...options,
     method: 'GET'
@@ -446,69 +695,69 @@ export const list = async (params?: ListParams, options?: RequestInit): Promise<
 
 
 
-export const getListQueryKey = (params?: ListParams,) => {
+export const getList1QueryKey = (params?: List1Params,) => {
     return [
     `/api/v1/categories`, ...(params ? [params]: [])
     ] as const;
     }
 
     
-export const getListQueryOptions = <TData = Awaited<ReturnType<typeof list>>, TError = unknown>(params?: ListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>>, }
+export const getList1QueryOptions = <TData = Awaited<ReturnType<typeof list1>>, TError = unknown>(params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListQueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getList1QueryKey(params);
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof list>>> = ({ signal }) => list(params, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof list1>>> = ({ signal }) => list1(params, signal);
 
       
 
       
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type ListQueryResult = NonNullable<Awaited<ReturnType<typeof list>>>
-export type ListQueryError = unknown
+export type List1QueryResult = NonNullable<Awaited<ReturnType<typeof list1>>>
+export type List1QueryError = unknown
 
 
-export function useList<TData = Awaited<ReturnType<typeof list>>, TError = unknown>(
- params: undefined |  ListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>> & Pick<
+export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = unknown>(
+ params: undefined |  List1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list>>,
+          Awaited<ReturnType<typeof list1>>,
           TError,
-          Awaited<ReturnType<typeof list>>
+          Awaited<ReturnType<typeof list1>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useList<TData = Awaited<ReturnType<typeof list>>, TError = unknown>(
- params?: ListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>> & Pick<
+export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = unknown>(
+ params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list>>,
+          Awaited<ReturnType<typeof list1>>,
           TError,
-          Awaited<ReturnType<typeof list>>
+          Awaited<ReturnType<typeof list1>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useList<TData = Awaited<ReturnType<typeof list>>, TError = unknown>(
- params?: ListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>>, }
+export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = unknown>(
+ params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Daftar kategori/sumber, opsional difilter jenis & status arsip
  */
 
-export function useList<TData = Awaited<ReturnType<typeof list>>, TError = unknown>(
- params?: ListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>>, }
+export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = unknown>(
+ params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>>, }
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getListQueryOptions(params,options)
+  const queryOptions = getList1QueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -1117,7 +1366,7 @@ export const useUpdate1 = <TError = unknown,
  * Cursor dan sort dipakai bersama: cursor berisi posisi terakhir sesuai sort terpilih.
  * @summary Daftar transaksi berjalan (keyset pagination) + total sesuai filter
  */
-export const getList1Url = (params?: List1Params,) => {
+export const getList2Url = (params?: List2Params,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -1132,9 +1381,9 @@ export const getList1Url = (params?: List1Params,) => {
   return stringifiedParams.length > 0 ? `/api/v1/transactions?${stringifiedParams}` : `/api/v1/transactions`
 }
 
-export const list1 = async (params?: List1Params, options?: RequestInit): Promise<TransactionPage> => {
+export const list2 = async (params?: List2Params, options?: RequestInit): Promise<TransactionPage> => {
   
-  return petMutator<TransactionPage>(getList1Url(params),
+  return petMutator<TransactionPage>(getList2Url(params),
   {      
     ...options,
     method: 'GET'
@@ -1147,69 +1396,69 @@ export const list1 = async (params?: List1Params, options?: RequestInit): Promis
 
 
 
-export const getList1QueryKey = (params?: List1Params,) => {
+export const getList2QueryKey = (params?: List2Params,) => {
     return [
     `/api/v1/transactions`, ...(params ? [params]: [])
     ] as const;
     }
 
     
-export const getList1QueryOptions = <TData = Awaited<ReturnType<typeof list1>>, TError = unknown>(params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>>, }
+export const getList2QueryOptions = <TData = Awaited<ReturnType<typeof list2>>, TError = unknown>(params?: List2Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getList1QueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getList2QueryKey(params);
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof list1>>> = ({ signal }) => list1(params, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof list2>>> = ({ signal }) => list2(params, signal);
 
       
 
       
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type List1QueryResult = NonNullable<Awaited<ReturnType<typeof list1>>>
-export type List1QueryError = unknown
+export type List2QueryResult = NonNullable<Awaited<ReturnType<typeof list2>>>
+export type List2QueryError = unknown
 
 
-export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = unknown>(
- params: undefined |  List1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>> & Pick<
+export function useList2<TData = Awaited<ReturnType<typeof list2>>, TError = unknown>(
+ params: undefined |  List2Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list1>>,
+          Awaited<ReturnType<typeof list2>>,
           TError,
-          Awaited<ReturnType<typeof list1>>
+          Awaited<ReturnType<typeof list2>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = unknown>(
- params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>> & Pick<
+export function useList2<TData = Awaited<ReturnType<typeof list2>>, TError = unknown>(
+ params?: List2Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list1>>,
+          Awaited<ReturnType<typeof list2>>,
           TError,
-          Awaited<ReturnType<typeof list1>>
+          Awaited<ReturnType<typeof list2>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = unknown>(
- params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>>, }
+export function useList2<TData = Awaited<ReturnType<typeof list2>>, TError = unknown>(
+ params?: List2Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Daftar transaksi berjalan (keyset pagination) + total sesuai filter
  */
 
-export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = unknown>(
- params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>>, }
+export function useList2<TData = Awaited<ReturnType<typeof list2>>, TError = unknown>(
+ params?: List2Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData>>, }
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getList1QueryOptions(params,options)
+  const queryOptions = getList2QueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -1648,19 +1897,19 @@ export function useHealth<TData = Awaited<ReturnType<typeof health>>, TError = u
 
 
 /**
- * @summary Daftar budget milik user (ikut kategorinya, termasuk yang diarsipkan)
+ * @summary Unduh arsip Excel periode tutup
  */
-export const getList2Url = () => {
+export const getExportXlsxUrl = (id: string,) => {
 
 
   
 
-  return `/api/v1/budgets`
+  return `/api/v1/closings/${id}/export.xlsx`
 }
 
-export const list2 = async ( options?: RequestInit): Promise<Budget[]> => {
+export const exportXlsx = async (id: string, options?: RequestInit): Promise<Blob> => {
   
-  return petMutator<Budget[]>(getList2Url(),
+  return petMutator<Blob>(getExportXlsxUrl(id),
   {      
     ...options,
     method: 'GET'
@@ -1673,69 +1922,69 @@ export const list2 = async ( options?: RequestInit): Promise<Budget[]> => {
 
 
 
-export const getList2QueryKey = () => {
+export const getExportXlsxQueryKey = (id?: string,) => {
     return [
-    `/api/v1/budgets`
+    `/api/v1/closings/${id}/export.xlsx`
     ] as const;
     }
 
     
-export const getList2QueryOptions = <TData = Awaited<ReturnType<typeof list2>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData>>, }
+export const getExportXlsxQueryOptions = <TData = Awaited<ReturnType<typeof exportXlsx>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportXlsx>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getList2QueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getExportXlsxQueryKey(id);
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof list2>>> = ({ signal }) => list2(signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportXlsx>>> = ({ signal }) => exportXlsx(id, signal);
 
       
 
       
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportXlsx>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type List2QueryResult = NonNullable<Awaited<ReturnType<typeof list2>>>
-export type List2QueryError = unknown
+export type ExportXlsxQueryResult = NonNullable<Awaited<ReturnType<typeof exportXlsx>>>
+export type ExportXlsxQueryError = unknown
 
 
-export function useList2<TData = Awaited<ReturnType<typeof list2>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData>> & Pick<
+export function useExportXlsx<TData = Awaited<ReturnType<typeof exportXlsx>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportXlsx>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list2>>,
+          Awaited<ReturnType<typeof exportXlsx>>,
           TError,
-          Awaited<ReturnType<typeof list2>>
+          Awaited<ReturnType<typeof exportXlsx>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useList2<TData = Awaited<ReturnType<typeof list2>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData>> & Pick<
+export function useExportXlsx<TData = Awaited<ReturnType<typeof exportXlsx>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportXlsx>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list2>>,
+          Awaited<ReturnType<typeof exportXlsx>>,
           TError,
-          Awaited<ReturnType<typeof list2>>
+          Awaited<ReturnType<typeof exportXlsx>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useList2<TData = Awaited<ReturnType<typeof list2>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData>>, }
+export function useExportXlsx<TData = Awaited<ReturnType<typeof exportXlsx>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportXlsx>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Daftar budget milik user (ikut kategorinya, termasuk yang diarsipkan)
+ * @summary Unduh arsip Excel periode tutup
  */
 
-export function useList2<TData = Awaited<ReturnType<typeof list2>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData>>, }
+export function useExportXlsx<TData = Awaited<ReturnType<typeof exportXlsx>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportXlsx>>, TError, TData>>, }
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getList2QueryOptions(options)
+  const queryOptions = getExportXlsxQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -1743,3 +1992,296 @@ export function useList2<TData = Awaited<ReturnType<typeof list2>>, TError = unk
 
   return query;
 }
+
+
+
+
+
+/**
+ * @summary Pratinjau tutup periode; rentang default dari tanggal pertama-terakhir transaksi berjalan
+ */
+export const getPreviewUrl = (params?: PreviewParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/closings/preview?${stringifiedParams}` : `/api/v1/closings/preview`
+}
+
+export const preview = async (params?: PreviewParams, options?: RequestInit): Promise<ClosingPreview> => {
+  
+  return petMutator<ClosingPreview>(getPreviewUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getPreviewQueryKey = (params?: PreviewParams,) => {
+    return [
+    `/api/v1/closings/preview`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getPreviewQueryOptions = <TData = Awaited<ReturnType<typeof preview>>, TError = unknown>(params?: PreviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof preview>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPreviewQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof preview>>> = ({ signal }) => preview(params, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof preview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PreviewQueryResult = NonNullable<Awaited<ReturnType<typeof preview>>>
+export type PreviewQueryError = unknown
+
+
+export function usePreview<TData = Awaited<ReturnType<typeof preview>>, TError = unknown>(
+ params: undefined |  PreviewParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof preview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof preview>>,
+          TError,
+          Awaited<ReturnType<typeof preview>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePreview<TData = Awaited<ReturnType<typeof preview>>, TError = unknown>(
+ params?: PreviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof preview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof preview>>,
+          TError,
+          Awaited<ReturnType<typeof preview>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePreview<TData = Awaited<ReturnType<typeof preview>>, TError = unknown>(
+ params?: PreviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof preview>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Pratinjau tutup periode; rentang default dari tanggal pertama-terakhir transaksi berjalan
+ */
+
+export function usePreview<TData = Awaited<ReturnType<typeof preview>>, TError = unknown>(
+ params?: PreviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof preview>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPreviewQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+
+/**
+ * @summary Daftar budget milik user (ikut kategorinya, termasuk yang diarsipkan)
+ */
+export const getList3Url = () => {
+
+
+  
+
+  return `/api/v1/budgets`
+}
+
+export const list3 = async ( options?: RequestInit): Promise<Budget[]> => {
+  
+  return petMutator<Budget[]>(getList3Url(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getList3QueryKey = () => {
+    return [
+    `/api/v1/budgets`
+    ] as const;
+    }
+
+    
+export const getList3QueryOptions = <TData = Awaited<ReturnType<typeof list3>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getList3QueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof list3>>> = ({ signal }) => list3(signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type List3QueryResult = NonNullable<Awaited<ReturnType<typeof list3>>>
+export type List3QueryError = unknown
+
+
+export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof list3>>,
+          TError,
+          Awaited<ReturnType<typeof list3>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof list3>>,
+          TError,
+          Awaited<ReturnType<typeof list3>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Daftar budget milik user (ikut kategorinya, termasuk yang diarsipkan)
+ */
+
+export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getList3QueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+
+/**
+ * @summary Hapus permanen data transaksi arsip; konfirmasi wajib melalui parameter confirm=HAPUS
+ */
+export const getDeleteDataUrl = (id: string,
+    params: DeleteDataParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/closings/${id}/data?${stringifiedParams}` : `/api/v1/closings/${id}/data`
+}
+
+export const deleteData = async (id: string,
+    params: DeleteDataParams, options?: RequestInit): Promise<void> => {
+  
+  return petMutator<void>(getDeleteDataUrl(id,params),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getDeleteDataMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteData>>, TError,{id: string;params: DeleteDataParams}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof deleteData>>, TError,{id: string;params: DeleteDataParams}, TContext> => {
+
+const mutationKey = ['deleteData'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteData>>, {id: string;params: DeleteDataParams}> = (props) => {
+          const {id,params} = props ?? {};
+
+          return  deleteData(id,params,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDataMutationResult = NonNullable<Awaited<ReturnType<typeof deleteData>>>
+    
+    export type DeleteDataMutationError = unknown
+
+    /**
+ * @summary Hapus permanen data transaksi arsip; konfirmasi wajib melalui parameter confirm=HAPUS
+ */
+export const useDeleteData = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteData>>, TError,{id: string;params: DeleteDataParams}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteData>>,
+        TError,
+        {id: string;params: DeleteDataParams},
+        TContext
+      > => {
+
+      const mutationOptions = getDeleteDataMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }

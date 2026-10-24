@@ -1,17 +1,17 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Trash2 } from 'lucide-react'
 import {
   upsert as upsertTransaction,
   _delete as deleteTransaction,
-  useList1,
-  getList1QueryKey,
+  useList2,
+  getList2QueryKey,
 } from '~/api/generated/pet'
 import {
-  List1Sort,
-  type List1Params,
-  type List1Type,
+  List2Sort,
+  type List2Params,
+  type List2Type,
   type Transaction,
   type UpsertTransactionRequest,
 } from '~/api/generated/model'
@@ -30,20 +30,20 @@ import { useToast } from '~/components/toast'
 
 const PAGE_SIZE = 50
 
-const SORT_KEYS: Array<(typeof List1Sort)[keyof typeof List1Sort]> = [
-  List1Sort.DATE_DESC,
-  List1Sort.DATE_ASC,
-  List1Sort.AMOUNT_DESC,
-  List1Sort.AMOUNT_ASC,
-  List1Sort.CATEGORY_ASC,
-  List1Sort.CATEGORY_DESC,
+const SORT_KEYS: Array<(typeof List2Sort)[keyof typeof List2Sort]> = [
+  List2Sort.DATE_DESC,
+  List2Sort.DATE_ASC,
+  List2Sort.AMOUNT_DESC,
+  List2Sort.AMOUNT_ASC,
+  List2Sort.CATEGORY_ASC,
+  List2Sort.CATEGORY_DESC,
 ]
 
 const TYPE_FILTERS = [
   { value: undefined, label: STRINGS.transactions.filterAll },
   { value: 'EXPENSE', label: STRINGS.transactions.filterExpense },
   { value: 'INCOME', label: STRINGS.transactions.filterIncome },
-] as Array<{ value?: List1Type; label: string }>
+] as Array<{ value?: List2Type; label: string }>
 
 type ExtraPage = { items: Transaction[]; nextCursor?: string }
 
@@ -75,12 +75,12 @@ export default function TransactionsPage() {
   const { show } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
 
-  const [type, setType] = useState<List1Type | undefined>(undefined)
+  const [type, setType] = useState<List2Type | undefined>(undefined)
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [searchInput, setSearchInput] = useState('')
   const [debouncedQ, setDebouncedQ] = useState('')
-  const [sort, setSort] = useState<List1Params['sort']>(List1Sort.DATE_DESC)
+  const [sort, setSort] = useState<List2Params['sort']>(List2Sort.DATE_DESC)
   // Halaman tambahan dimuat via tombol Muat lagi; halaman pertama live dari react-query.
   // extras disimpan bersama kunci filter aktif sehingga perubahan filter otomatis diabaikan.
   const filterKey = useKeyOf([type, from, to, debouncedQ, sort])
@@ -97,7 +97,7 @@ export default function TransactionsPage() {
     return () => window.clearTimeout(timer)
   }, [searchInput])
 
-  const baseParams = useMemo<List1Params>(
+  const baseParams = useMemo<List2Params>(
     () => ({
       type,
       from: from || undefined,
@@ -109,18 +109,18 @@ export default function TransactionsPage() {
     [type, from, to, debouncedQ, sort],
   )
 
-  const headQuery = useList1(baseParams)
+  const headQuery = useList2(baseParams)
 
   const openAdd = searchParams.get('add') === '1'
 
   const invalidateList = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: getList1QueryKey() })
+    void queryClient.invalidateQueries({ queryKey: getList2QueryKey() })
   }, [queryClient])
 
   const loadMore = useCallback(async () => {
     const appended = extraPages[extraPages.length - 1]?.nextCursor ?? headQuery.data?.nextCursor
     if (!appended) return
-    const params: List1Params = { ...baseParams, cursor: appended }
+    const params: List2Params = { ...baseParams, cursor: appended }
     try {
       const page = await fetchListPage(params)
       setExtraState((current) => ({
@@ -308,7 +308,7 @@ export default function TransactionsPage() {
             <span className="min-w-0 flex-1 truncate text-sm" title={transaction.description}>
               {transaction.description && transaction.description.length > 0
                 ? transaction.description
-                : '—'}
+                : '�'}
               <span className="ml-2 text-xs text-muted-foreground">
                 {transaction.categoryName ??
                   (transaction.type === 'INCOME'
@@ -375,7 +375,7 @@ export default function TransactionsPage() {
   )
 }
 
-async function fetchListPage(params: List1Params): Promise<{
+async function fetchListPage(params: List2Params): Promise<{
   items?: Transaction[]
   nextCursor?: string
 }> {

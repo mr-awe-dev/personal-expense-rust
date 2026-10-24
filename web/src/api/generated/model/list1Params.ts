@@ -6,19 +6,8 @@
  * OpenAPI spec version: v1
  */
 import type { List1Type } from './list1Type';
-import type { List1Sort } from './list1Sort';
 
 export type List1Params = {
-from?: string;
-to?: string;
 type?: List1Type;
-categoryId?: string;
-q?: string;
-sort?: List1Sort;
-cursor?: string;
-/**
- * @minimum 1
- * @maximum 200
- */
-limit?: number;
+includeArchived?: boolean;
 };

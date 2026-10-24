@@ -5,9 +5,9 @@ import {
   create as createCategory,
   upsert as upsertTransaction,
   _delete as deleteTransactionRequest,
-  useList,
-  getListQueryKey,
+  useList1,
   getList1QueryKey,
+  getList2QueryKey,
 } from '~/api/generated/pet'
 import type { Transaction, UpsertTransactionRequest } from '~/api/generated/model'
 import { ApiError, NetworkError } from '~/api/mutator'
@@ -123,7 +123,7 @@ export default function TransactionForm({
         inlineCategory: '',
         showInlineCategory: false,
       }))
-      void queryClient.invalidateQueries({ queryKey: getListQueryKey() })
+      void queryClient.invalidateQueries({ queryKey: getList1QueryKey() })
       focusAmount()
     },
     onError: (error) => {
@@ -135,7 +135,7 @@ export default function TransactionForm({
     mutationFn: ({ id, data }: { id: string; data: UpsertTransactionRequest }) =>
       upsertTransaction(id, data),
     onSuccess: (saved) => {
-      void queryClient.invalidateQueries({ queryKey: getList1QueryKey() })
+      void queryClient.invalidateQueries({ queryKey: getList2QueryKey() })
       onSaved?.(saved)
       if (editing) {
         show(STRINGS.quickAdd.edited, { variant: 'success' })
@@ -149,7 +149,7 @@ export default function TransactionForm({
           onClick: () => {
             deleteTransactionRequest(saved.id as string)
               .then(() => {
-                void queryClient.invalidateQueries({ queryKey: getList1QueryKey() })
+                void queryClient.invalidateQueries({ queryKey: getList2QueryKey() })
               })
               .catch(() => {
                 show(STRINGS.transactions.failRestore, { variant: 'error' })
@@ -368,7 +368,7 @@ function CategoryChips({
   onOpenInline: () => void
   inlineOpen: boolean
 }) {
-  const categories = useList(useMemo(() => ({ type }), [type]))
+  const categories = useList1(useMemo(() => ({ type }), [type]))
   const categoryItems = useMemo(
     () => (categories.data ?? []).filter((category) => category.archived !== true),
     [categories.data],

@@ -6,10 +6,10 @@ import {
   upsert as upsertTransaction,
   _delete as deleteTransactionRequest,
   useToday,
-  useList1,
+  useList2,
   useMe,
   getTodayQueryKey,
-  getList1QueryKey,
+  getList2QueryKey,
   getMeQueryKey,
   updateMe,
 } from '~/api/generated/pet'
@@ -20,7 +20,7 @@ import type {
   Transaction,
   UpsertTransactionRequest,
 } from '~/api/generated/model'
-import { List1Sort } from '~/api/generated/model'
+import { List2Sort } from '~/api/generated/model'
 import { ApiError, NetworkError } from '~/api/mutator'
 import { PageShell } from '~/components/layout/page'
 import { Button } from '~/components/ui/button'
@@ -65,8 +65,8 @@ export default function TodayPage() {
   const today = todayQuery.data
 
   const date = today?.date
-  const transactionQuery = useList1(
-    { from: date, to: date, sort: List1Sort.DATE_DESC, limit: 50 },
+  const transactionQuery = useList2(
+    { from: date, to: date, sort: List2Sort.DATE_DESC, limit: 50 },
     { query: { enabled: date != null } },
   )
   const transactions = useMemo(() => transactionQuery.data?.items ?? [], [transactionQuery.data])
@@ -77,7 +77,7 @@ export default function TodayPage() {
 
   const invalidateRelated = () => {
     void queryClient.invalidateQueries({ queryKey: getTodayQueryKey() })
-    void queryClient.invalidateQueries({ queryKey: getList1QueryKey() })
+    void queryClient.invalidateQueries({ queryKey: getList2QueryKey() })
   }
 
   const restoreMutation = useMutation({

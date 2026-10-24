@@ -4,9 +4,9 @@ import { X } from 'lucide-react'
 import {
   upsert1 as upsertBudget,
   delete1 as deleteBudgetRequest,
-  getList2QueryKey,
+  getList3QueryKey,
   getList1QueryKey,
-  getListQueryKey,
+  getList2QueryKey,
 } from '~/api/generated/pet'
 import type { Budget, BudgetPeriod, Category } from '~/api/generated/model'
 import { ApiError, NetworkError } from '~/api/mutator'
@@ -55,7 +55,7 @@ export default function BudgetDialog({
   const parsedAmount = parseAmount(amountInput)
 
   const invalidateAll = () => {
-    void queryClient.invalidateQueries({ queryKey: getList2QueryKey() })
+    void queryClient.invalidateQueries({ queryKey: getList3QueryKey() })
     void queryClient.invalidateQueries({ queryKey: getList1QueryKey() })
     void queryClient.invalidateQueries({ queryKey: ['/api/v1/today'] })
   }
@@ -70,7 +70,7 @@ export default function BudgetDialog({
     onSuccess: () => {
       show(STRINGS.budgets.saved, { variant: 'success' })
       invalidateAll()
-      void queryClient.invalidateQueries({ queryKey: getListQueryKey() })
+      void queryClient.invalidateQueries({ queryKey: getList2QueryKey() })
       onClose()
     },
     onError: (error) => show(errorText(error), { variant: 'error' }),
