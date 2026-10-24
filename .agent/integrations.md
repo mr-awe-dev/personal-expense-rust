@@ -25,8 +25,9 @@ are **not** implemented.
   (`web/src/lib/persist.ts`) and the offline outbox under `pet:outbox` (`web/src/lib/outbox.ts`, M5).
 - **Intl APIs**: currency and date formatting use the built-in `Intl` — no external locale or
   date library (`web/src/lib/format.ts`).
-- No analytics, no error tracking, no push notifications, no external fonts (the CSS references a
-  system font stack; no font is downloaded).
+- No analytics, no error tracking, no push notifications. **Self-hosted variable font since the
+  2026-10-24 re-skin**: `@fontsource-variable/plus-jakarta-sans` (latin subset, `font-display: swap`,
+  bundled by Vite and precached by the PWA — no third-party font CDN).
 
 ## Not implemented / Needs Investigation
 

@@ -18,11 +18,20 @@
 
 ## Test inventory
 
-### Web unit tests (Vitest) — 2 files, 9 tests
+### Web unit tests (Vitest) — 7 files, 43 tests
 - `web/src/lib/format.test.ts` — `formatRupiah`, `formatNumber`, date formatting (and that a
   `YYYY-MM-DD` string is not shifted across time zones).
 - `web/src/lib/parse-amount.test.ts` — `parseAmount` (`25k`, `1,5jt`, `2JT`, `1.5m`, `25 000`,
   rounding, invalid input) and `isValidAmount` bounds.
+- `web/src/lib/dates.test.ts` — zoned ISO date, ISO-week Monday start, addDays, greeting parts.
+- `web/src/lib/outbox.test.ts` — queue ordering, stop-on-retryable, drop-on-4xx, back-fill.
+- `web/src/lib/series.test.ts` — `mockSeries` deterministik 120 titik 0..1, `normalizeSeries`
+  min–max/flat/kosong, `downsample` (120 max + titik terakhir).
+- `web/src/lib/goals-store.test.ts` — CRUD localStorage `pet.goals.v1` + `goalPercent`
+  (28%/32% mock, clamp 0–100, target 0).
+- `web/src/features/insights/rules.test.ts` — `deriveInsight` (rise/fall/none, ambang 5%),
+  `insightHeadline`/`insightDetail`, `deriveSuggestions` (maks 4, over-budget, tanpa limit,
+  fallback).
 
 Coverage config lives in `web/vite.config.ts` (`provider: 'v8'`, excludes `src/api/generated`).
 
@@ -34,6 +43,22 @@ Coverage config lives in `web/vite.config.ts` (`provider: 'v8'`, excludes `src/a
 Config: `web/playwright.config.ts` — `testDir: ./e2e`, device `Pixel 7`, `baseURL` from
 `PET_BASE_URL` (default `http://localhost`), credentials from `PET_EMAIL` / `PET_PASSWORD`,
 `workers: 1`, `retries: 1` in CI.
+
+### Web visual QA (Playwright) — `web/tests/visual/`, 6 specs (2026-10-24)
+Config terpisah `web/playwright.visual.config.ts`: viewport **390×844**, `deviceScaleFactor: 2`,
+`reducedMotion: reduce`, `webServer` menjalankan `pnpm dev` (reuse jika sudah jalan). Tidak butuh
+API/stack — semua respons di-stub via `page.route` (`/api/v1/me`, `/summary**`, localStorage
+goals mock §10.1).
+- `qa.spec.ts` (4 specs): Dashboard `/ringkasan`, Insights `/insights`, Goals `/goals` —
+  screenshot ke `tests/visual/out/` (gitignored) + ukur `getBoundingClientRect` lewat
+  `data-qa` vs tabel §3.2 (toleransi ±4px: balance 240, metric 131, row 72, tick 30/32,
+  insight 310, suggestion 84, goal 134, add-goal 60, pill/badge 30, icon 50, hero 276,
+  overlap container −28, goal% 28/32) + spec overflow horizontal 320–1440px × 3 rute.
+- `smoke.spec.ts` (2 specs): screenshot 390px hari Ini/Transaksi/Kategori/Pengaturan/404 +
+  login (sesi 401) untuk pemeriksaan visual halaman non-referensi.
+
+Run: `pnpm exec playwright test --config playwright.visual.config.ts` (butuh `pnpm e2e:install`
+sekali bila browser belum terpasang).
 
 ### API tests (JUnit 5 + Spring Boot Test + Testcontainers)
 - `api/src/test/java/com/fastwork/expense/PostgresIntegrationTest.java` — abstract base with a

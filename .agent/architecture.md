@@ -70,9 +70,11 @@ web/src/
 ├── main.tsx              entry: registerSW → createRoot → AppProviders → RouterProvider
 ├── app/                  router.tsx, providers.tsx, outbox-sync-provider.tsx (M5), lazy-pages.ts
 ├── api/                  mutator.ts (hand-written fetch wrapper) + generated/ (Orval)
-├── features/             auth, today (real page), budgets (dialog), transactions (list + form), categories, summary (M3), settings (+ closing/backup/outbox sections), not-found
-├── components/           layout/ (app-shell, page: PageShell tone="hero"), ui/ (button, card, input, label, loader, states, tick-progress), cache-notice.tsx (M5), toast.tsx
-├── lib/                  cn, format, parse-amount, persist, query-client, strings, uuid-v7, dates (M3), outbox (M5)
+├── features/             auth, today (real page), budgets (dialog), transactions (list + form), categories, summary (M3 + §6.1 Dashboard re-skin), insights (baru, §6.2), goals (baru, §6.3), settings (+ closing/backup/outbox sections), not-found
+├── components/           layout/ (app-shell 5-item nav, page: PageShell tone="hero" hero-gradient), ui/ (button, card, input, label, loader, states, tick-progress, icon-button, pill, badge, icon-circle, list-row, skeleton, hexagon-icon), charts/ (spending-area-chart), cache-notice.tsx (M5), toast.tsx
+├── lib/                  cn, format, parse-amount, persist, query-client, strings, uuid-v7, dates (M3), outbox (M5), periods, series, goals-store, use-theme-color
+├── mocks/                §10.1 data mock (hanya test/QA visual)
+├── assets/               goals-hero.svg (ilustrasi orisinal §6.3)
 ├── styles/index.css      Tailwind v4 theme tokens
 └── test/setup.ts         Vitest setup (jest-dom, matchMedia stub)
 ```
@@ -83,13 +85,19 @@ cookie `fetch` and saves the response as an `<a download>` blob.
 
 ## Web M1/M2 UX structure
 
-- Routes: `/` (D27 hero header: greeting by device time via `lib/dates.ts`, teal gradient
-  `hero-teal`; daily-limit card with status chip + `TickProgress` bar, daily-budget rows, today's
-  transactions with edit/delete/undo, `DailyLimitDialog` PATCHing `/me`), `/transaksi` (list +
-  filters + totals + load-more), `/kategori` (categories/sources + budget chips →
-  `features/budgets/budget-dialog`), `/ringkasan` (M3: period presets via `lib/dates.ts`, KPI
-  cards with tinted icon circles (D27), donuts + share lists, `TickProgress` budget bars, trend +
-  grouped table via `features/summary/charts.tsx`), FAB → `/transaksi?add=1`.
+- Routes (sejak re-skin 2026-10-24, D32): `/` = **Hari Ini** (struktur §6.1 penuh sejak follow-up
+  hari yang sama: hero-gradient band, header nama + Sparkles + avatar, sapaan `greetingPart()`,
+  kartu "Sisa hari ini" radius-xl shadow-card + Badge status + TickProgress, budget rows &
+  transaction rows ala baris §6.1; responsif md 2 kolom `1.05fr/0.95fr`, max-w 1120 lg),
+  `/transaksi` (list + filters + totals + load-more), `/kategori` (categories/sources + budget chips →
+  `features/budgets/budget-dialog`), `/ringkasan` = **Dashboard §6.1** (hero gradient band ±360px,
+  header nama + Sparkles→`/insights` + avatar inisial→`/pengaturan`, sapaan, kartu Total Balance
+  240px dengan pill periode → bottom-sheet + `SpendingAreaChart` dari `trend` API, Income/Expense
+  131px, Spending Overview grid `36|84|1fr|40`; plus sisa fitur v5: donut share, budget vs actual,
+  tren, grouped table via `features/summary/charts.tsx`), **`/insights` §6.2** (insight card 310px
+  + suggestion rows 84px, konten dihitung `features/insights/rules.ts` D33), **`/goals` §6.3**
+  (hero sky 276px + container −28px + goal item 134px + Add Goal 60px; `lib/goals-store.ts`
+  localStorage D34), FAB → `/transaksi?add=1`.
 - `features/transactions/transaction-form.tsx` is a mount/unmount dialog used for quick-add and
   edit (`onSaved` optional callback for host pages); it generates UUIDv7 ids (`lib/uuid-v7.ts`) for
   new transactions, keeps chips of the type-matched categories, supports inline category creation, a

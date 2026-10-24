@@ -36,6 +36,21 @@ Indonesian. Code identifiers are English.
   `web/src/styles/index.css`).
 - Touch targets ≥ 44 px via the `tap-target` Tailwind utility (2.75 rem).
 - Design tokens only — no literal hex in components; colors live in `web/src/styles/index.css`.
+  Since 2026-10-24 the normative visual source is `docs/ui-ux-finance-mobile-first.md` (D32):
+  §3 raw tokens + §3.4 shadcn mapping, 14 typography tokens in `@theme` (`text-display` …
+  `text-caption`), radius `--r-xl/lg/md`, `hero-gradient`/`sky-gradient` utilities. Components
+  use `text-text-strong`/`text-text-muted`/`bg-bg-surface`/`bg-bg-muted`/`primary-500` and the
+  kategori palette — never teal, never ad-hoc sizes (§3.2 dimensions, ±4px tolerance).
+- UI primitives live in `web/src/components/ui/` (`button` pill variants inline/full,
+  `icon-button` 50×50 tone onHero/default, `card` radius/tone/shadow, `pill`/`pill-button` h30
+  with 44px ::after tap expansion, `badge`, `icon-circle` (ikon = 50% diameter), `tick-progress`
+  (§9.2 clip-path, vars `--c`/`--p`), `list-row`, `skeleton`, `hexagon-icon` custom SVG §8).
+  Charts in `web/src/components/charts/` (`spending-area-chart` §9.1).
+- Visual QA hooks: measurable elements carry `data-qa="…"` attributes consumed by
+  `web/tests/visual/qa.spec.ts` (`getBoundingClientRect` vs §3.2). Screenshots go to
+  `web/tests/visual/out/` (gitignored).
+- Money figures use `tabular-nums`; compact display via `formatRupiahCompact`; signed percents via
+  `formatSignedPercent` (`lib/format.ts`).
 - All user-facing copy lives in `web/src/lib/strings.ts`; add new strings there, not inline.
 - Route pages are `export default` and loaded through `web/src/app/lazy-pages.ts` with `React.lazy`.
 - ESLint ignores `dist`, `dev-dist`, `coverage`, `src/api/generated`.

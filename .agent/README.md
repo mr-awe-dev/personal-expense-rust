@@ -12,7 +12,11 @@ This is the index and workflow for the persistent project knowledge base. OpenCo
   committed 2026-10-23/24** (M2 `527ac35`+`d1aa318`, M3 `1900d9e`+`08148cf`, M4 `7718a6d`+
   `91c3a83`), and **M5 (backup.json + merge import, login rate limit, offline outbox, restore
   drill) was implemented and validated on 2026-10-24** (API **102/102**, web 25/25 + 128.7 kB,
-  Compose restore drill passed — see the "M5 implementation pass" in `task-history.md`).
+  Compose restore drill passed — see the "M5 implementation pass" in `task-history.md`), and the
+  **full visual re-skin per `docs/ui-ux-finance-mobile-first.md`** (teal → blue §3, Dashboard/
+  AI Insights/Goals §6 + primitives + chart + visual QA 6/6) was implemented and validated the
+  same day (web **43/43** + 130.8 kB; see "Visual re-skin" in `task-history.md`), and **committed
+  2026-10-24** (`6208d51` + `6737fdd` + this docs commit).
   Every meaningful area of the repository has been read. Remaining limitations: Playwright e2e was
   not run locally — see "Remaining gaps".
 - **Verified root-level observations:** The root contains `api/` (Maven/Spring Boot, **not** a pnpm
@@ -222,6 +226,13 @@ Ordered; re-verify against source before acting on any item.
 12. **Push the repository** — still blocked until the push credentials (403 `yand06`) are fixed;
     re-attempted 2026-10-24 and still denied. `multi-instance Redis for the limiter` stays a
     hypothetical scaling note (D30), not an active task.
+13. ~~**Commit the re-skin work**~~ — **Done** (2026-10-24): `6208d51` (ops/db-port),
+    `6737fdd` (web re-skin + error-state + docs normatif), `docs(agent)` (this). **Note:** the
+    working tree still holds an uncommitted real `DB_PASSWORD` default in
+    `api/src/main/resources/application.yml` (redacted from the commit) — move it to env or
+    `infra/.env` before any future `git add -A`. Lighthouse mobile (checklist item terakhir §15)
+    has not been run; `docs/reference/*.png` absent so §13.2 side-by-side was skipped — screenshots
+    ready in `web/tests/visual/out/` (gitignored) for the user's visual comparison.
 
 ## Required task workflow
 

@@ -218,3 +218,22 @@ Implemented by `web/src/lib/outbox.ts` + `web/src/app/outbox-sync-provider.tsx`:
   "Kosongkan antrean" (ConfirmDialog) clearing `pet:outbox`.
 - Everything else stays online-only per spec — budgets, category management (delete/archive), the
   closing flow, profile change, backup create/import fail with the offline toast when offline.
+
+## Client-side rules from the 2026-10-24 visual re-skin (D32–D34)
+
+These live in the web client only; the API and spec v5 are untouched.
+
+- **Dashboard balance change** (`features/summary/summary-page.tsx`): the pill % beside the month
+  label = expense change vs the previous equal-length period; the badge beside the value =
+  **Total Balance (net) change** vs that period — both from a second `useSummary` over
+  `previousRange()` (`lib/periods.ts`). Negative → red badge, positive → mint badge ([EKSTENSI]
+  §10).
+- **Spending chart** = the `trend` series of the selected period, min–max normalized
+  (`lib/series.ts`); the §9.1 anchor curve is mock-only (`src/mocks/`).
+- **Insights** (`features/insights/rules.ts`, D33): headline = largest ±≥5% swing in
+  `expenseByCategory` current vs previous period (rise/fall); detail = summed budget overspend
+  (`remaining < 0`) or a generic line; suggestions ≤4, derived from over-budget categories,
+  near-limit (≥80%), the rise swing, a missing daily limit, or the top share — never hardcoded,
+  never dependent on an external AI service.
+- **Goals** (D34): `goalPercent = saved / target` clamped 0–100 (never the doc's example numbers);
+  persisted per-device in `localStorage['pet.goals.v1']` — not in `backup.json`, no API yet.

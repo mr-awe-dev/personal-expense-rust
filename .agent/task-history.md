@@ -534,3 +534,164 @@ running Compose stack, then re-check every queue item.
 section), `known-issues.md` (environment notes: CLI-vs-`exec`, `principal_name`, Compose exercised),
 `deployment.md` (CLI `run` not `exec`), `task-history.md`.
 
+## 2026-10-24 — Error-state UI redesign (DBeaver port + UI follow-ups)
+
+**Scope:** two small user requests: (1) expose the Compose Postgres to host-side GUI tools, and
+(2) replace the plain red alert `ErrorState` with a professional/modern design.
+
+**Actions**
+- `infra/docker-compose.yml`: service `db` now publishes `127.0.0.1:${DB_EXPOSE_PORT:-5433}:5432`
+  (host-only for DBeaver; verified via `Test-NetConnection` + psql). Documented in `deployment.md`
+  and `configuration.md`.
+- `web/src/components/ui/states.tsx` rewritten: `ErrorState` now renders a centered card
+  (`rounded-2xl bg-card`) with a soft teal icon circle, variant title + API message, an optional
+  status pill (`404 · NOT_FOUND`), and a pill "Coba lagi" outline button. The visual variant is
+  derived from the thrown error: `NetworkError` → CloudOff, `ApiError` 404 → SearchX,
+  401 → LogIn, 403 → ShieldX, 429 → Timer, ≥500 → ServerCrash, generic → AlertCircle; titles from
+  `STRINGS.errors.state`. All seven `ErrorState` call sites (today ×2, transactions, categories,
+  summary ×2, closing preview) now pass `error={query.error}` so the variant resolves.
+- Visual verification: Playwright script (route-intercepted `/api/v1/**` → 404, `/me` mocked as
+  authed) screenshot all five pages against the live `http://localhost` build — consistent modern
+  rendering everywhere.
+- Also confirmed for the record: the 404 message "Endpoint tidak ditemukan" originates in
+  `api/src/main/java/com/fastwork/expense/common/GlobalExceptionHandler.java`
+  (`handleNoHandler`/`handleNoResource`), so the SPA was faithfully rendering the API's own
+  response; the dev-server proxy target (`vite.config.ts` `PET_API_TARGET`, default
+  `http://localhost:8080`) is NOT published on the host — use `PET_API_TARGET=http://localhost`
+  for `pnpm dev`, or open the Caddy-served `http://localhost` directly.
+
+**Validation actually performed**
+| Command | Result |
+|---|---|
+| `pnpm --filter @pet/web typecheck` / `lint` / `test` / `build:check` | all green (lint 0; 25 tests; initial JS 128.7 kB gzip unchanged) |
+| Playwright screenshot drill (5 pages, intercepted 404) | passed — modern error card on every page |
+| `docker compose up -d db` + `Test-NetConnection 127.0.0.1 -Port 5433` | db recreated healthy, host port reachable |
+
+**Memory updated:** `deployment.md`, `configuration.md` (DB_EXPOSE_PORT), `task-history.md`.
+
+## 2026-10-24 — Visual re-skin per `docs/ui-ux-finance-mobile-first.md` (v3 NORMATIF)
+
+**Scope:** replace the teal design system with the normative blue mobile-first spec (§3 tokens,
+§3.4 shadcn mapping, §6 tiga layar, §14 urutan kerja). Functional spec v5 tetap sumber data/fitur/
+perilaku — tidak ada fitur yang dihapus/diubah.
+
+**Actions**
+- **Token & font** (`web/src/styles/index.css` ditulis ulang): seluruh §3 (`--primary-500:#0DB1E8`,
+  kategori pink/red/purple/orange/mint, `--chart-line`, hero/sky gradient, radius 30/24/22,
+  shadow, tick 1.5/3px) + §3.4 mapping shadcn; `@theme` Tailwind v4 dengan 14 token tipografi
+  §3.1 (display 32/38/600 … caption 12/16) + skala `lg` +20% via CSS; font
+  `@fontsource-variable/plus-jakarta-sans` (sudah ada di package.json working-tree); `hero-teal`
+  dihapus → `hero-gradient`/`sky-gradient` utility; `.tick` (§9.2 clip-path) + `.skeleton`
+  shimmer + `.chart-area` (§9.1). `index.html`/manifest PWA: theme-color `#F5F7FA`/`#0DB1E8`.
+- **Primitif baru** (`web/src/components/ui/`): `icon-button.tsx` (50×50, tone onHero/default),
+  `pill.tsx` (Pill + PillButton tinggi 30, tap-target 44 via ::after), `badge.tsx` (red/green/
+  neutral), `icon-circle.tsx` (7 tone, ikon 50% diameter), `list-row.tsx`, `hexagon-icon.tsx`
+  (custom SVG §8), `skeleton.tsx`; `button.tsx` (pill, variant primary, size inline 46/full 60),
+  `card.tsx` (radius xl/lg/md, tone surface/muted, tanpa border), `tick-progress.tsx` (var --c/--p),
+  `input.tsx` (pill bg-muted). `spending-area-chart.tsx` (§9.1: layer area CSS tekstur + clipPath
+  objectBoundingBox + garis non-scaling-stroke 1.75, `useMemo`, ≤120 titik) + `lib/series.ts`
+  (anchor mock §9.1, mulberry32 noise ±4%, normalizeSeries, downsample).
+- **Dashboard** (`features/summary/summary-page.tsx` ditulis ulang): §6.1 lengkap — header nama
+  + Sparkles→/insights + avatar inisial→/pengaturan, sapaan `greetingPart()`, kartu Total Balance
+  240px (pill periode → bottom-sheet §6.1.3, badge perubahan vs periode sebelumnya dari
+  `useSummary` periode sebelumnya via `lib/periods.ts`), chart area dari `trend` API
+  (normalisasi min–max), Income/Expense 131px (IconCircle neutral + ArrowUpRight→filter),
+  Spending Overview grid `36|84|1fr|40` (tick 30px, ikon heuristik nama→CreditCard/Truck/
+  ConciergeBell/ReceiptText/CircleDollarSign, palet §6.1 ungu/oranye/mint/biru/pink). Sisa fitur
+  v5 (donut share, budget vs actual, tren, tabel) dipertahankan dengan bahasa visual sama.
+- **AI Insights** (rute baru `/insights`, `features/insights/`): §6.2 — insight card 310px
+  (IconCircle 52 primarySolid Banknote, headline 2 baris, detail, View details 46px) +
+  suggestion rows 84px (IconCircle 40, ChevronRight). Konten **dihitung dari data nyata**
+  (`rules.ts`: deriveInsight bandingkan expenseByCategory periode kini vs sebelumnya, ambang 5%;
+  deriveSuggestions dari overspend budget/near-limit/kenaikan/tanpa-limit harian; fallback lokal).
+  Skeleton saat loading (§11). Teks lewat STRINGS (id).
+- **Goals** (rute baru `/goals`, `features/goals/`): §6.3 — hero sky-gradient `safe+276` + awan
+  inline SVG + ilustrasi **aset orisinal** `src/assets/goals-hero.svg` (placeholder SVG: bola
+  gradien, segitiga, pensil, tablet, bintang — bukan karakter referensi), container −28px,
+  goal item 134px (IconCircle ClipboardPen 36, subteks saved/target, persen berwarna sama dengan
+  bar, TickProgress 32 menempel dasar), Add Goal 60px fullWidth. **Goals adalah [EKSTENSI]
+  fitur** (tidak ada di spec v5): persistensi lokal `lib/goals-store.ts` (localStorage
+  `pet.goals.v1`, UUIDv7, goalPercent dihitung saved/target clamp 0–100) + GoalDialog
+  (tambah/ubah/hapus, pilih tone).
+- **Shell & router**: `app-shell.tsx` nav 5 item (Hari Ini/Transaksi/Ringkasan/Insights/Goals,
+  tinggi 64, radius atas 24, aktif primary-500, tanpa backdrop-blur); router + lazy-pages tambah
+  `/insights` `/goals`; `lib/use-theme-color.ts` (meta per rute §3.3); `page.tsx` PageShell hero
+  pakai `hero-gradient`, header pt `safe+22`, max-w 640 sm.
+- **Halaman lain** (bahasa visual sama, perilaku tak berubah): today/transactions/categories/
+  settings/login/404/form/dialog — token warna baru (text-text-strong/muted, bg-bg-surface/muted,
+  primary-500, mint/orange/red/purple/pink), segmented control jadi pill bg-muted, kartu baris
+  transaksi 2-judul (nama + subteks tanggal·kategori), chip budget pindah ke baris kedua
+  (perbaikan clipping), ErrorState/EmptyState/toast/cache-notice/outbox reskin, skeleton loading
+  di today/transactions/categories.
+- **Breakpoint §5**: md 2 kolom Dashboard (kiri balance+metric, kanan spending) & suggestion &
+  goal grid; chart height 170→220(md)→260(lg); balance card 240→290→330.
+- **QA §13**: `playwright.visual.config.ts` (390×844, dsf2, reducedMotion, webServer vite dev) +
+  `tests/visual/qa.spec.ts` — stub `/api/v1/me` + `/summary**` (kini vs lalu) + localStorage goals
+  mock §10.1; screenshot ke `tests/visual/out/` (gitignored); ukur getBoundingClientRect vs §3.2
+  ±4px: balance 240, metric 131×173, row 72, tick 30/32, insight 310, suggestion 84, goal 134,
+  add-goal 60, pill/badge 30, icon/avatar 50, hero 276, container overlap −28, goal% 28/32.
+  Overflow test 320–1440 × 3 rute = 0px. `smoke.spec.ts` screenshot 6 halaman lain.
+- **Unit tests baru**: `lib/series.test.ts` (4), `features/insights/rules.test.ts` (8),
+  `lib/goals-store.test.ts` (4) — Vitest total 43.
+- Perbaikan selama QA: pill pakai perubahan expense (bukan balance) sesuai §10; subtitle hero
+  Dashboard; headline insight template id lebih pendek (line-clamp 2); metric value fallback
+  text-card-title saat string >8 char; `summary**` route glob (bukan `summary*`);
+  `tsconfig.e2e.json` + eslint include `tests/visual`.
+
+**Validation actually performed**
+| Command | Result |
+|---|---|
+| `pnpm typecheck` | passed |
+| `pnpm lint` | passed (0 error) |
+| `pnpm test` | passed — 7 files, **43/43** |
+| `pnpm build:check` | passed — initial JS **130.8 kB** gzip (budget 150) |
+| `pnpm exec playwright test --config playwright.visual.config.ts` | passed — **6/6** (3 layar QA + overflow + 2 smoke), 1 iterasi per layar |
+| Screenshot inspection 390×844 | Dashboard/Insights/Goals + 6 smoke — sesuai §6/§3.2 |
+
+**Not run:** `docs/reference/*.png` does not exist → §13.2 side-by-side skipped; Lighthouse mobile
+not run.
+
+**Committed:** 2026-10-24 — `6208d51 feat(ops): publish db port on localhost for gui tools` (the
+pending DBeaver-port + application.yml changes; the DB_PASSWORD default with the real secret that
+was sitting in the working tree was **redacted from the commit** — `${DB_PASSWORD:expense}` — and
+left uncommitted locally for the user's bare dev run), `6737fdd feat(web): re-skin ui per
+docs/ui-ux-finance-mobile-first.md` (59 files; includes the error-state UI variants), and
+`docs(agent)` (this commit).
+
+**Memory updated:** `task-history.md`, `testing.md`, `decisions.md` (D32–D34), `README.md` (queue).
+
+## 2026-10-24 — Hari Ini re-skin ke bahasa visual Dashboard + responsif desktop
+
+**Scope:** user request — "bagian hariannya juga tampilannya seperti pada ringkasan dan harus
+responsif untuk desktop juga".
+
+**Actions**
+- `web/src/features/today/today-page.tsx` ditulis ulang: struktur §6.1 penuh — hero-gradient band
+  ±360px, header (nama user + IconButton Sparkles→/insights + avatar inisial→/pengaturan),
+  sapaan `greetingPart()`, `useThemeColor('#0DB1E8')`. Kartu "Sisa hari ini" jadi `Card radius=xl
+  shadow=card` ala kartu Total Balance (label muted + **Badge** status AMAN/WASPADA/MELEBIHI dengan
+  ikon, nilai `value-xl`, TickProgress 32px, "Ubah batas harian" link kecil); state tanpa-limit
+  jadi kartu serupa (IconCircle TimerReset + Button primary inline). "Budget harian per kategori"
+  dan "Transaksi hari ini" jadi section `text-section` + baris `--r-md` shadow-soft dengan
+  IconCircle 36 (ikon heuristik `lib/category-icon.ts`), TickProgress full-width + subteks
+  spent/limit (persis pola goal item §6.3), dan baris transaksi 2-judul ala halaman Transaksi.
+  FAB/nav/undo/offline-path tidak berubah (perilaku spec v5 utuh).
+- **Responsif §5**: kontainer `max-w-[1120px]` (lg), padding `sm:px-6`; `md:grid-cols-[1.05fr_0.95fr]`
+  — kiri kartu batas, kanan budget+transaksi (pola 2-kolom Dashboard). Skeleton loading 2 kolom.
+- Helper `categoryIcon`/`initialsOf` diekstrak dari summary-page ke **`lib/category-icon.ts`**
+  (dipakai Dashboard + Hari Ini); `Badge` dapat tone `orange` (status WASPADA).
+- QA: `smoke.spec.ts` tambah spec "Hari Ini responsif" — cek overflow 320–1440 + screenshot
+  desktop 1280 (`smoke-today-desktop.png`).
+
+**Validation actually performed**
+| Command | Result |
+|---|---|
+| `pnpm typecheck` / `lint` / `test` | passed (43/43) |
+| `pnpm build:check` | passed — initial JS 130.8 kB gzip (budget 150) |
+| `pnpm exec playwright test --config playwright.visual.config.ts` | passed — **7/7** (3 QA layar + overflow + 3 smoke + Hari-Ini-responsif) |
+
+**Committed:** same day as part of `6737fdd` (user approved: "harian tetap harian, tampilan ikut
+ringkasan; commit dan push").
+
+**Memory updated:** `task-history.md`, `architecture.md` (routes), `coding-conventions.md`.
+

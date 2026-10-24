@@ -64,22 +64,29 @@ Repository-relative paths only. Files not listed are either trivial or build out
 | `web/src/features/today/today-page.tsx` | "Hari Ini": daily-limit card (progress + status chip), daily-budget rows, today's transactions (edit/delete/undo), `DailyLimitDialog` → `PATCH /me {dailyLimit}` (M2) |
 | `web/src/features/transactions/transactions-page.tsx` | Transaction list: filters (type/from/to/q), sort, totals row, keyset "Muat lagi", delete + undo (M1) |
 | `web/src/features/transactions/transaction-form.tsx` | Quick-add/edit dialog: type toggle, category chips, inline category create, UUIDv7 id, undo; optional `onSaved` callback (M1+M2) |
-| `web/src/features/summary/` | `summary-page.tsx` (M3 real page: period presets, KPI, donuts, budget bars, trend, grouped table), `charts.tsx` (hand-rolled SVG Donut + TrendChart), `palette.ts` (segment colors) |
+| `web/src/features/summary/` | `summary-page.tsx` (M3 + §6.1 Dashboard re-skin 2026-10-24: hero, balance card 240px + SpendingAreaChart, metric cards, Spending Overview, plus donut/budget/tren/tabel v5), `charts.tsx` (hand-rolled SVG Donut + TrendChart), `palette.ts` (kategori tones §3) |
+| `web/src/features/insights/` | §6.2 (baru): `insights-page.tsx` (insight card 310px + suggestion rows 84px), `rules.ts` (+`rules.test.ts`) — headline/suggestion dihitung dari data nyata (D33) |
+| `web/src/features/goals/` | §6.3 (baru): `goals-page.tsx` (hero sky + container −28 + goal items + Add Goal), `goal-dialog.tsx` (create/edit/delete) |
 | `web/src/features/settings/closing-section.tsx` | M4 archive section: close-period card (preview + range + confirm dialog) and history card (download via `lib/download-closing.ts`, reopen, delete-data with mandatory `HAPUS` confirm) |
 | `web/src/features/settings/backup-section.tsx` | M5-A "Cadangan & Data": `exportBackupJson()` blob download + file-input import with version check & confirm |
 | `web/src/features/settings/outbox-section.tsx` | M5-C "Sinkronisasi Offline": status/online chip, manual flush, confirm-guarded queue clear |
 | `web/src/components/cache-notice.tsx` | M5: `OfflineCacheNotice` ("Data per <waktu>") + `OfflineBadge` row chip |
 | `web/src/features/{settings,not-found}/` | Route pages (settings placeholder) |
 | `web/src/components/layout/` | `app-shell.tsx` (skip link, FAB → `/transaksi?add=1`, bottom nav with Kategori), `page.tsx` (`PageShell`, `PlaceholderNotice`) |
-| `web/src/components/ui/` | `button.tsx`, `card.tsx` (rounded-2xl + soft shadow), `input.tsx`, `label.tsx`, `loader.tsx`, `states.tsx`, `tick-progress.tsx` (barcode bar, D27) |
+| `web/src/components/ui/` | `button.tsx` (pill, variant primary size inline 46/full 60), `card.tsx` (radius xl/lg/md, tone surface/muted, tanpa border), `input.tsx` (pill bg-muted), `label.tsx`, `loader.tsx`, `states.tsx`, `tick-progress.tsx` (§9.2 clip-path, vars `--c`/`--p`), `icon-button.tsx` (50×50 tone onHero/default), `pill.tsx` (Pill + PillButton h30 + tap 44 ::after), `badge.tsx`, `icon-circle.tsx` (7 tone, ikon 50% diameter), `list-row.tsx`, `skeleton.tsx`, `hexagon-icon.tsx` (custom SVG §8) |
+| `web/src/components/charts/` | `spending-area-chart.tsx` (§9.1: layer area CSS tekstur + clipPath objectBoundingBox + garis non-scaling-stroke 1.75) |
 | `web/src/components/toast.tsx` | Toast provider/hook (`useToast`) |
-| `web/src/lib/` | `cn.ts`, `dates.ts` (Intl timezone math + ISO-week Monday, M3), `download-closing.ts` (XLSX blob download, M4), `outbox.ts` (+`outbox.test.ts`, M5: `pet:outbox` queue, flush, optimistic helpers), `format.ts`, `parse-amount.ts`, `persist.ts`, `query-client.ts`, `strings.ts`, `uuid-v7.ts` |
-| `web/src/styles/index.css` | Tailwind v4 theme tokens (oklch), safe-area + tap-target utilities |
+| `web/src/lib/` | `cn.ts`, `dates.ts` (Intl timezone math + ISO-week Monday, M3), `periods.ts` (resolveRange/previousRange untuk Dashboard & Insights), `download-closing.ts` (XLSX blob download, M4), `outbox.ts` (+`outbox.test.ts`, M5: `pet:outbox` queue, flush, optimistic helpers), `series.ts` (+`series.test.ts`, §9.1 mock anchors/normalize/downsample), `goals-store.ts` (+`goals-store.test.ts`, D34 localStorage `pet.goals.v1`), `use-theme-color.ts` (§3.3 meta per rute), `format.ts`, `parse-amount.ts`, `persist.ts`, `query-client.ts`, `strings.ts`, `uuid-v7.ts` |
+| `web/src/mocks/` | `index.ts` — §10.1 data mock (hanya test/QA visual, bukan runtime) |
+| `web/src/assets/` | `goals-hero.svg` — ilustrasi hero Goals **orisinal** (placeholder SVG, bukan karakter referensi) |
+| `web/src/styles/index.css` | §3 tokens (hex) + §3.4 shadcn mapping + `@theme` Tailwind v4 (14 token tipografi §3.1, radius, shadow) + utilities `hero-gradient`/`sky-gradient`/`tap-target`/`safe-bottom` + `.tick`/`.chart-area`/`.skeleton`; font `@fontsource-variable/plus-jakarta-sans` |
 | `web/src/test/setup.ts` | Vitest setup |
-| `web/src/lib/{format,parse-amount,dates}.test.ts` | Vitest unit tests (format/parse + dates, 14 total) |
+| `web/src/lib/{format,parse-amount,dates,series,goals-store}.test.ts`, `web/src/features/insights/rules.test.ts` | Vitest unit tests (43 total, 7 files) |
 | `web/src/lib/outbox.test.ts` | Vitest unit tests for the outbox helpers (10, M5-C; memory storage injection) |
 | `web/e2e/auth.spec.ts` | Playwright specs (login, wrong password, settings profile) |
 | `web/playwright.config.ts` | Pixel 7 device, `PET_BASE_URL` (default `http://localhost`), `testDir: ./e2e` |
+| `web/playwright.visual.config.ts` | §13 QA visual: 390×844, dsf2, reducedMotion, webServer `pnpm dev` |
+| `web/tests/visual/{qa,smoke}.spec.ts` | QA dimensi §3.2 via `data-qa` + getBoundingClientRect (±4px), overflow 320–1440, smoke screenshot; output `web/tests/visual/out/` (gitignored) |
 | `web/scripts/check-bundle-size.mjs` | Enforces 150 kB gzip initial-JS budget from `dist/.vite/manifest.json` |
 | `web/eslint.config.js` | Flat config: typescript-eslint (type-checked), jsx-a11y, react-hooks, react-refresh, prettier |
 | `web/.prettierrc.json` | No semicolons, single quotes, trailing commas, width 100, tailwind plugin |
@@ -92,7 +99,7 @@ Repository-relative paths only. Files not listed are either trivial or build out
 |---|---|
 | `docs/Functional_Specification_Personal_Expense_Tracker_v5_SpringBoot.md` | **Authoritative product spec v5** (337 lines): architecture, data model, endpoint table, business rules §10, tech stack §9, milestones §11, decisions §12 |
 | `docs/openapi.json` | Generated OpenAPI 3.1 contract (committed; CI enforces no drift) |
-| `docs/SKILL-UI-UX.md` | Separate UI/UX skill document for a *different* finance app design (AI Insights/Goals). Reference images `docs/reference/*.png` are **absent**; palette conflicts with the implemented theme — treat as inspiration, not truth (see `known-issues.md`) |
+| `docs/ui-ux-finance-mobile-first.md` | **NORMATIVE visual spec v3** (367 lines, since 2026-10-24, D32): §3 tokens, §3.2 dimensions, §6 tiga layar, §9 chart/tick, §14 urutan kerja, §15 checklist. Menggantikan `docs/SKILL-UI-UX.md` (dihapus) dan tema teal. `docs/reference/*.png` tetap **absen** — QA dari angka dokumen (§13.1) |
 
 ## `infra/`
 

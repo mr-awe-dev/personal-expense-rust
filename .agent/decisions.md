@@ -146,18 +146,20 @@ budgets keeps one consistent budget-vs-actual answer per range.
 (D24) remains the authoritative daily-limit view.
 *Status:* **Implemented and tested in M3 (2026-10-24).**
 
-### D27 — Reference-image UI patterns were adopted; the teal identity stands (2026-10-24)
+### D27 — Reference-image UI patterns were adopted; the teal identity stands (2026-10-24) — **Superseded by D32 (2026-10-24)**
 `docs/referensi-ui.webp` + `SKILL-UI-UX.md` (non-normative) were compared against the implemented
 UI and the user chose "adopt the patterns, keep teal": pattern-level borrowings only —
-TickProgress barcode bars (`web/src/components/ui/tick-progress.tsx`, CSS `.tick-progress` +
+TickProgress barcode bars (`web/src/components/ui/tick-progress.tsx`, CSS `.tick` +
 `--tick-*` tokens in `web/src/styles/index.css`, clip-path not scaleX, reduced-motion safe), a
-hero gradient header via `PageShell tone="hero"` (`web/src/components/layout/page.tsx`, the
-`hero-teal` utility), device-time greeting (`lib/dates.ts greetingPart`), and reference-style KPI
+hero gradient header via `PageShell tone="hero"` (`web/src/components/layout/page.tsx`),
+device-time greeting (`lib/dates.ts greetingPart`), and reference-style KPI
 cards with tinted icon circles in the summary page (lucide icons — already a dependency).
 *Trade-off:* at ~14px height the ticks read as texture rather than a barcode; the blue palette,
 AI-Insights/Goals screens, and per-route theme-color remain out of scope (the functional spec v5
 has no such features; teal + Indonesian strings stay the source of truth).
-*Status:* **Implemented on 2026-10-24.**
+*Status:* **Implemented 2026-10-24; the palette half of this decision was reversed the same day by
+D32** (the patterns — TickProgress, hero gradient, greeting, icon circles — survive inside the new
+blue token system).
 
 ### D28 — M4 closing semantics: archive log is disposable for reopen, permanent for delete-data (2026-10-24)
 Reopen (`POST /closings/:id/reopen`) clears `transactions.closing_id` and **deletes the `closings`
@@ -213,6 +215,37 @@ with a failure toast so bad data cannot wedge the queue; a `404` on `tx-delete` 
 online-only per spec (their NetworkErrors surface as the plain offline toast).
 *Status:* **Implemented and tested in M5-C** (`outbox.test.ts` 10 tests; forms/today/transactions/
 settings wired).
+
+### D32 — Visual system normative source is `docs/ui-ux-finance-mobile-first.md` (2026-10-24)
+The teal design (`--primary: oklch(0.51 0.1 185)`) is **replaced** by the blue mobile-first token
+set (§3: `--primary-500:#0DB1E8`, kategori pink/red/purple/orange/mint, `--chart-line:#D6407F`,
+radius 30/24/22, Plus Jakarta Sans, 14 token tipografi §3.1). `web/src/styles/index.css` carries
+both the raw tokens and the §3.4 shadcn mapping, so Radix/shadcn behavior & a11y are kept while
+all styling follows the tokens; components must not use raw hex. Functional spec v5 remains the
+source of truth for data/features/routes/behavior.
+*Rationale:* user directive — the doc is normative for everything visual and was measured from
+the reference images (390px basis, ±4px tolerance).
+*Trade-off:* white-on-`--primary-500` contrast ≈2.5:1 is kept deliberately for visual fidelity
+(§12 allows it; text on buttons ≥16px/500); `--primary-600:#0779A8` stays available if an a11y
+audit is demanded.
+
+### D33 — Insights content is computed locally from real API data (2026-10-24)
+`features/insights/rules.ts` derives the headline (largest ±5% swing in `expenseByCategory`
+current vs previous equal-length period via `lib/periods.ts`), the detail line (summed budget
+overspend), and ≤4 suggestion rows (over-budget, near-limit, rise swing, missing daily limit,
+top-category fallback). No external AI service; rendering never depends on one (§10).
+*Rationale:* spec v5 has no AI endpoint; the doc allows "aturan lokal atau layanan AI".
+*Trade-off:* heuristics are simple; a future service can replace `rules.ts` alone.
+
+### D34 — Goals is a client-side [EKSTENSI] feature on localStorage (2026-10-24)
+`/goals` (§6.3) has no spec-v5/API backing, so goals persist in
+`localStorage['pet.goals.v1']` (`lib/goals-store.ts`, UUIDv7 ids, `goalPercent = saved/target`
+clamped — never hardcoded, §10). The hero illustration is an **original** SVG asset
+(`src/assets/goals-hero.svg`), not the reference character (§1.6, rule 6).
+*Rationale:* the doc mandates the Goals screen visually but the backend spec must not be
+extended without a user decision; localStorage keeps it reversible.
+*Trade-off:* goals are per-device and not in `backup.json`; promoting to an API feature would
+need a migration + endpoints.
 
 ## Deferred
 

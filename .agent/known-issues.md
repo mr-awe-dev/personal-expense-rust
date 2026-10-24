@@ -87,14 +87,15 @@ The five root scripts used `pnpm --filter @pet-web`, but the workspace package i
 (confirmed: `pnpm --filter @pet-web lint` printed "No projects matched the filters"). Fixed to
 `pnpm --filter @pet/web …`; `pnpm test` and `pnpm lint` from the root now run against `@pet/web`.
 
-### `docs/SKILL-UI-UX.md` did not match this project (formerly issue 1)
+### `docs/SKILL-UI-UX.md` did not match this project (formerly issue 1) — **resolved 2026-10-24**
 The document described a different finance app (Dashboard / AI Insights / Goals with a blue
 `--primary-500: #0DB1E8` palette and custom SVG charts) and required reference images at
-`docs/reference/*.png` that did not exist. The implemented project uses teal tokens
-(`--primary: oklch(0.51 0.1 185)` in `web/src/styles/index.css`) and Radix/shadcn-style components.
-*Fix:* the file was kept as a historical/non-normative reference and a prominent notice was added at
-the top explaining the mismatch. The functional spec v5 and the existing tokens/components remain
-the source of truth.
+`docs/reference/*.png` that did not exist. It was first marked non-normative (2026-10-23), then the
+user supplied the corrected normative version `docs/ui-ux-finance-mobile-first.md` (v3) and the old
+file + `docs/referensi-ui.webp` were **deleted**. The teal tokens (`--primary: oklch(0.51 0.1 185)`)
+were replaced by the blue §3 token set on 2026-10-24 (decision D32) — see the "Visual re-skin" entry
+in `task-history.md`. `docs/reference/*.png` remains absent; QA runs from the document numbers
+(§13.1).
 
 ## Environment notes (updated 2026-10-23)
 

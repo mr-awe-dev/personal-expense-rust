@@ -39,6 +39,8 @@ the resolved version in `pnpm-lock.yaml` is given in parentheses.
 - React **19.3.1** + React DOM 19.3.1, TypeScript **~6.0.3** (`strict`, `noUncheckedIndexedAccess`,
   `noUnusedLocals`, `verbatimModuleSyntax`, `erasableSyntaxOnly`).
 - Tailwind CSS **4.3.3** via `@tailwindcss/vite` 4.3.3 (no `tailwind.config.js`; theme in `web/src/styles/index.css`).
+- Font: `@fontsource-variable/plus-jakarta-sans` **5.3.0** (variable, latin subset, self-hosted;
+  normative per `docs/ui-ux-finance-mobile-first.md` §3.1 since the 2026-10-24 re-skin, D32).
 - Routing: `react-router` **8.4.0** (`createBrowserRouter` from `react-router`, `RouterProvider` from
   `react-router/dom`).
 - Server state: TanStack Query v5 (5.104.4) + `@tanstack/react-query-persist-client` +
@@ -46,7 +48,9 @@ the resolved version in `pnpm-lock.yaml` is given in parentheses.
 - Forms: `react-hook-form` 7.90.0 + `zod` 4.6.7 + `@hookform/resolvers` 6.0.0.
 - UI primitives: `class-variance-authority`, `clsx`, `tailwind-merge`, `@radix-ui/react-slot`,
   `@radix-ui/react-label`, `lucide-react` 1.59.0. `web/components.json` carries shadcn/ui metadata.
-- Icons: `lucide-react` only.
+- Icons: `lucide-react` only, plus one **custom inline SVG** (`components/ui/hexagon-icon.tsx`,
+  the §8 settings hexagon) — no icon packs beyond lucide. `CalendarPen` does not exist in
+  lucide-react 1.59.0, so the §6.2 red suggestion uses the documented fallback `CalendarCog`.
 - API client generation: **orval 7.21.0**, `client: 'react-query'`, `httpClient: 'fetch'`, custom
   mutator `web/src/api/mutator.ts` (`petMutator`).
 - Unit testing: **Vitest 4.1.12** + `@vitest/coverage-v8` + jsdom 26 + `@testing-library/*`.

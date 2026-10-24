@@ -29,6 +29,8 @@ Primary device: phone; laptop is secondary through the same responsive layout.
 | Budgets per expense category (CRUD + chips in Kategori) | Implemented (M2) | `api/src/main/java/com/fastwork/expense/budget/`, `web/src/features/budgets/budget-dialog.tsx` |
 | "Hari Ini": daily limit status + daily-budget breakdown + today's transactions | Implemented (M2) | `api/src/main/java/com/fastwork/expense/today/`, `web/src/features/today/today-page.tsx` |
 | Summary/dashboard (SQL aggregation) | Implemented (M3) | `api/src/main/java/com/fastwork/expense/summary/`, `web/src/features/summary/summary-page.tsx` |
+| AI Insights (rule-derived, client-side) | Implemented (re-skin 2026-10-24, D33) | `web/src/features/insights/` (`/insights`) |
+| Goals (client-side localStorage [EKSTENSI]) | Implemented (re-skin 2026-10-24, D34) | `web/src/features/goals/`, `web/src/lib/goals-store.ts` (`/goals`) |
 | Closing + Excel export + reopen + delete-data | Implemented (M4) | `api/src/main/java/com/fastwork/expense/closing/`, `web/src/features/settings/closing-section.tsx`, `web/src/lib/download-closing.ts` |
 | `backup.json` export + merge import (idempotent) | Implemented (M5-A) | `api/src/main/java/com/fastwork/expense/export/`, `web/src/features/settings/backup-section.tsx` |
 | Login rate limiting (per-IP + per-email + progressive delay) | Implemented (M5-B) | `api/src/main/java/com/fastwork/expense/auth/LoginRateLimiter.java`, `auth/AuthService.java` |

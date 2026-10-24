@@ -6,7 +6,7 @@ Manual Docker Compose deployment on a VPS. There is **no** automated deploy job 
 
 | Service | Image / build | Ports | Notes |
 |---|---|---|---|
-| `db` | `postgres:17-alpine` | none (`expose` via network) | volume `pgdata`; healthcheck `pg_isready`; DB must never be publicly reachable |
+| `db` | `postgres:17-alpine` | host-only: `127.0.0.1:${DB_EXPOSE_PORT:-5433}:5432` (added 2026-10-24 for local GUI tools like DBeaver; never `0.0.0.0` in a real VPS `infra/.env`) | volume `pgdata`; healthcheck `pg_isready`; DB must never be publicly reachable |
 | `api` | built from `infra/docker/api.Dockerfile` | `expose 8080` | waits for `db` healthy; env `DB_*`, `SERVER_PORT`, `SESSION_COOKIE_SECURE`, `HSTS_ENABLED`, `CORS_ALLOWED_ORIGINS` |
 | `caddy` | `caddy:2-alpine` | `80`, `443`, `443/udp` | mounts `infra/caddy/Caddyfile` and `../web/dist` → `/srv`; volumes `caddydata`, `caddyconfig` |
 | `backup` | built from `infra/docker/backup.Dockerfile` | none | mounts `./backups`; env `AGE_RECIPIENT`, `RETENTION_DAYS`, `BACKUP_INTERVAL_SECONDS`, `RCLONE_REMOTE` |

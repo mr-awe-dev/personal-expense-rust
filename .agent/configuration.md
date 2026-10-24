@@ -67,8 +67,10 @@ Only variable **names** and defaults are recorded. No secret values are stored i
 `ACME_EMAIL`, `SESSION_COOKIE_SECURE`, `HSTS_ENABLED`, `CORS_ALLOWED_ORIGINS`, `RETENTION_DAYS`
 (default 14), `AGE_RECIPIENT`, `RCLONE_REMOTE`.
 
-Compose also accepts `BACKUP_INTERVAL_SECONDS` (default 86400) and `ALLOW_DESTRUCTIVE_RESTORE`
-(restore script guard). `DOMAIN`, `DB_PASSWORD` and `AGE_RECIPIENT` are **required** by
+Compose also accepts `BACKUP_INTERVAL_SECONDS` (default 86400), `ALLOW_DESTRUCTIVE_RESTORE`
+(restore script guard) and `DB_EXPOSE_PORT` (default **5433** — host-only port published as
+`127.0.0.1:<port>:5432` since 2026-10-24 so GUI clients like DBeaver can reach the local DB; not
+in `.env.example` yet, optional). `DOMAIN`, `DB_PASSWORD` and `AGE_RECIPIENT` are **required** by
 `docker-compose.yml` (`:?` syntax) — the stack refuses to start without them.
 
 `infra/.env` and `infra/backups/` exist locally, are gitignored, and contain secrets. Do not open
