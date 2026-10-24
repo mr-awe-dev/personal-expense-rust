@@ -8,17 +8,13 @@ This is the index and workflow for the persistent project knowledge base. OpenCo
 
 - **Onboarding status:** **Completed with limitations** — the full source-code analysis was
   performed on 2026-10-21, re-checked in a consistency audit on the same day, the API suite plus
-  Docker daemon were verified on 2026-10-23, **milestone M1 (categories, transactions, quick-add)
-  was implemented, validated and committed** (2026-10-23/24), **M2 (budgets + the "Hari Ini"
-  page) was implemented, validated and committed** on 2026-10-24 (`527ac35` + `d1aa318`),
-  **M3 (summary & dashboard) was implemented, validated and committed** on 2026-10-24
-  (`1900d9e` + `08148cf`), a **UI pattern pass** (adopt `referensi-ui.webp` patterns, keep
-  teal — D27) was implemented and validated on 2026-10-24, and **M4 (closing + Excel export +
-  reopen/delete-data, POI 5.4.1) was implemented and validated** on 2026-10-24 (API 91/91, web
-  green; see the "M4 implementation pass" in `task-history.md`).
-  Every meaningful area of the repository has been read. Remaining limitations: the Compose stack
-  was not exercised from this project and the offline outbox (M5) is still pending — see
-  "Remaining gaps".
+  Docker daemon were verified on 2026-10-23, **milestones M1–M4 were implemented, validated and
+  committed 2026-10-23/24** (M2 `527ac35`+`d1aa318`, M3 `1900d9e`+`08148cf`, M4 `7718a6d`+
+  `91c3a83`), and **M5 (backup.json + merge import, login rate limit, offline outbox, restore
+  drill) was implemented and validated on 2026-10-24** (API **102/102**, web 25/25 + 128.7 kB,
+  Compose restore drill passed — see the "M5 implementation pass" in `task-history.md`).
+  Every meaningful area of the repository has been read. Remaining limitations: Playwright e2e was
+  not run locally — see "Remaining gaps".
 - **Verified root-level observations:** The root contains `api/` (Maven/Spring Boot, **not** a pnpm
   workspace package), `docs/`, `infra/`, `web/` (the only pnpm workspace package, `@pet/web`),
   `.github/workflows/ci.yml`, `.agent/`, `.editorconfig`, `.gitattributes`, `.gitignore`,
@@ -86,13 +82,16 @@ to the committed one — no contract drift). A second pass re-ran the same three
 the audit edits.
 
 **Remaining gaps / to verify later**
-- The Compose stack has not been started locally (Docker daemon is reachable, but `docker compose`
-  was not exercised during this session).
+- The Compose stack was exercised from this project on 2026-10-24 (M5-D): `docker compose exec`
+  backup (fresh dump + restore drill into `restore_drill` + guard refusal); see `testing.md`.
+  Playwright e2e (`web/e2e/auth.spec.ts`) remains unrun locally.
 - ~~No feature code exists yet for categories, transactions…~~ **M1 is implemented and committed**
   (commits `b5fbe6d`/`4ffda80`/`12e5a05`). **M2** (budgets + today) is committed
-  (`527ac35`/`d1aa318`), **M3** (summary) is committed (see `git log`), **M4** (closing/Excel/reopen)
-  is implemented and validated with 91/91 API tests (2026-10-24); backup/export json + import
-  and the offline outbox (M5) remain specified-but-unimplemented (`business-logic.md`, `known-issues.md`).
+  (`527ac35`/`d1aa318`), **M3** (summary) is committed (`1900d9e`/`08148cf`), **M4**
+  (closing/Excel/reopen) is committed (`7718a6d`/`91c3a83`), and **M5** (backup.json + import,
+  rate limit, offline outbox, restore drill) passed all validation on 2026-10-24
+  (API **102/102**, web 25/25, build:check 128.7 kB; committed after the memory update — see
+  `task-history.md`).
 - Initial commit `e824a18` exists on `main`; `origin` is configured but the push is blocked on
   403 credentials (queue item 3).
 
@@ -214,8 +213,11 @@ Ordered; re-verify against source before acting on any item.
    above.
 9. ~~**Start milestone M3**~~ — **Done** (2026-10-24); see "M3 implementation pass" above.
 10. ~~**Start milestone M4**~~ — **Done** (2026-10-24); see "M4 implementation pass" above.
-   **Next milestone:** M5 — offline outbox, encrypted backup/restore, hardening (spec §11; the
-   backup.json/export + import endpoints were also skipped by M4).
+11. ~~**Start milestone M5**~~ — **Done** (2026-10-24); see the "M5 implementation pass" in
+    `task-history.md` (backup.json + import, rate limit, outbox, restore drill; API 102/102).
+    **Spec §11 is now fully implemented** — remaining work is hardening/polish: Playwright e2e run,
+    commit + push (queue item 2/3), multi-instance Redis for the limiter if scaling ever happens.
+12. **Push the repository** still blockiert until the push credentials (403 `yand06`) are fixed.
 
 ## Required task workflow
 
@@ -243,9 +245,8 @@ Ordered; re-verify against source before acting on any item.
 After initial analysis, replace the `Pending source-code inspection` status with an accurate status, list the areas reviewed, and record important unreviewed areas or blockers. Use `Complete` only when all meaningful areas of the repository have actually been reviewed; otherwise use `In progress` and state what remains.
 
 **Current status: `Completed with limitations`.** All meaningful areas of the repository have been
-read from source, including the M1 (2026-10-23/24) and M2 (2026-10-24) feature code. Earlier
-environment limits (API suite, Docker) were cleared on 2026-10-23. The remaining limitation is
-environmental/local: the Compose stack was started outside the session but not exercised from this
-project (also Playwright e2e was not run). These stay listed under "Remaining gaps / to verify
-later". If a future task touches them, update the status and `testing.md` with the commands
-actually run.
+read from source, including the M1–M5 feature code (M5 finished 2026-10-24). Earlier environment
+limits (API suite, Docker) were cleared on 2026-10-23; the M5 restore drill exercised the Compose
+backup pipeline from this project on 2026-10-24. The remaining limitation is local only: Playwright
+e2e was not run in this environment. If a future task touches it, update the status and `testing.md`
+with the commands actually run.

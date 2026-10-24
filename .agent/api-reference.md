@@ -32,6 +32,8 @@ this page documents the currently implemented subset.
 | `GET` | `/api/v1/closings/{id}/export.xlsx` | session | – | 200 `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` (POI SXSSF byte[]) | `closing/ClosingController.java` |
 | `POST` | `/api/v1/closings/{id}/reopen` | session | – | 204; logs out of period and deletes the log row (D28) | `closing/ClosingController.java` |
 | `DELETE` | `/api/v1/closings/{id}/data` | session | `confirm` query (`HAPUS`, required) | 204; wrong/missing confirm → 400 `CONFIRM_MISMATCH` (missing param → `MALFORMED_REQUEST`); log row kept | `closing/ClosingController.java:59` |
+| `GET` | `/api/v1/export/backup.json` | session | – | 200 `BackupFile` (v1 JSON, `Content-Disposition: attachment; filename=backup_YYYYMMDD.json`) | `export/ExportController.java` |
+| `POST` | `/api/v1/import` | session | `BackupFile` body (same version 1 shape; >10 MiB → 413) | 200 `ImportResult` { categories, transactions, budgets, closings }; malformed JSON → 400 `MALFORMED_REQUEST` | `export/ExportController.java` |
 | `GET` | `/api/v1/health` | public | – | 200 `{"status":"UP"}` | `ops/OpsController.java:17` |
 
 \* `/auth/logout` is not in the `permitAll` list, so it requires a session in practice; an
@@ -81,6 +83,10 @@ ClosingPreview    { from, to, txCount, totalIncome, totalExpense, net }
 ClosePeriodRequest { from: yyyy-MM-dd (required), to: yyyy-MM-dd (required) }
 ClosingRecord     { id, periodStart (yyyy-MM-dd), periodEnd (yyyy-MM-dd), totalIncome, totalExpense,
                     net, txCount, fileName?, closedAt? }
+BackupFile        { version:1, exportedAt?, profile?: BackupProfile { displayName?, timezone?, dailyLimit? },
+                    categories?: BackupCategory[], transactions?: BackupTransaction[],
+                    budgets?: BackupBudget[], closings?: BackupClosing[] }   # each row mirrors its table row incl. createdAt/updatedAt & userId-stripped ids
+ImportResult      { categories, transactions, budgets, closings }   # counts of rows written by this run
 ```
 
 `ClosingRecord.fileName` is `closing_YYYYMMDD-YYYYMMDD.xlsx`; a foreign `id` for export/reopen/
@@ -166,6 +172,42 @@ Implemented in `closing/ClosingService.java` (+ `ClosingExcelWriter.java` for th
   restore any transaction data other than the join; the archived rows are still gone after
   delete-data, while export keeps replying 200 with the original totals.
 
+## Backup & import semantics (M5-A)
+
+Implemented in `export/ExportService.java` / `ImportService.java`:
+
+- `GET /export/backup.json` writes one `BackupFile` v1: `version:1`, `exportedAt` (Instant), plus
+  `profile` (`displayName`, `timezone`, `dailyLimit`), `categories` (archive flags kept), `transactions`
+  (with `closingId` when closed), `budgets`, `closings` — each ordered `created_at asc, id asc`
+  (closings: `closed_at asc`), so the file is byte-stable modulo timestamps.
+- `POST /import` is **merge-idempotent** (D29): profile fields override only when present; a category
+  matching an existing `(type, name_key)` is reused (existing row updated when the backup carries a
+  newer state) and later rows are re-pointed to it — the counters (`categories`, `transactions`,
+  `budgets`, `closings`) report only rows actually inserted/updated per run, so re-importing the same
+  file a second time yields `categories:0` etc. Unknown/foreign references fail safe: a transaction
+  whose id belongs to another user → 422 ("ID transaksi sudah dipakai data lain"); a closing id
+  already taken by another user → 422; `version != 1` → 422; body > 10 MiB → 413; malformed JSON → 400
+  `MALFORMED_REQUEST`. Everything runs in **one transaction** (a broken row rolls back the whole
+  import — covered by `importRollsBackFullyOnBrokenRow`).
+
+## Login rate limiting (M5-B)
+
+`auth/LoginRateLimiter.java`, invoked from `AuthService.login` before authentication:
+
+- Per remote IP (with `server.forward-headers-strategy: framework`, `getRemoteAddr()` respects
+  `X-Forwarded-For` behind Caddy): 20 attempts/minute → 429 with `Retry-After: 60`.
+- Per normalized email: 5 attempts per fixed 15-minute window (`Bandwidth.refillIntervally`), then
+  429 with `Retry-After` = ceil of the nanos to the next refill.
+- Progressive delay after failures for that email: 0.5 s × 2^n capped at 8 s (response
+  `429 RATE_LIMITED` + `Retry-After` in seconds, min 1); **resets on success**. The delay applies to
+  any next attempt (correct password included) until the window passes.
+- Over-limit responses: 400-style body `{"code":"RATE_LIMITED","message":"..."}` with HTTP 429.
+- Config (`application.yml`, env-tunable): `app.rate-limit.enabled` (`RATE_LIMIT_ENABLED`),
+  `ip-requests-per-minute` (`RATE_LIMIT_IP_PER_MINUTE`, 20), `email-requests-per-window`
+  (`RATE_LIMIT_EMAIL_PER_WINDOW`, 5), `delay-base-ms` (`RATE_LIMIT_DELAY_BASE_MS`, 500),
+  `delay-max-ms` (`RATE_LIMIT_DELAY_MAX_MS`, 8000). Disabled in `application-test.yml`; tests enable
+  it via `@SpringBootTest(properties=…)`.
+
 ## Authentication & CSRF
 
 - Cookie session `PET_SESSION` (HttpOnly, SameSite=Lax, Secure by default, 30-day timeout).
@@ -206,16 +248,21 @@ Handler: `api/src/main/java/com/fastwork/expense/common/GlobalExceptionHandler.j
     models `List2Params`/`List2Sort`/`List2Type`, key `getList2QueryKey`
   - budgets: `list3`, `upsert1`, `delete1` — `useList3()`, key `getList3QueryKey`
   - today: `today` (GET only); summary: `summary`, `table` (unchanged)
+  - **M5 additions (2026-10-24):** `exportBackupJson()` and `importData(payload)` (models
+    `BackupFile`/`BackupProfile`/`BackupCategory`/`BackupTransaction`/`BackupBudget`/`BackupClosing`/
+    `ImportResult`) — no existing `list*` name shifted this time.
   The M2→M3→M4 regens renumbered `list`/`list1`/`list2`/`list3` three times (the M2-era mapping
   was categories = `list`, transactions = `list1`, budgets = `list2`). Orval also leaves stray
   exports (`listParams`, `listType`, stale `list1Sort`) in `web/src/api/generated/` — harmless,
   unused. Always re-check the import aliases in the feature files after `api:generate`
   (an M2 slip, importing `delete1` for the category delete, was caught before commit).
 
-## Specified but not yet implemented (spec §7)
+## Specified but not yet implemented (spec §5.9/§10/§11)
 
-Remaining after M4: `/export/backup.json`, `/import` (spec §11 backup/import). They are absent
-from `docs/openapi.json` and from the code — do not document them as available.
+Remaining: none of the §11 M5 endpoints (`/export/backup.json`, `/import`) — **both are implemented
+now**. Still specified-but-unimplemented: the full encrypted-`provider` cloud backup list + restore
+listing UI and the server-side outbox push notification stay out of scope (spec §11 wording was
+satisfied by the export/import merge + web outbox instead).
 
 ## Client consumption
 

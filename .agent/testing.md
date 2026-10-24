@@ -229,6 +229,29 @@ against the `JdbcClient` `ResultSetExtractor` overload — 1-arg references pick
 always write `(rs, rowNum) -> mapRow(rs)` explicitly. Also: incremental compiles corrupted once
 (`NoClassDefFoundError: TransactionService`) — `clean verify` recovered, no code change needed.
 
+## M5 validation (2026-10-24, Windows, local machine)
+
+| Command | Result |
+|---|---|
+| `cd api && mvn -B -ntp -Dtest='AuthRateLimitTest,AuthRateLimitDelayTest' test` (first M5-B run) | 4 tests, 1 failure (missing `$.user.` prefix in a `LoginResponse` jsonPath) — fixed, then rerun clean |
+| `cd api && mvn -B -ntp clean verify` (after M5-A + M5-B) | **BUILD SUCCESS** — Tests run: **102**, Failures: 0, Errors: 0, Skipped: 0 (13 auth + 10 categories + 14 transactions + 9 budgets + 9 today + 3 TodayStatus + 15 summary + 14 closing + **7 export/import** + **4 rate-limit** + 3 uuid + 1 openapi); `docs/openapi.json` regenerated with `/export/backup.json` + `/import` |
+| `pnpm --filter @pet/web api:generate` (after M5-A) | **Passed** — models `backupBudget/backupCategory/backupClosing/backupFile/backupProfile/backupTransaction/importResult` added; functions `exportBackupJson` + `importData`; **no `list*` name shifted** |
+| `pnpm --filter @pet/web typecheck` | **Passed** — after shared-closure fixes (unused `rememberInlineCategory` import, `QueryClientLike` structural typing, `noUncheckedIndexedAccess` guard in the flush loop) |
+| `pnpm --filter @pet/web lint` | **Passed** (0 problems) — after `eslint --fix` for unnecessary assertions, memory-storage `Promise.resolve` forms, and `react-refresh` allowExportNames gaining `useOutboxSync`/`useIsOffline` |
+| `pnpm --filter @pet/web test` | **Passed** — 4 files, **25 tests** (15 old + 10 new outbox helper tests) |
+| `pnpm --filter @pet/web build:check` | **Passed** — initial JS **128.7 kB gzip** (budget 150) |
+| Restore drill: `docker compose exec -e RCLONE_REMOTE= backup /bin/sh /scripts/backup.sh` | **Passed** — fresh `pg-20261024T065017Z.dump.age` (24K) created from the live Compose stack |
+| Restore drill: `docker compose exec -e RESTORE_DB=restore_drill backup /bin/sh /scripts/restore.sh …dump.age` | **Passed** — decrypted + `pg_restore` into `restore_drill`; `users=1`, `flyway_schema_history=2`, `transactions=0` verified; drill DB dropped afterwards |
+| Restore refusal: `-e RESTORE_DB=expense restore.sh …` against the **rebuilt** backup image | **Passed** — "Menolak restore ke database aktif 'expense'", exit 1 |
+
+M5 lessons learned (recorded): (1) pgjdbc cannot bind `Instant` directly — wrap with
+`OffsetDateTime.ofInstant(instant, ZoneOffset.UTC)` (the `ts()` helper in `ImportService`); (2) the
+`closings` table has no `created_at` — order by `closed_at asc, id asc` there; (3) the pre-M5
+`personal-expense-backup` **image was stale** (an older `restore.sh` whose guard was a warning, not
+a refusal) — after `docker compose build backup` the current refusal works; always rebuild before
+drills; (4) `infra/backups/pg-20261023T153651Z.dump` is a 0-byte plaintext leftover from a failed
+older run (gitignored; harmless but untidy).
+
 ## Known gaps in coverage
 
 - No unit tests for React components, the auth provider, the mutator, or the router (DOM flows
@@ -236,6 +259,9 @@ always write `(rs, rowNum) -> mapRow(rs)` explicitly. Also: incremental compiles
 - Closing/export is covered by the API suite (14 tests, **including POI-based export parsing**),
   but the web `ClosingSection` (close/reopen/delete-data/download) still has no Vitest/Playwright
   coverage. The Summary page and budget dialog likewise.
+- The M5 web outbox/backup UI (form offline path, badges, settings cards) has no Vitest/Playwright
+  coverage — the queue/flush helpers are unit-tested (`outbox.test.ts`), the integration paths are
+  covered by API tests + manual reasoning only.
 - E2E is not exercised locally here (needs a running API and Docker for the database).
 - The web `category-flow` (list/create/archive) has no Vitest test; it is covered only via the API
   integration tests plus manual reasoning.

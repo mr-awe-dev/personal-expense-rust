@@ -164,8 +164,10 @@ messages/stack traces.
    `LocalDate.now(user.timezone)` (UTC fallback); the quick-add form still uses the browser zone.
 9. ~~Idempotent transaction upsert with client-generated UUIDv7 IDs.~~ **Implemented** — native
    upsert SQL in `TransactionService.upsert`; client IDs from `web/src/lib/uuid-v7.ts`.
-10. Offline outbox for transactions and inline categories — **not implemented (M5)**.
-11. Login rate limiting (Bucket4j, per IP + per email) with progressive delay — **not implemented**.
+10. ~~Offline outbox for transactions and inline categories.~~ **Implemented (M5-C)** — see the
+    "Outbox offline rules" section below.
+11. ~~Login rate limiting (Bucket4j, per IP + per email) with progressive delay.~~ **Implemented
+    (M5-B)** — in-memory Bucket4j buckets, `429 RATE_LIMITED` + `Retry-After`; see D30.
 12. ~~Percentage shares computed server-side with the largest-remainder method~~ — **Implemented**
     in `SummaryService.sharePercentages` (floors plus largest-remainder bonuses, always summing to
     100; 0 when the total is 0).
@@ -185,4 +187,34 @@ messages/stack traces.
   web Summary page; see `task-history.md`).
 - **M4**: closing + Excel export + reopen. — **Done on 2026-10-24** (`closing/` API + Excel +
   settings archive section web; see `task-history.md`).
-- **M5**: offline outbox, encrypted backup + restore drill, hardening (rate limit, CSP).
+- **M5**: offline outbox, encrypted backup (`backup.json` + merge import), rate limit login,
+  restore drill. — **Done on 2026-10-24**: API `export/` + `auth/LoginRateLimiter`, web outbox +
+  regeneration + "Cadangan & Data" + "Sinkronisasi Offline" cards, and a real Compose drill
+  (fresh `age` backup → restore into `restore_drill`, guard refusal verified). See
+  `task-history.md`.
+
+## Outbox offline rules (M5-C)
+
+Implemented by `web/src/lib/outbox.ts` + `web/src/app/outbox-sync-provider.tsx`:
+
+- Attempts flow: submit → server call; on `NetworkError` only, the mutation is queued instead of
+  failing (`tx-create`/`tx-edit` for the form, `tx-delete` for row deletes in transaksi + Today).
+  The row is then placed into the react-query cache optimistically with `pendingSync` and rendered
+  with the "Belum tersinkron" badge.
+- `id` of a queued transaction create is the client UUIDv7 already used for the PUT path, so the
+  later flush keeps the same id (upsert stays idempotent). Queued deletes of unsynced rows reuse
+  the same id; the ordered flush guarantees the create already ran, and a server `404` on delete is
+  counted as done.
+- Flush process: strict `createdAt` order, one request at a time; `NetworkError`/`>=500`/`429` stop
+  the run (entries stay, retried later); other `ApiError`s drop the entry (bad data cannot wedge
+  the queue) and continue. After at least one sent entry, all queries are invalidated.
+- Inline category offline: queue `category-create` first, then the transaction without a
+  `categoryId` but with `categoryName` — at flush time the created id is remembered and back-filled
+  before the transaction PUT. While queued, the form appends a dashed "pending" chip with the
+  category name, and the optimistic row shows that name.
+- Triggers: browser `online` event, focus/visibility-change, and a 60 s interval. Status (count,
+  lastSyncedAt, syncing) is shared via `subscribeOutbox`/`useSyncExternalStore`; the "Sinkronisasi
+  Offline" card in Pengaturan shows it with "Sinkronkan sekarang" and a destructive
+  "Kosongkan antrean" (ConfirmDialog) clearing `pet:outbox`.
+- Everything else stays online-only per spec — budgets, category management (delete/archive), the
+  closing flow, profile change, backup create/import fail with the offline toast when offline.

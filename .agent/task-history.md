@@ -438,3 +438,71 @@ after the user approved the final plan and chose reopen log handling: "Hapus log
 `data-model.md`, `architecture.md`, `tech-stack.md` (POI), `project-structure.md`, `decisions.md` (D28),
 `testing.md` (M4 table + gaps), `known-issues.md`, `task-history.md`.
 
+## 2026-10-24 — Milestone M5 implementation pass
+
+**Scope:** complete spec §11 by implementing M5 end-to-end in the locked order A→B→C→D:
+(A) `backup.json` export + idempotent merge import (API + web), (B) login rate limiting with
+Bucket4j, (C) the web offline outbox, (D) a Compose-based restore drill. Design decisions D29
+(merge-only import), D30 (in-memory limiter), D31 (outbox in the browser) were fixed with the user
+before implementation.
+
+**Actions**
+- **A-API** (`api/src/main/java/com/fastwork/expense/export/`): `ExportController` (GET
+  `/export/backup.json`, POST `/import`), `ExportService` v1 briefcase builder, `ImportService`
+  (transactional name-based merge; profiles/closings upserted, same-name categories reused,
+  transactions/budgets `ON CONFLICT` upserted, nothing deleted), DTO records, and a Swagger
+  `@RequestBody` that had to be fully qualified (`@io.swagger.v3.oas.annotations.parameters.RequestBody`)
+  alongside Spring's. `ExportImportFlowTest` (7) added; gotchas: pgjdbc rejects `Instant` bindings
+  (wrap with `OffsetDateTime.ofInstant(…, UTC)` via the `ts()` helper) and `closings` orders by
+  `closed_at, id` (no `created_at`).
+- **A-WEB** (`web/src/features/settings/backup-section.tsx`): download via the cookie mutator +
+  blob `<a download>` (`backup_YYYYMMDD.json` from `exportedAt`), import via file input →
+  `version === 1` guard → `ConfirmDialog` with the server's counts preview → `importData` →
+  blanket cache invalidation; strings `settings.backup{}`; wired into `settings-page.tsx`.
+- **B-API** (`api/src/main/java/com/fastwork/expense/auth/LoginRateLimiter.java`): Bucket4j-core
+  8.10.1 (`api/pom.xml` property `bucket4j.version`); `@ConfigurationProperties(prefix="app.rate-limit")`
+  with `enabled`/`ip-requests-per-minute`/`email-requests-per-window`/`delay-base-ms`/`delay-max-ms`
+  (env `RATE_LIMIT_*`; disabled in `application-test.yml`, enabled per-test via
+  `@SpringBootTest(properties=…)`, which splits the two `AuthRateLimit*Test` contexts). Order in
+  `AuthService.login`: IP token bucket (`httpRequest.getRemoteAddr()`, forward headers respected) →
+  email window bucket (trim + lowercase) → progressive delay check (`nextAllowedAt` per email,
+  `1L << min(consecutiveFailures-1, 20)` ms, capped at 10 failures, reset on success, `Thread.sleep`)
+  → credential check; `recordFailure`/`recordSuccess`; 429 = `ApiException.rateLimited(…)` with
+  `retryAfterSeconds` filled from `estimateAbilityToConsume` and surfaced as a `Retry-After` header
+  by `GlobalExceptionHandler`. New tests: `AuthRateLimitTest` (3), `AuthRateLimitDelayTest` (1).
+- **C-WEB** (`web/src/lib/outbox.ts`): idb-keyval `pet:outbox` queue (test-injectable storage),
+  entry kinds `tx-create/tx-edit/tx-delete/category-create` with a backfill map for queued inline
+  categories, strict `createdAt`-ordered `flushOutbox` (NetworkError/5xx/429 → pause; other 4xx →
+  drop; 404 on tx-delete = success), blanket `['pet']` invalidation after ≥1 sent, pure optimistic
+  insert/replace/remove helpers (`setQueriesData` guarded by `Array.isArray(data.items)`), status
+  snapshot for `useSyncExternalStore`. `outbox.test.ts` (10). Integration: `app/outbox-sync-provider.tsx`
+  (flush triggers: `online`, `visibilitychange`, `focus`, 60 s interval), `components/cache-notice.tsx`
+  (offline banner + badge), offline queueing + optimistic rows + undo in `transaction-form.tsx`
+  (create/edit + pending inline-category chip), `transactions-page.tsx`/`today-page.tsx`
+  (offline delete), `features/settings/outbox-section.tsx` (sync now / clear), strings
+  `outbox{}` + offline toasts; `eslint.config.js` `allowExportNames` += `useOutboxSync`/`useIsOffline`.
+- **D (drill)**: rebuilt the stale `backup` image first (its old `restore.sh` guarded by a printed
+  warning, not a refusal — recorded in `known-issues.md`), then `docker compose exec -e
+  RCLONE_REMOTE= backup /bin/sh /backup.sh` → fresh `pg-20261024T065017Z.dump.age` (24 K), restore
+  into `RESTORE_DB=restore_drill` verified via psql (`users=1`, `flyway_schema_history=2`,
+  `transactions=0`), main DB `expense` untouched, guard refusal (`RESTORE_DB=expense`) verified,
+  drill DB dropped.
+- Fix during validation: a `LoginResponse` jsonPath missing the `$.user.` prefix (test code only).
+
+**Validation actually performed**
+| Command | Result |
+|---|---|
+| `cd api && mvn -B -ntp -Dtest='AuthRateLimitTest,AuthRateLimitDelayTest' test` | 4 tests; first run 1 failure (`$.user.` prefix) → fixed → clean |
+| `cd api && mvn -B -ntp clean verify` | **BUILD SUCCESS** — **102/102** tests (91 previous from M4 + 7 export/import + 4 rate-limit); `docs/openapi.json` regenerated with `/export/backup.json` + `/import` |
+| `pnpm --filter @pet/web api:generate` | Passed — `exportBackupJson` + `importData` + 7 backup models; no `list*` ordinals shifted |
+| `pnpm --filter @pet/web typecheck` / `lint` / `test` / `build:check` | Passed — 0 lint problems, **25 tests** (15 + 10 outbox), initial JS **128.7 kB gzip** (budget 150) |
+| Compose backup + restore drill + guard refusal | Passed — see above |
+
+**Memory updated:** `README.md`, `project-overview.md`, `architecture.md`, `project-structure.md`,
+`tech-stack.md` (Bucket4j), `configuration.md`, `api-reference.md` (M5 endpoints + schemas +
+limiter semantics), `business-logic.md` (import/limiter/outbox rules), `decisions.md` (D29–D31),
+`integrations.md` (idb-keyval), `testing.md` (M5 table), `known-issues.md`, `task-history.md`.
+
+**Committed:** 2026-10-24 — `feat(m5): backup.json + rate limit + offline outbox` +
+`docs(agent): reflect milestone M5 in memory`; push still blocked (403 `yand06`).
+

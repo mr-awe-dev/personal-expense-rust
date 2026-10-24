@@ -22,7 +22,7 @@ are **not** implemented.
   `navigateFallback: '/index.html'`, denylist `/api/`, `/v3/`, `/actuator/`.
   `web/src/main.tsx` calls `registerSW({ immediate: true })`.
 - **IndexedDB** (`idb-keyval`): TanStack Query cache persistence under key `pet:react-query-cache`
-  (`web/src/lib/persist.ts`).
+  (`web/src/lib/persist.ts`) and the offline outbox under `pet:outbox` (`web/src/lib/outbox.ts`, M5).
 - **Intl APIs**: currency and date formatting use the built-in `Intl` — no external locale or
   date library (`web/src/lib/format.ts`).
 - No analytics, no error tracking, no push notifications, no external fonts (the CSS references a
@@ -30,8 +30,9 @@ are **not** implemented.
 
 ## Not implemented / Needs Investigation
 
-- **Login rate limiting** (Bucket4j) — mentioned in spec §4/§9 but no dependency and no code.
-- **Excel export** (Apache POI) — spec §5.7; no dependency present.
+- ~~Login rate limiting (Bucket4j)~~ — **implemented in M5-B** (`api/src/main/java/com/fastwork/expense/auth/LoginRateLimiter.java`,
+  in-memory single-instance buckets; Redis-backed storage stays out of scope).
+- ~~Excel export (Apache POI)~~ — **implemented in M4** (`closing/ClosingExcelWriter.java`).
 - **Error tracking / structured JSON logging** — spec §8 mentions it as optional; the API uses
   plain SLF4J/Logback console logging.
 - **Off-box backup target** — `RCLONE_REMOTE` exists but no concrete remote is configured in the repo.

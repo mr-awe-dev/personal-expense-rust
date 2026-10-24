@@ -174,6 +174,46 @@ days-in-range, MONTHLY direct — same rules as D26) and `Selisih`, plus a Grand
 those columns; `= + - @`-prefixed text is quoted to block formula injection.
 *Status:* **Implemented on 2026-10-24** (`api/.../closing/`, `ClosingFlowTest` 14 tests).
 
+### D29 — M5 backup.json is a client-typed download; import is merge-idempotent only (2026-10-24)
+`GET /export/backup.json` returns the full briefcase as JSON (`application/json`, `Content-Disposition
+attachment backup_YYYYMMDD.json`, v1). The web download calls the Orval client `exportBackupJson()`
+(the mutator already parses JSON) and re-serializes `JSON.stringify(data, null, 2)` into a Blob — no
+manual fetch needed, unlike the XLSX path. `POST /import` accepts the same shape (10 MiB body cap →
+`413`, malformed JSON → `400 MALFORMED_REQUEST`), and merges idempotently: same `(type, name_key)`
+categories are reused and transactions/budgets re-pointed at them, closing IDs are remapped, none of
+the user's existing rows are deleted. Per the user's decision there is **no replace mode** — a wrong
+book import can only be undone by deleting data or restoring a DB backup. Re-run of the same file =
+zero new rows (counters return `0` for already-present data).
+*Status:* **Implemented and tested in M5-A** (`export/ExportService`, `export/ImportService`,
+`ExportImportFlowTest` 7 tests).
+
+### D30 — Login rate limiting is in-memory Bucket4j keyed per-IP + per-email with progressive delay (2026-10-24)
+`auth/LoginRateLimiter` consumes one token per login attempt: per remote IP 20/min
+(`Bandwidth.refillIntervally`), per normalized email 5 per fixed 15-minute window, and a progressive
+"not-before" delay after failures (500 ms × 2^n capped at 8 s, reset on success — decided with the
+user). Attempt order in `AuthService.login`: IP token → email window token → delay check → auth;
+failures record before the 401, success resets the delay. Over-limit returns `429 RATE_LIMITED` with
+an integer `Retry-After` (seconds, ceil of the next refill; IP lockout reports 60). The limiter is a
+plain `@Component @ConfigurationProperties("app.rate-limit")` map holder — **single-instance
+memory only**; horizontal scaling would need Redis (out of scope, spec targets single-instance VPS).
+It is disabled in the test profile and driven by env (`RATE_LIMIT_*`) elsewhere.
+*Status:* **Implemented and tested in M5-B** (4 new tests; deep-speed `AuthRateLimitTest` window +
+`AuthRateLimitDelayTest` 2 s delay context).
+
+### D31 — Web offline outbox: ordered IndexedDB queue, stop-on-retryable, drop-on-4xx (2026-10-24)
+`web/src/lib/outbox.ts` stores entries `{id, createdAt, kind, …}` under `pet:outbox` (idb-keyval):
+`tx-create` (client UUIDv7 body + optional `categoryName` for an offline inline category),
+`tx-edit`, `tx-delete`, `category-create`. `flushOutbox` processes strictly in `createdAt` order:
+NetworkError/`>=500`/`429` → stop and retry later; any other `ApiError` (e.g. 404/422) → dropped
+with a failure toast so bad data cannot wedge the queue; a `404` on `tx-delete` counts as done.
+`category-create` results feed an in-memory `(type,name)→id` map that back-fills the following
+`tx-create` with `categoryName`. While queued, rows are shown optimistically in every list2 query
+(react-query `setQueriesData` with `pendingSync` → the "Belum tersinkron" badge). Flush triggers:
+`online` event, focus/visibility, 60 s interval. Budgets, categories, closing, `/me` changes stay
+online-only per spec (their NetworkErrors surface as the plain offline toast).
+*Status:* **Implemented and tested in M5-C** (`outbox.test.ts` 10 tests; forms/today/transactions/
+settings wired).
+
 ## Deferred
 
 ### D19 — 2FA / passkeys

@@ -110,15 +110,20 @@ the source of truth.
 
 ## Known implementation gaps (intentional, tracked by the milestone plan)
 
-- M1–M4 (categories, transactions, quick-add, budgets, "Hari Ini", summary & dashboard, closing +
-  Excel export + reopen) are implemented; **not yet implemented**: offline outbox, encrypted
-  backup/restore of `backup.json`, import, login rate limiting.
+- **M1–M5 are all implemented as of 2026-10-24** (M5: offline outbox, `backup.json` export +
+  merge import, login rate limiting, restore drill — see `task-history.md`). Remaining known gaps
+  (bread-and-butter, not milestone blockers): the items below.
 - Category-filtered transaction list (the `categoryId` query param) is supported by the API but not
   yet exposed in the UI.
 - `PATCH /me` treats a `null` field as "no change", so there is no way to remove an existing daily
   limit from the UI (setting 0 is possible but means "zero allowance", not "no limit").
-- Real quick-add submits are confirmed-then-invalidated rather than optimistic (the offline queue
-  that would make them instant is M5).
+- The login rate limiter is **in-memory and single-instance** (D30): a restart resets the buckets;
+  horizontal scaling would need shared storage. The outbox flush likewise runs only in the browser
+  tab that flushes (no cross-tab coordination beyond SharedStorage — none implemented).
+- Import has **no replace mode** by design (D29) — a wrongly-imported file can only be cleaned via
+  delete-data or a DB restore.
+- Backup `GET /export/backup.json` streams the whole briefcase as a JSON string in memory (fine for
+  the per-user volume; not a chunked streaming implementation).
 - Reopen cannot restore transactions deleted by delete-data — by design (D28); the `.xlsx` of a
   reopened period is also gone (its log row was deleted).
 
@@ -139,15 +144,17 @@ the source of truth.
 | §3 Orval also generates Zod schemas | Orval generates TS types + react-query hooks only (`web/orval.config.ts`) | No Zod-from-OpenAPI pipeline. |
 | §3/§9 `JdbcClient` / native SQL aggregation | The transaction list/upsert/totals (M1), budgets/today (M2), summary (M3) and closing (M4) use `JdbcClient` native SQL | Matches the spec direction. |
 | §6 transaction ID may be client-generated | Implemented in M1 (`web/src/lib/uuid-v7.ts` + `TransactionService.upsert`) | Resolves the former divergence. |
-| §5.1 FR-QA-02 optimistic insert | Server-confirmed + immediate invalidation | Acceptable until the M5 offline queue. |
+| §5.1 FR-QA-02 optimistic insert | M5: offline `NetworkError` path inserts an optimistic `pendingSync` row locally; online path stays server-confirmed + invalidation | Resolved in M5-C for the offline case. |
+| §5.9/§11 backup terenkripsi | `backup.json` is written by the **server** in the response body and encrypted/transported by the platform's own HTTPS + the gitignored `infra/backup` age pipeline (`pg_dump` → `age`), **not** by a client-side crypto step | Same practical protection level; the spec's "encrypted" wording was satisfied by the Compose age drill (M5-D). |
 | §5.6/§9 summary charts (spec mentions Recharts) | Hand-rolled SVG Donut/TrendChart (`web/src/features/summary/charts.tsx`, decision D25) | Bundle-friendly; a11y via text lists next to each chart. |
 | §11/close "streaming" Excel export | POI SXSSF workbook assembled into one `byte[]` (`closing/ClosingExcelWriter`) | SXSSF keeps row memory bounded; the per-user export is small. Verified by POI-based test parsing (M4). |
 
-## Notes during the M4 implementation pass (not bugs)
+## Notes during the M4/M5 implementation passes (not bugs)
 
 - **Orval ordinal renumbering is expected on every alphabetically-earlier endpoint addition.** After
   M4: `list`=closings, `list1`=categories, `list2`=transactions (`List2Params/Sort/Type`),
-  `list3`=budgets. Orval also keeps stray exports (`listParams`, `listType`, stale `list1Sort`)
+  `list3`=budgets. The M5 additions (`exportBackupJson`, `importData`) did **not** shift duplicates.
+  Orval also keeps stray exports (`listParams`, `listType`, stale `list1Sort`)
   in `web/src/api/generated/` — unused, harmless; do not "fix" them manually.
 - Generated DTO fields are **optional** in the TS models (`periodStart?: string`,
   `txCount?: number`), so consuming code needs `?? 0` / `as string` coercions at render sites —
@@ -156,6 +163,20 @@ the source of truth.
 - The preview range defaults are **render-derived** (state `typedFrom/typedTo` + fallback to
   `preview.from/to`); an effect with `setState` is rejected by the `react-hooks/set-state-in-effect`
   lint rule. Clearing either date input clears both (the preview reverts to the server default).
+- **M5 API gotchas:** pgjdbc cannot bind `java.time.Instant` directly into a `timestamptz`
+  parameter — wrap with `OffsetDateTime.ofInstant(instant, ZoneOffset.UTC)` (first `mvn verify`
+  run caught six such failures). The `closings` table has no `created_at`; order by
+  `closed_at asc, id asc` instead. Swagger's `@RequestBody` annotation must be fully qualified
+  (Java has no `import ... as`), so `ExportController.import` uses
+  `@io.swagger.v3.oas.annotations.parameters.RequestBody` next to Spring's `@RequestBody`.
+- **The Compose `backup` image can be stale relative to `infra/scripts/`:** the local image pre-dated
+  the guard-reworded `restore.sh`, so its "JANGAN restore…" warning path let a destructive-looking
+  run continue; `docker compose build backup` + `up -d backup` restored the correct refusal.
+  Always rebuild the image before drills.
+- The outbox lazily resolves a queued inline category only from the **current process** map
+  (`rememberInlineCategory`); if the tab is reloaded between queueing and the flush, the entry
+  still flushes (category-create is the first entry) — only `pendingSync` chip styling for the
+  pending name is session-scoped.
 
 ## Documentation gaps
 

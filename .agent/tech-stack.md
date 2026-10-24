@@ -22,6 +22,8 @@ the resolved version in `pnpm-lock.yaml` is given in parentheses.
 - Flyway `flyway-core` + `flyway-database-postgresql`.
 - springdoc-openapi `2.8.17` (`springdoc-openapi-starter-webmvc-ui`), OpenAPI 3.1.
 - BouncyCastle `bcprov-jdk18on` 1.81 (required by Argon2).
+- Bucket4j `com.bucket4j:bucket4j-core` **8.10.1** — in-memory login rate limiter
+  (`auth/LoginRateLimiter.java`, added in M5; config `app.rate-limit.*` in `application.yml`).
 - Apache POI **5.4.1** (`org.apache.poi:poi-ooxml`) — XLSX export for closings, SXSSF writer
   (`closing/ClosingExcelWriter.java`, added in M4).
 - PostgreSQL JDBC driver (runtime scope).

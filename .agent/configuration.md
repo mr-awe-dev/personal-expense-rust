@@ -15,10 +15,10 @@ Only variable **names** and defaults are recorded. No secret values are stored i
 
 | File | Content |
 |---|---|
-| `application.yml` | Base config: datasource URL/user/password, Hikari pool, JPA (`ddl-auto=validate`, `open-in-view=false`, UTC), Flyway (`baseline-on-migrate=false`), Spring Session JDBC (`table-name: SPRING_SESSION`, `initialize-schema: never`, 30 d), Jackson (`default-property-inclusion: non_null`, ISO dates), server (port, graceful shutdown, compression, `PET_SESSION` cookie), actuator (health only), springdoc paths, `app.security.hsts-enabled`, `app.cors.allowed-origins` |
+| `application.yml` | Base config: datasource URL/user/password, Hikari pool, JPA (`ddl-auto=validate`, `open-in-view=false`, UTC), Flyway (`baseline-on-migrate=false`), Spring Session JDBC (`table-name: SPRING_SESSION`, `initialize-schema: never`, 30 d), Jackson (`default-property-inclusion: non_null`, ISO dates), server (port, graceful shutdown, compression, `PET_SESSION` cookie), actuator (health only), springdoc paths, `app.security.hsts-enabled`, `app.cors.allowed-origins`, `app.rate-limit.*` (M5) |
 | `application-dev.yml` | profile `dev`: HSTS off, DEBUG logs for `com.fastwork.expense` and `org.springframework.jdbc.core` |
 | `application-prod.yml` | profile `prod`: springdoc api-docs + swagger-ui disabled; INFO/WARN logging |
-| `application-test.yml` | profile `test`: HSTS off; datasource pointed at `jdbc:postgresql://localhost:5432/expense_test` (overridden by Testcontainers in `PostgresIntegrationTest`) |
+| `application-test.yml` | profile `test`: HSTS off; **`app.rate-limit.enabled: false`** (M5 — tests that need the limiter re-enable it via `@SpringBootTest(properties=…)`); datasource pointed at `jdbc:postgresql://localhost:5432/expense_test` (overridden by Testcontainers in `PostgresIntegrationTest`) |
 | `application-openapi.yml` | profile `openapi`: Flyway off, `ddl-auto: none`, explicit `PostgreSQLDialect`, dummy datasource URL (`127.0.0.1:1`) — contract export needs no database |
 | `application-cli.yml` | profile `cli`: `web-application-type: servlet`, banner off, `server.port: 0` |
 
@@ -37,6 +37,11 @@ Only variable **names** and defaults are recorded. No secret values are stored i
 | `SESSION_COOKIE_SECURE` | `true` | `PET_SESSION` cookie `secure` flag |
 | `HSTS_ENABLED` | `true` | `app.security.hsts-enabled` (HSTS header on/off) |
 | `CORS_ALLOWED_ORIGINS` | *(empty)* | comma-separated origins; empty = no CORS mapping at all (same-origin via Caddy) |
+| `RATE_LIMIT_ENABLED` | `true` | `app.rate-limit.enabled` (M5) |
+| `RATE_LIMIT_IP_PER_MINUTE` | `20` | per-IP login-attempt bucket (M5) |
+| `RATE_LIMIT_EMAIL_PER_WINDOW` | `5` | per-email attempts per fixed 15-minute window (M5) |
+| `RATE_LIMIT_DELAY_BASE_MS` | `500` | base of the progressive post-failure delay (M5, 0 disables) |
+| `RATE_LIMIT_DELAY_MAX_MS` | `8000` | cap of the progressive delay (M5) |
 | `PET_INITIAL_PASSWORD` | – | CLI password fallback (`api/src/main/java/com/fastwork/expense/cli/CliCommandRunner.java`) |
 | `SPRING_PROFILES_ACTIVE` | `prod` | set in `infra/docker/api.Dockerfile` |
 

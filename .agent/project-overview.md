@@ -7,7 +7,7 @@ Rupiah, plus a Spring Boot API and PostgreSQL backend. Single account today (rol
 for multi-user later.
 
 Source of truth for intent: `docs/Functional_Specification_Personal_Expense_Tracker_v5_SpringBoot.md`
-(spec v5). The code implements **M0–M4**; the offline outbox + backup.json/import (M5) remain spec-only.
+(spec v5). The code implements **M0–M5** (all milestones; M5 completed on 2026-10-24).
 
 ## Users
 
@@ -30,7 +30,10 @@ Primary device: phone; laptop is secondary through the same responsive layout.
 | "Hari Ini": daily limit status + daily-budget breakdown + today's transactions | Implemented (M2) | `api/src/main/java/com/fastwork/expense/today/`, `web/src/features/today/today-page.tsx` |
 | Summary/dashboard (SQL aggregation) | Implemented (M3) | `api/src/main/java/com/fastwork/expense/summary/`, `web/src/features/summary/summary-page.tsx` |
 | Closing + Excel export + reopen + delete-data | Implemented (M4) | `api/src/main/java/com/fastwork/expense/closing/`, `web/src/features/settings/closing-section.tsx`, `web/src/lib/download-closing.ts` |
-| Offline outbox, encrypted backup/restore (`backup.json`), rate limit | **Not implemented (M5)** | No outbox code, no Bucket4j in `api/pom.xml`; `backup.json`/import endpoints absent |
+| `backup.json` export + merge import (idempotent) | Implemented (M5-A) | `api/src/main/java/com/fastwork/expense/export/`, `web/src/features/settings/backup-section.tsx` |
+| Login rate limiting (per-IP + per-email + progressive delay) | Implemented (M5-B) | `api/src/main/java/com/fastwork/expense/auth/LoginRateLimiter.java`, `auth/AuthService.java` |
+| Offline outbox (transactions + inline categories) with optimistic UI | Implemented (M5-C) | `web/src/lib/outbox.ts`, `web/src/app/outbox-sync-provider.tsx`, `web/src/features/settings/outbox-section.tsx` |
+| Encrypted backup pipeline + restore drill | Implemented (infra; drilled 2026-10-24) | `infra/scripts/{backup.sh,backup-loop.sh,restore.sh}`, `infra/docker/backup.Dockerfile` — fresh dump → decrypt+restore verified into `restore_drill` |
 
 `Ringkasan` is a real page since M3 (`web/src/features/summary/summary-page.tsx`);
 `Hari Ini`, `Transaksi` and `Kategori` are real pages since M2.
@@ -60,11 +63,16 @@ Primary device: phone; laptop is secondary through the same responsive layout.
     today's total plus a "Atur batas harian" dialog that PATCHes `/me`; below are the daily
     budgets (spent/limit/remaining per category) and today's running transactions with
     edit/delete/undo.
+11. **Cadangan & data (M5-A)** — "Unduh backup.json" writes a full v1 briefcase; "Impor" merges a
+    chosen file idempotently (same-name categories reused, no data deleted) after a count preview.
+12. **Sinkronisasi offline (M5-C)** — transaction add/edit/delete and inline category creation keep
+    working offline; attempts are queued in `pet:outbox` and replayed in order when the connection
+    returns; queued rows show "Belum tersinkron"; the Pengaturan card exposes sync-now/clear.
 
 ## Milestones
 
-Spec §11 defines M0–M5. **M0–M4 are done** (M4 completed on 2026-10-24, see `task-history.md`);
-M5 (offline outbox, encrypted backup/restore, hardening) is next.
+Spec §11 defines M0–M5. **All are done** (M5 completed on 2026-10-24: backup.json/import, rate
+limiting, offline outbox, and a real restore drill — see `task-history.md`).
 
 ## Language / locale
 

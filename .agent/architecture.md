@@ -52,6 +52,8 @@ Root package `com.fastwork.expense` (`api/src/main/java/com/fastwork/expense/`):
 | `today` | "Hari Ini" aggregation: daily limit status + per-category daily budget spend (M2) | `TodayController`, `TodayService` (JdbcClient native SQL), `TodayResponse`, `TodayCategory`, `TodayStatus` |
 | `summary` | Summary & dashboard aggregation: KPI, largest-remainder shares, budget-vs-actual, trend, grouped table (M3) | `SummaryController`, `SummaryService` (JdbcClient native SQL), 9 DTO records (`SummaryResponse`, `SummaryKpi`, `CategoryShare`, `BudgetActualRow`, `TrendPoint`, `TableRow`, `TableGroup`, `TableTotals`, `SummaryTableResponse`) |
 | `closing` | Close period, Excel archive export, reopen, delete-data (M4) | `ClosingController`, `ClosingService` (JdbcClient native SQL, `@Transactional` close), `ClosingExcelWriter` (POI SXSSF), DTOs `ClosingRecord`, `ClosingPreview`, `ClosePeriodRequest`, `ClosingExport` (+ `ExportRow`/`CategorySubtotal`) |
+| `export` | `backup.json` export + idempotent merge import (M5-A) | `ExportController` (GET `/export/backup.json`, POST `/import`), `ExportService` (JdbcClient readOnly reads), `ImportService` (@Transactional merge), records `BackupFile` (+ 5 nested row records), `ImportResult` |
+| `auth/auth` extra | Login rate limiter (M5-B) | `LoginRateLimiter` (in-memory Bucket4j, `@ConfigurationProperties app.rate-limit`) — consumed by `AuthService.login` |
 | `ops` | Public health endpoint | `OpsController` |
 | `cli` | Admin CLI (profile `cli`) | `CliCommandRunner` |
 
@@ -66,11 +68,11 @@ upserts and enum casts are awkward in JPQL.
 ```
 web/src/
 ├── main.tsx              entry: registerSW → createRoot → AppProviders → RouterProvider
-├── app/                  router.tsx, providers.tsx, lazy-pages.ts
+├── app/                  router.tsx, providers.tsx, outbox-sync-provider.tsx (M5), lazy-pages.ts
 ├── api/                  mutator.ts (hand-written fetch wrapper) + generated/ (Orval)
-├── features/             auth, today (real page), budgets (dialog), transactions (list + form), categories, summary (M3), settings, not-found
-├── components/           layout/ (app-shell, page: PageShell tone="hero"), ui/ (button, card, input, label, loader, states, tick-progress), toast.tsx
-├── lib/                  cn, format, parse-amount, persist, query-client, strings, uuid-v7, dates (M3)
+├── features/             auth, today (real page), budgets (dialog), transactions (list + form), categories, summary (M3), settings (+ closing/backup/outbox sections), not-found
+├── components/           layout/ (app-shell, page: PageShell tone="hero"), ui/ (button, card, input, label, loader, states, tick-progress), cache-notice.tsx (M5), toast.tsx
+├── lib/                  cn, format, parse-amount, persist, query-client, strings, uuid-v7, dates (M3), outbox (M5)
 ├── styles/index.css      Tailwind v4 theme tokens
 └── test/setup.ts         Vitest setup (jest-dom, matchMedia stub)
 ```
@@ -105,6 +107,15 @@ cookie `fetch` and saves the response as an `<a download>` blob.
   and "Riwayat arsip" (download via `lib/download-closing.ts`, reopen, delete-data with mandatory
   `HAPUS` confirmation). Mutations invalidate the closings/preview keys plus the
   transactions/budgets/today/summary keys so all running views refresh.
+- `features/settings/backup-section.tsx` (M5-A) — "Cadangan & Data": download builds a Blob from the
+  typed `exportBackupJson()` response (D29) and import reads a `.json` file input → version check →
+  ConfirmDialog with detected counts → `importData` + blanket invalidate.
+- `features/settings/outbox-section.tsx` (M5-C) — "Sinkronisasi Offline": status from
+  `useOutboxSync()` (count, online/offline chip, lastSync), manual flush, and a confirm-guarded
+  queue clear writing `saveOutboxEntries([])`.
+- `app/outbox-sync-provider.tsx` (M5-C) sits inside `AppProviders` (after `ToastProvider`) and owns
+  the auto-flush triggers plus the context/hook; `components/cache-notice.tsx` renders the offline
+  "Data per <waktu>" banner and the row badge.
 
 ## Data flow (browser → server)
 
@@ -118,6 +129,9 @@ cookie `fetch` and saves the response as an `<a download>` blob.
 4. Server validates the session cookie and CSRF header, then dispatches to the controller.
 5. Responses are cached by TanStack Query and persisted to IndexedDB (`web/src/lib/persist.ts`,
    key `pet:react-query-cache`, 24 h max age).
+6. M5: write mutations that fail with `NetworkError` are additionally queued in `web/src/lib/outbox.ts`
+   (IndexedDB key `pet:outbox`) and replayed ordered by `app/outbox-sync-provider.tsx`; queued rows
+   live in the query cache with `pendingSync`.
 
 ## Contract pipeline (must stay in sync)
 

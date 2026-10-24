@@ -21,11 +21,13 @@ Repository-relative paths only. Files not listed are either trivial or build out
 
 | Path | Purpose |
 |---|---|
-| `api/pom.xml` | Spring Boot 3.5.16 parent, Java 21, Spring Security/JPA/Validation/Actuator/Session-JDBC, Flyway, springdoc 2.8.17, BouncyCastle 1.81, Testcontainers; Spotless (google-java-format AOSP) |
+| `api/pom.xml` | Spring Boot 3.5.16 parent, Java 21, Spring Security/JPA/Validation/Actuator/Session-JDBC, Flyway, springdoc 2.8.17, BouncyCastle 1.81, **Bucket4j-core 8.10.1 (M5)**, Testcontainers; Spotless (google-java-format AOSP) |
 | `api/mvnw`, `api/mvnw.cmd`, `api/.mvn/wrapper/maven-wrapper.properties` | Maven wrapper pinned to Maven 3.9.16 |
 | `api/src/main/java/com/fastwork/expense/ExpenseApplication.java` | Spring Boot entry point |
-| `api/src/main/java/com/fastwork/expense/{auth,user,category,transaction,budget,today,summary,closing,common,config,ops,cli}/` | Feature packages (see `architecture.md`) |
-| `api/src/main/resources/application.yml` | Base config: datasource, JPA, Flyway, session, Jackson, server, actuator, springdoc, `app.security`, `app.cors` |
+| `api/src/main/java/com/fastwork/expense/{auth,user,category,transaction,budget,today,summary,closing,export,common,config,ops,cli}/` | Feature packages (see `architecture.md`) |
+| `api/src/main/java/com/fastwork/expense/export/` | M5-A: `ExportController` (GET `/export/backup.json` + POST `/import`), `ExportService`, `ImportService`, `BackupFile`(+nested records), `ImportResult` |
+| `api/src/main/java/com/fastwork/expense/auth/LoginRateLimiter.java` | M5-B: in-memory Bucket4j login limiter (`app.rate-limit.*`) consumed by `AuthService` |
+| `api/src/main/resources/application.yml` | Base config: datasource, JPA, Flyway, session, Jackson, server, actuator, springdoc, `app.security`, `app.cors`, `app.rate-limit` (M5) |
 | `api/src/main/resources/application-{dev,prod,test,openapi,cli}.yml` | Spring profiles |
 | `api/src/main/resources/db/migration/V1__core_schema.sql` | Users, categories, budgets, closings, transactions, enums, indexes |
 | `api/src/main/resources/db/migration/V2__spring_session.sql` | `SPRING_SESSION` + `SPRING_SESSION_ATTRIBUTES` |
@@ -37,6 +39,8 @@ Repository-relative paths only. Files not listed are either trivial or build out
 | `api/src/test/java/com/fastwork/expense/today/{TodayFlowTest,TodayStatusTest}.java` | Today integration tests (9) + status unit tests (3, M2) |
 | `api/src/test/java/com/fastwork/expense/summary/SummaryFlowTest.java` | Summary integration tests (15, M3) |
 | `api/src/test/java/com/fastwork/expense/closing/ClosingFlowTest.java` | Closing integration tests (14, M4: preview/close/export-reopen/delete-data) |
+| `api/src/test/java/com/fastwork/expense/export/ExportImportFlowTest.java` | Backup export/import integration tests (7, M5-A: roundtrip, merge, rejects, rollback) |
+| `api/src/test/java/com/fastwork/expense/auth/{AuthRateLimitTest,AuthRateLimitDelayTest}.java` | Rate-limit tests (3 + 1, M5-B: window 429 + Retry-After, per-email, delay) |
 | `api/src/test/java/com/fastwork/expense/common/UuidV7Test.java` | UUIDv7 unit tests (3) |
 | `api/src/test/java/com/fastwork/expense/contract/OpenApiExportTest.java` | Writes `docs/openapi.json` (profile `openapi`) |
 
@@ -49,7 +53,8 @@ Repository-relative paths only. Files not listed are either trivial or build out
 | `web/index.html` | HTML shell, `viewport-fit=cover`, `#root` |
 | `web/src/main.tsx` | Browser entry point |
 | `web/src/app/router.tsx` | `createBrowserRouter` route tree |
-| `web/src/app/providers.tsx` | `PersistQueryClientProvider` → `AuthProvider` → `ToastProvider` |
+| `web/src/app/providers.tsx` | `PersistQueryClientProvider` → `AuthProvider` → `ToastProvider` → `OutboxSyncProvider` (M5) |
+| `web/src/app/outbox-sync-provider.tsx` | M5: flush triggers (online/focus/interval) + `useOutboxSync()` context |
 | `web/src/app/lazy-pages.ts` | `React.lazy` wrappers for every route page |
 | `web/src/api/mutator.ts` | Hand-written fetch wrapper (CSRF, credentials, error classes) |
 | `web/src/api/generated/` | Orval output — **do not hand-edit**; regenerate with `api:generate` |
@@ -61,14 +66,18 @@ Repository-relative paths only. Files not listed are either trivial or build out
 | `web/src/features/transactions/transaction-form.tsx` | Quick-add/edit dialog: type toggle, category chips, inline category create, UUIDv7 id, undo; optional `onSaved` callback (M1+M2) |
 | `web/src/features/summary/` | `summary-page.tsx` (M3 real page: period presets, KPI, donuts, budget bars, trend, grouped table), `charts.tsx` (hand-rolled SVG Donut + TrendChart), `palette.ts` (segment colors) |
 | `web/src/features/settings/closing-section.tsx` | M4 archive section: close-period card (preview + range + confirm dialog) and history card (download via `lib/download-closing.ts`, reopen, delete-data with mandatory `HAPUS` confirm) |
+| `web/src/features/settings/backup-section.tsx` | M5-A "Cadangan & Data": `exportBackupJson()` blob download + file-input import with version check & confirm |
+| `web/src/features/settings/outbox-section.tsx` | M5-C "Sinkronisasi Offline": status/online chip, manual flush, confirm-guarded queue clear |
+| `web/src/components/cache-notice.tsx` | M5: `OfflineCacheNotice` ("Data per <waktu>") + `OfflineBadge` row chip |
 | `web/src/features/{settings,not-found}/` | Route pages (settings placeholder) |
 | `web/src/components/layout/` | `app-shell.tsx` (skip link, FAB → `/transaksi?add=1`, bottom nav with Kategori), `page.tsx` (`PageShell`, `PlaceholderNotice`) |
 | `web/src/components/ui/` | `button.tsx`, `card.tsx` (rounded-2xl + soft shadow), `input.tsx`, `label.tsx`, `loader.tsx`, `states.tsx`, `tick-progress.tsx` (barcode bar, D27) |
 | `web/src/components/toast.tsx` | Toast provider/hook (`useToast`) |
-| `web/src/lib/` | `cn.ts`, `dates.ts` (Intl timezone math + ISO-week Monday, M3), `download-closing.ts` (XLSX blob download, M4), `format.ts`, `parse-amount.ts`, `persist.ts`, `query-client.ts`, `strings.ts`, `uuid-v7.ts` |
+| `web/src/lib/` | `cn.ts`, `dates.ts` (Intl timezone math + ISO-week Monday, M3), `download-closing.ts` (XLSX blob download, M4), `outbox.ts` (+`outbox.test.ts`, M5: `pet:outbox` queue, flush, optimistic helpers), `format.ts`, `parse-amount.ts`, `persist.ts`, `query-client.ts`, `strings.ts`, `uuid-v7.ts` |
 | `web/src/styles/index.css` | Tailwind v4 theme tokens (oklch), safe-area + tap-target utilities |
 | `web/src/test/setup.ts` | Vitest setup |
 | `web/src/lib/{format,parse-amount,dates}.test.ts` | Vitest unit tests (format/parse + dates, 14 total) |
+| `web/src/lib/outbox.test.ts` | Vitest unit tests for the outbox helpers (10, M5-C; memory storage injection) |
 | `web/e2e/auth.spec.ts` | Playwright specs (login, wrong password, settings profile) |
 | `web/playwright.config.ts` | Pixel 7 device, `PET_BASE_URL` (default `http://localhost`), `testDir: ./e2e` |
 | `web/scripts/check-bundle-size.mjs` | Enforces 150 kB gzip initial-JS budget from `dist/.vite/manifest.json` |
