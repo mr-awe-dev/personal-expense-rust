@@ -304,7 +304,7 @@ export default function TransactionForm({
         role="dialog"
         aria-modal="true"
         aria-label={editing ? STRINGS.quickAdd.editTitle : STRINGS.quickAdd.title}
-        className="w-full max-w-lg rounded-t-2xl bg-background p-4 shadow-lg md:rounded-2xl"
+        className="w-full max-w-lg rounded-t-[var(--r-xl)] bg-bg-surface p-4 shadow-card md:rounded-[var(--r-xl)]"
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold">
@@ -318,7 +318,7 @@ export default function TransactionForm({
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <fieldset className="flex flex-col gap-1">
             <Label>{STRINGS.quickAdd.typeLabel}</Label>
-            <div className="grid grid-cols-2 rounded-lg border border-input p-1">
+            <div className="grid grid-cols-2 rounded-full bg-bg-muted p-1">
               {TYPE_OPTIONS.map((option) => (
                 <button
                   key={option}
@@ -326,10 +326,10 @@ export default function TransactionForm({
                   onClick={() => setState((current) => ({ ...current, type: option }))}
                   aria-pressed={state.type === option}
                   className={cn(
-                    'tap-target rounded-md text-sm font-medium transition-colors',
+                    'tap-target rounded-full text-sm font-medium transition-colors',
                     state.type === option
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground',
+                      ? 'bg-primary-500 text-primary-foreground'
+                      : 'text-text-muted',
                   )}
                 >
                   {option === 'EXPENSE'
@@ -463,7 +463,7 @@ export default function TransactionForm({
             />
           </fieldset>
 
-          <Button type="submit" disabled={upsertMutation.isPending}>
+          <Button type="submit" fullWidth disabled={upsertMutation.isPending}>
             {upsertMutation.isPending ? STRINGS.quickAdd.saving : STRINGS.quickAdd.save}
           </Button>
         </form>
@@ -552,18 +552,17 @@ function ChipButton({
       disabled={disabled}
       title={pending ? STRINGS.outbox.pendingBadge : undefined}
       className={cn(
-        'tap-target inline-flex items-center gap-1 rounded-full border px-3 text-sm font-medium transition-colors disabled:opacity-50',
+        'tap-target inline-flex items-center gap-1 rounded-full px-3 text-sm font-medium transition-colors disabled:opacity-50',
         active
-          ? 'border-primary bg-primary text-primary-foreground'
-          : 'border-input bg-background text-foreground hover:bg-accent',
-        pending && !active ? 'border-dashed' : null,
+          ? 'bg-primary-500 text-primary-foreground'
+          : 'bg-bg-muted text-text-strong hover:bg-accent',
       )}
     >
       {children}
       {pending ? (
         <span
           aria-hidden
-          className="size-1.5 shrink-0 rounded-full bg-amber-400"
+          className="size-1.5 shrink-0 rounded-full bg-orange-500"
         />
       ) : null}
     </button>

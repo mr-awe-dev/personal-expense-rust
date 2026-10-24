@@ -47,14 +47,14 @@ export default function OutboxSection() {
             <span
               className={cn(
                 'flex items-center gap-1 text-xs font-medium',
-                offline ? 'text-amber-700' : 'text-success',
+                offline ? 'text-orange-500' : 'text-mint-500',
               )}
             >
               <span
                 aria-hidden
                 className={cn(
                   'size-2 rounded-full',
-                  offline ? 'bg-amber-400' : 'bg-emerald-500',
+                  offline ? 'bg-orange-500' : 'bg-mint-500',
                 )}
               />
               {offline ? C.statusOffline : C.statusOnline}

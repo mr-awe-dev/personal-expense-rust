@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useMutation } from '@tanstack/react-query'
-import { LogOut } from 'lucide-react'
+import { ChevronRight, LogOut, Tags } from 'lucide-react'
 import { useAuth } from '~/features/auth/auth-provider'
 import BackupSection from '~/features/settings/backup-section'
 import ClosingSection from '~/features/settings/closing-section'
@@ -25,8 +25,25 @@ export default function SettingsPage() {
   })
 
   return (
-    <PageShell title={STRINGS.settings.title}>
-      <Card>
+    <PageShell title={STRINGS.settings.title} settingsLink={false}>
+      <Card radius="lg">
+        <CardHeader>
+          <CardTitle>Data master</CardTitle>
+          <CardDescription>Kelola kategori pengeluaran dan sumber pemasukan.</CardDescription>
+        </CardHeader>
+        <CardContent className="p-4 pt-0">
+          <Link
+            to="/kategori"
+            className="flex items-center gap-3 rounded-[var(--r-md)] bg-bg-muted px-3.5 py-3 text-row-title font-medium text-text-strong transition duration-100 active:scale-[.98] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Tags aria-hidden strokeWidth={1.75} className="size-5 text-primary-500" />
+            <span className="flex-1">{STRINGS.categories.title}</span>
+            <ChevronRight aria-hidden className="size-5 text-text-muted" />
+          </Link>
+        </CardContent>
+      </Card>
+
+      <Card radius="lg">
         <CardHeader>
           <CardTitle>Akun</CardTitle>
           <CardDescription>Profil yang sedang masuk.</CardDescription>

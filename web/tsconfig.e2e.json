@@ -17,5 +17,5 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["e2e/**/*.ts", "playwright.config.ts"]
+  "include": ["e2e/**/*.ts", "tests/visual/**/*.ts", "playwright.config.ts", "playwright.visual.config.ts"]
 }

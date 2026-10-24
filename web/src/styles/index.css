@@ -1,51 +1,153 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+
+/* §3 Design tokens — NORMATIF (docs/ui-ux-finance-mobile-first.md) */
+:root {
+  /* Brand */
+  --primary-500: #0db1e8;
+  --primary-400: #3cc4f0;
+  --primary-300: #8ed8f3;
+  --primary-100: #dff3fb;
+
+  /* Neutral */
+  --bg-app: #f5f7fa;
+  --bg-surface: #ffffff;
+  --bg-muted: #f1f3f7;
+  --text-strong: #0f172a;
+  --text-muted: #8a94a6;
+  --text-faint: #a7afbd;
+  --icon-neutral-bg: #eceff2;
+  --icon-neutral: #5b6475;
+
+  /* Kategori */
+  --pink-500: #e24a8d;
+  --pink-100: #fce8f0;
+  --pink-text: #e8709f;
+  --red-500: #e5484d;
+  --red-100: #fdecec;
+  --purple-500: #8b5cf6;
+  --purple-100: #efe9fb;
+  --orange-500: #f28c3a;
+  --orange-100: #fdeee2;
+  --mint-500: #19c3a6;
+  --mint-100: #ddf6f0;
+  --chart-line: #d6407f;
+
+  /* Hero gradient (Dashboard). Tinggi band ±360px dari atas halaman */
+  --hero-gradient: linear-gradient(
+    180deg,
+    #0db1e8 0%,
+    #2dbdec 35%,
+    #8bd7f3 60%,
+    #d3edf8 85%,
+    var(--bg-app) 100%
+  );
+  /* Hero langit Goals */
+  --sky-gradient: linear-gradient(180deg, #1fb5ea 0%, #5cc8f0 55%, #c4e8f7 100%);
+
+  /* Radius */
+  --r-xl: 30px;
+  --r-lg: 24px;
+  --r-md: 22px;
+  --r-full: 9999px;
+
+  /* Shadow sangat lembut */
+  --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.06);
+  --shadow-soft: 0 2px 8px rgba(15, 23, 42, 0.04);
+
+  /* Spacing */
+  --page-x: 16px;
+  --gap: 12px;
+  --gap-list: 8px;
+
+  /* Tick */
+  --tick-w: 1.5px;
+  --tick-pitch: 3px;
+
+  /* §3.4 Pemetaan variabel shadcn */
+  --background: #f5f7fa;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0db1e8;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f3f7;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f3f7;
+  --muted-foreground: #8a94a6;
+  --accent: #dff3fb;
+  --accent-foreground: #0f172a;
+  --destructive: #e5484d;
+  --destructive-foreground: #ffffff;
+  --success: #19c3a6;
+  --warning: #f28c3a;
+  --border: #e8ecf1;
+  --input: #e8ecf1;
+  --ring: #0db1e8;
+  --radius: 22px;
+
+  --nav-height: 4rem;
+}
 
 @theme {
-  --font-sans:
-    'Inter var', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
 
-  --radius-xs: 0.25rem;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 30px;
 
   --spacing-safe-b: env(safe-area-inset-bottom, 0px);
   --spacing-safe-t: env(safe-area-inset-top, 0px);
 
   --shadow-card: 0 8px 24px rgb(15 23 42 / 0.06);
   --shadow-soft: 0 2px 8px rgb(15 23 42 / 0.04);
-}
 
-:root {
-  --radius: 0.75rem;
-
-  --tick-w: 1.5px;
-  --tick-pitch: 3px;
-
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.51 0.1 185);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.96 0.02 185);
-  --accent-foreground: oklch(0.32 0.06 185);
-  --destructive: oklch(0.58 0.22 27);
-  --destructive-foreground: oklch(0.985 0 0);
-  --success: oklch(0.55 0.13 155);
-  --warning: oklch(0.7 0.15 75);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.51 0.1 185);
-
-  --nav-height: 3.75rem;
+  /* §3.1 Skala tipografi terkunci */
+  --text-display: 32px;
+  --text-display--line-height: 38px;
+  --text-display--font-weight: 600;
+  --text-page-title: 22px;
+  --text-page-title--line-height: 28px;
+  --text-page-title--font-weight: 500;
+  --text-card-title: 28px;
+  --text-card-title--line-height: 34px;
+  --text-card-title--font-weight: 700;
+  --text-value-xl: 34px;
+  --text-value-xl--line-height: 40px;
+  --text-value-xl--font-weight: 700;
+  --text-headline: 24px;
+  --text-headline--line-height: 36px;
+  --text-headline--font-weight: 600;
+  --text-section: 19px;
+  --text-section--line-height: 26px;
+  --text-section--font-weight: 500;
+  --text-insight-label: 18px;
+  --text-insight-label--line-height: 24px;
+  --text-insight-label--font-weight: 400;
+  --text-row-title: 15px;
+  --text-row-title--line-height: 22px;
+  --text-row-title--font-weight: 500;
+  --text-body-muted: 15px;
+  --text-body-muted--line-height: 24px;
+  --text-body-muted--font-weight: 400;
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+  --text-label--font-weight: 400;
+  --text-percent: 15px;
+  --text-percent--line-height: 20px;
+  --text-percent--font-weight: 500;
+  --text-hero-sub: 16px;
+  --text-hero-sub--line-height: 22px;
+  --text-hero-sub--font-weight: 400;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--font-weight: 400;
 }
 
 @theme inline {
@@ -70,6 +172,31 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+
+  --color-primary-500: var(--primary-500);
+  --color-primary-400: var(--primary-400);
+  --color-primary-300: var(--primary-300);
+  --color-primary-100: var(--primary-100);
+  --color-bg-app: var(--bg-app);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-muted: var(--bg-muted);
+  --color-text-strong: var(--text-strong);
+  --color-text-muted: var(--text-muted);
+  --color-text-faint: var(--text-faint);
+  --color-icon-neutral-bg: var(--icon-neutral-bg);
+  --color-icon-neutral: var(--icon-neutral);
+  --color-pink-500: var(--pink-500);
+  --color-pink-100: var(--pink-100);
+  --color-pink-text: var(--pink-text);
+  --color-red-500: var(--red-500);
+  --color-red-100: var(--red-100);
+  --color-purple-500: var(--purple-500);
+  --color-purple-100: var(--purple-100);
+  --color-orange-500: var(--orange-500);
+  --color-orange-100: var(--orange-100);
+  --color-mint-500: var(--mint-500);
+  --color-mint-100: var(--mint-100);
+  --color-chart-line: var(--chart-line);
 }
 
 @layer base {
@@ -83,15 +210,36 @@
   }
 
   body {
-    background-color: var(--background);
-    color: var(--foreground);
+    background-color: var(--bg-app);
+    color: var(--text-strong);
     font-family: var(--font-sans);
     overscroll-behavior-y: none;
+    -webkit-font-smoothing: antialiased;
   }
 
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+
+  /* §3.1 skala besar: empat token naik maks +20% di lg */
+  @media (min-width: 64rem) {
+    .text-display {
+      font-size: 38px;
+      line-height: 45px;
+    }
+    .text-page-title {
+      font-size: 26px;
+      line-height: 33px;
+    }
+    .text-card-title {
+      font-size: 33px;
+      line-height: 40px;
+    }
+    .text-value-xl {
+      font-size: 40px;
+      line-height: 47px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -113,42 +261,97 @@
   min-width: 2.75rem;
 }
 
-@utility hero-teal {
-  background: linear-gradient(
-    180deg,
-    var(--primary) 0%,
-    color-mix(in oklab, var(--primary), var(--background) 35%) 45%,
-    color-mix(in oklab, var(--primary), var(--background) 85%) 72%,
-    var(--background) 100%
-  );
+@utility hero-gradient {
+  background: var(--hero-gradient);
+}
+
+@utility sky-gradient {
+  background: var(--sky-gradient);
 }
 
 @layer components {
-  .tick-progress {
+  /* §9.2 TickProgress — clip-path, bukan scaleX */
+  .tick {
     position: relative;
-    border-radius: 3px;
+    border-radius: 2px;
     overflow: hidden;
   }
 
-  .tick-progress::before,
-  .tick-progress > i {
+  .tick::before,
+  .tick > i {
     content: '';
     position: absolute;
     inset: 0;
     background: repeating-linear-gradient(
       90deg,
-      var(--tick-color, var(--primary)) 0 var(--tick-w, 1.5px),
-      transparent var(--tick-w, 1.5px) var(--tick-pitch, 3px)
+      var(--c, var(--primary-500)) 0 var(--tick-w),
+      transparent var(--tick-w) var(--tick-pitch)
     );
   }
 
-  .tick-progress::before {
+  .tick::before {
     opacity: 0.15;
   }
 
-  .tick-progress > i {
-    clip-path: inset(0 calc((1 - var(--tick-p, 0)) * 100%) 0 0);
+  .tick > i {
+    clip-path: inset(0 calc((1 - var(--p, 0)) * 100%) 0 0);
     font-style: normal;
     transition: clip-path 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tick > i {
+      transition: none;
+    }
+  }
+
+  /* §9.1 layer area chart: grid sel ±6px + gradient pink, tekstur tidak melar */
+  .chart-area {
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--pink-500) 12%, transparent) 0 1px,
+        transparent 1px 6px
+      ),
+      repeating-linear-gradient(
+        0deg,
+        color-mix(in srgb, var(--pink-500) 8%, transparent) 0 1px,
+        transparent 1px 6px
+      ),
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--pink-500) 25%, transparent),
+        transparent
+      );
+  }
+
+  /* §11 skeleton shimmer (transform-only) */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: var(--bg-muted);
+    border-radius: var(--r-md);
+  }
+
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--bg-surface) 60%, transparent),
+      transparent
+    );
+    animation: skeleton-shimmer 1.4s infinite;
+  }
+
+  @keyframes skeleton-shimmer {
+    100% {
+      transform: translateX(100%);
+    }
   }
 }

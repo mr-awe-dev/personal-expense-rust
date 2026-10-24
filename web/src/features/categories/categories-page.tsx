@@ -16,6 +16,7 @@ import { PageShell } from '~/components/layout/page'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
 import { EmptyState, ErrorState } from '~/components/ui/states'
+import { SkeletonCard } from '~/components/ui/skeleton'
 import { Input } from '~/components/ui/input'
 import BudgetDialog from '~/features/budgets/budget-dialog'
 import { STRINGS } from '~/lib/strings'
@@ -104,7 +105,10 @@ export default function CategoriesPage() {
   if (categories.isPending) {
     return (
       <PageShell title={STRINGS.categories.title} description={STRINGS.categories.description}>
-        <p className="text-sm text-muted-foreground">{STRINGS.common.loading}</p>
+        <div className="flex flex-col gap-4" aria-busy="true" aria-label={STRINGS.common.loading}>
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
       </PageShell>
     )
   }
@@ -113,6 +117,7 @@ export default function CategoriesPage() {
       <PageShell title={STRINGS.categories.title} description={STRINGS.categories.description}>
         <ErrorState
           message={errorText(categories.error)}
+          error={categories.error}
           onRetry={() => void categories.refetch()}
         />
       </PageShell>
@@ -251,31 +256,35 @@ function CategorySection(props: SectionProps) {
                   </form>
                 ) : (
                   <>
-                    <span className="min-w-0 flex-1 truncate text-sm">{category.name}</span>
-                    {props.type === 'EXPENSE' ? (
-                      <button
-                        type="button"
-                        onClick={() => props.onOpenBudget?.(category)}
-                        aria-label={
-                          props.budgets?.has(category.id as string)
-                            ? STRINGS.budgets.edit
-                            : STRINGS.budgets.set
-                        }
-                        className={cn(
-                          'tap-target flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors',
-                          props.budgets?.has(category.id as string)
-                            ? 'border-primary/40 bg-accent text-accent-foreground'
-                            : 'border-dashed border-input text-muted-foreground',
-                        )}
-                      >
-                        <Coins aria-hidden className="size-3" />
-                        {props.budgets?.has(category.id as string) ? (
-                          <BudgetChipLabel budget={props.budgets.get(category.id as string) as Budget} />
-                        ) : (
-                          STRINGS.budgets.chip
-                        )}
-                      </button>
-                    ) : null}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm">{category.name}</span>
+                      {props.type === 'EXPENSE' ? (
+                        <button
+                          type="button"
+                          onClick={() => props.onOpenBudget?.(category)}
+                          aria-label={
+                            props.budgets?.has(category.id as string)
+                              ? STRINGS.budgets.edit
+                              : STRINGS.budgets.set
+                          }
+                          className={cn(
+                            'tap-target mt-1 flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors',
+                            props.budgets?.has(category.id as string)
+                              ? 'bg-primary-100 text-primary-500'
+                              : 'bg-bg-muted text-text-muted',
+                          )}
+                        >
+                          <Coins aria-hidden className="size-3 shrink-0" />
+                          {props.budgets?.has(category.id as string) ? (
+                            <span className="truncate">
+                              <BudgetChipLabel budget={props.budgets.get(category.id as string) as Budget} />
+                            </span>
+                          ) : (
+                            STRINGS.budgets.chip
+                          )}
+                        </button>
+                      ) : null}
+                    </span>
                     <span className="flex items-center gap-1">
                       <Button
                         variant="ghost"
@@ -315,13 +324,13 @@ function CategorySection(props: SectionProps) {
           return (
             <div
               key={category.id}
-              className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-2 py-2"
+              className="flex items-center justify-between gap-3 rounded-[var(--r-md)] bg-bg-muted px-2 py-2"
             >
-              <span className="truncate text-sm text-muted-foreground line-through">
+              <span className="truncate text-sm text-text-muted line-through">
                 {category.name}
               </span>
               <span className="flex items-center gap-1">
-                <span className="text-xs text-muted-foreground">
+                <span className="whitespace-nowrap text-xs text-text-muted">
                   {STRINGS.categories.archivedBadge}
                 </span>
                 <Button

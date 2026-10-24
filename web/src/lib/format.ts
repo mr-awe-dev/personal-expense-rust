@@ -8,6 +8,13 @@ const COMPACT_NUMBER_FORMAT = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 0,
 })
 
+const COMPACT_RUPIAH_FORMAT = new Intl.NumberFormat('id-ID', {
+  style: 'currency',
+  currency: 'IDR',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+})
+
 const SHORT_DATE_FORMAT = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' })
 
 const LONG_DATE_FORMAT = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' })
@@ -16,6 +23,17 @@ const MONTH_YEAR_FORMAT = new Intl.DateTimeFormat('id-ID', { month: 'long', year
 
 export function formatRupiah(value: number): string {
   return NUMBER_FORMAT.format(value)
+}
+
+/** Versi ringkas untuk kartu kecil ("Rp15 jt"). */
+export function formatRupiahCompact(value: number): string {
+  return COMPACT_RUPIAH_FORMAT.format(value)
+}
+
+/** Persen bertanda: 0.19 → "+19%", -0.03 → "-3%". */
+export function formatSignedPercent(ratio: number): string {
+  const pct = Math.round(ratio * 100)
+  return `${pct > 0 ? '+' : ''}${pct}%`
 }
 
 export function formatNumber(value: number): string {

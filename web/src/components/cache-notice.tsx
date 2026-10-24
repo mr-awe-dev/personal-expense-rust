@@ -31,7 +31,7 @@ export function OfflineCacheNotice({ updatedAt }: { updatedAt?: number }) {
         })
       : null
   return (
-    <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800" role="status">
+    <p className="rounded-[var(--r-md)] bg-orange-100 px-3 py-2 text-xs text-orange-500" role="status">
       {time ? STRINGS.errors.cachedAt(time) : STRINGS.outbox.statusOffline}
     </p>
   )
@@ -39,7 +39,7 @@ export function OfflineCacheNotice({ updatedAt }: { updatedAt?: number }) {
 
 export function OfflineBadge({ label }: { label: string }) {
   return (
-    <span className="ml-1.5 shrink-0 rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+    <span className="ml-1.5 shrink-0 rounded-full bg-orange-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-orange-500">
       {label}
     </span>
   )

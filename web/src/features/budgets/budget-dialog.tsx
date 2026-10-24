@@ -122,7 +122,7 @@ export default function BudgetDialog({
         role="dialog"
         aria-modal="true"
         aria-label={STRINGS.budgets.title}
-        className="w-full max-w-lg rounded-t-2xl bg-background p-4 shadow-lg md:rounded-2xl"
+        className="w-full max-w-lg rounded-t-[var(--r-xl)] bg-bg-surface p-4 shadow-card md:rounded-[var(--r-xl)]"
       >
         <div className="mb-4 flex items-center justify-between">
           <div>
@@ -139,7 +139,7 @@ export default function BudgetDialog({
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <fieldset className="flex flex-col gap-1">
             <Label>{STRINGS.budgets.periodLabel}</Label>
-            <div className="grid grid-cols-2 rounded-lg border border-input p-1">
+            <div className="grid grid-cols-2 rounded-full bg-bg-muted p-1">
               {PERIOD_OPTIONS.map((option) => (
                 <button
                   key={option}
@@ -147,10 +147,10 @@ export default function BudgetDialog({
                   onClick={() => setPeriod(option)}
                   aria-pressed={period === option}
                   className={cn(
-                    'tap-target rounded-md text-sm font-medium transition-colors',
+                    'tap-target rounded-full text-sm font-medium transition-colors',
                     period === option
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground',
+                      ? 'bg-primary-500 text-primary-foreground'
+                      : 'text-text-muted',
                   )}
                 >
                   {option === 'DAILY' ? STRINGS.budgets.periodDaily : STRINGS.budgets.periodMonthly}
@@ -186,7 +186,7 @@ export default function BudgetDialog({
             />
           </fieldset>
 
-          <Button type="submit" disabled={saveMutation.isPending}>
+          <Button type="submit" fullWidth disabled={saveMutation.isPending}>
             {saveMutation.isPending ? STRINGS.budgets.saving : STRINGS.budgets.save}
           </Button>
 

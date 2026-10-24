@@ -69,17 +69,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={toast.id}
               className={cn(
-                'pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-xl border bg-popover px-4 py-3 text-sm shadow-lg',
-                toast.variant === 'error' && 'border-destructive/40',
+                'pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[var(--r-md)] bg-popover px-4 py-3 text-sm text-text-strong shadow-card',
               )}
             >
               <Icon
                 aria-hidden
                 className={cn(
                   'size-4 shrink-0',
-                  toast.variant === 'success' && 'text-success',
-                  toast.variant === 'error' && 'text-destructive',
-                  toast.variant === 'info' && 'text-muted-foreground',
+                  toast.variant === 'success' && 'text-mint-500',
+                  toast.variant === 'error' && 'text-red-500',
+                  toast.variant === 'info' && 'text-text-muted',
                 )}
               />
               <span className="flex-1">{toast.message}</span>
@@ -90,7 +89,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     toast.action?.onClick()
                     dismiss(toast.id)
                   }}
-                  className="rounded-md px-2 py-1 font-medium text-primary hover:underline"
+                  className="rounded-md px-2 py-1 font-medium text-primary-500 hover:underline"
                 >
                   {toast.action.label}
                 </button>

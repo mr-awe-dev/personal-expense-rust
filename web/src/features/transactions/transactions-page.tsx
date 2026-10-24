@@ -29,6 +29,7 @@ import { PageShell } from '~/components/layout/page'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent } from '~/components/ui/card'
 import { EmptyState, ErrorState } from '~/components/ui/states'
+import { Skeleton } from '~/components/ui/skeleton'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import TransactionForm from '~/features/transactions/transaction-form'
@@ -245,7 +246,7 @@ export default function TransactionsPage() {
         <div
           role="group"
           aria-label={STRINGS.transactions.filterAll}
-          className="grid grid-cols-3 gap-1 rounded-lg border border-input p-1"
+          className="grid grid-cols-3 gap-1 rounded-full bg-bg-muted p-1"
         >
           {TYPE_FILTERS.map(({ value, label }) => (
             <button
@@ -254,8 +255,8 @@ export default function TransactionsPage() {
               onClick={() => setType(value)}
               aria-pressed={type === value}
               className={cn(
-                'tap-target rounded-md text-sm font-medium transition-colors',
-                type === value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground',
+                'tap-target rounded-full text-sm font-medium transition-colors',
+                type === value ? 'bg-primary-500 text-primary-foreground' : 'text-text-muted',
               )}
             >
               {label}
@@ -300,7 +301,7 @@ export default function TransactionsPage() {
                 const value = SORT_KEYS.find((key) => key === event.target.value)
                 if (value) setSort(value)
               }}
-              className="tap-target w-full rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="tap-target w-full rounded-full border-0 bg-bg-muted px-4 text-base text-text-strong outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {SORT_KEYS.map((key) => (
                 <option key={key} value={key}>
@@ -334,12 +335,17 @@ export default function TransactionsPage() {
       {headQuery.isError ? (
         <ErrorState
           message={errorText(headQuery.error)}
+          error={headQuery.error}
           onRetry={() => void headQuery.refetch()}
         />
       ) : null}
 
       {headQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">{STRINGS.common.loading}</p>
+        <div className="flex flex-col gap-2" aria-busy="true" aria-label={STRINGS.common.loading}>
+          <Skeleton className="h-[72px] rounded-[var(--r-md)]" />
+          <Skeleton className="h-[72px] rounded-[var(--r-md)]" />
+          <Skeleton className="h-[72px] rounded-[var(--r-md)]" />
+        </div>
       ) : null}
 
       {items.length === 0 && !headQuery.isPending && !headQuery.isError ? (
@@ -348,33 +354,38 @@ export default function TransactionsPage() {
         />
       ) : null}
 
-      <ul className="flex flex-col">
+      <ul className="flex flex-col gap-2">
         {items.map((transaction) => (
           <li
             key={transaction.id}
-            className="flex items-center gap-2 rounded-lg px-2 py-2 hover:bg-accent/60"
+            className="flex items-center gap-2 rounded-[var(--r-md)] bg-bg-surface px-3.5 py-3 shadow-soft"
           >
-            <span className="w-24 shrink-0 text-sm text-muted-foreground">
-              {formatShortDate(transaction.date ?? '')}
-            </span>
-            <span className="min-w-0 flex-1 truncate text-sm" title={transaction.description}>
-              {transaction.description && transaction.description.length > 0
-                ? transaction.description
-                : '\u2014'}
-              <span className="ml-2 text-xs text-muted-foreground">
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1.5">
+                <span className="min-w-0 truncate text-row-title font-medium text-text-strong">
+                  {transaction.description && transaction.description.length > 0
+                    ? transaction.description
+                    : (transaction.categoryName ??
+                      (transaction.type === 'INCOME'
+                        ? STRINGS.transactions.income
+                        : STRINGS.transactions.noCategory))}
+                </span>
+                {(transaction as unknown as { pendingSync?: boolean }).pendingSync === true ? (
+                  <OfflineBadge label={STRINGS.outbox.pendingBadge} />
+                ) : null}
+              </span>
+              <span className="block truncate text-caption text-text-muted">
+                {formatShortDate(transaction.date ?? '')} ·{' '}
                 {transaction.categoryName ??
                   (transaction.type === 'INCOME'
                     ? STRINGS.transactions.income
                     : STRINGS.transactions.noCategory)}
               </span>
-              {(transaction as unknown as { pendingSync?: boolean }).pendingSync === true ? (
-                <OfflineBadge label={STRINGS.outbox.pendingBadge} />
-              ) : null}
             </span>
             <span
               className={cn(
                 'shrink-0 text-sm font-medium tabular-nums',
-                transaction.type === 'INCOME' ? 'text-success' : 'text-foreground',
+                transaction.type === 'INCOME' ? 'text-mint-500' : 'text-text-strong',
               )}
             >
               {transaction.type === 'INCOME' ? '+' : '-'} {formatRupiah(transaction.amount ?? 0)}

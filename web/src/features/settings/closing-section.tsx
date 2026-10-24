@@ -248,7 +248,7 @@ export default function ClosingSection() {
           {previewQuery.isPending && !rangeInvalid ? (
             <p className="text-sm text-muted-foreground">{STRINGS.common.loading}</p>
           ) : previewError ? (
-            <ErrorState message={previewError} />
+            <ErrorState message={previewError} error={previewQuery.error} />
           ) : preview && preview.txCount === 0 ? (
             <EmptyState message={C.noTransactions} />
           ) : preview != null ? (

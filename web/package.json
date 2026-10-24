@@ -20,6 +20,7 @@
     "api:generate": "orval --config orval.config.ts"
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
     "@hookform/resolvers": "latest",
     "@radix-ui/react-label": "latest",
     "@radix-ui/react-slot": "latest",

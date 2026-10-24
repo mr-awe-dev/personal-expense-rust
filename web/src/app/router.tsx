@@ -4,6 +4,8 @@ import { RequireAuth } from '~/features/auth/require-auth'
 import { RedirectIfAuthenticated } from '~/features/auth/redirect-if-authenticated'
 import {
   CategoriesPage,
+  GoalsPage,
+  InsightsPage,
   LoginPage,
   NotFoundPage,
   SettingsPage,
@@ -28,6 +30,8 @@ const routes: RouteObject[] = [
       { path: 'transaksi', element: <TransactionsPage /> },
       { path: 'kategori', element: <CategoriesPage /> },
       { path: 'ringkasan', element: <SummaryPage /> },
+      { path: 'insights', element: <InsightsPage /> },
+      { path: 'goals', element: <GoalsPage /> },
       { path: 'pengaturan', element: <SettingsPage /> },
       { path: '404', element: <NotFoundPage /> },
       { path: '*', element: <Navigate to="/404" replace /> },
