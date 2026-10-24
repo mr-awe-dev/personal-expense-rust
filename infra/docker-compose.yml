@@ -8,6 +8,11 @@ services:
       POSTGRES_DB: ${DB_NAME:-expense}
       POSTGRES_USER: ${DB_USER:-expense}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD wajib diisi}
+    ports:
+      # Publish ke host agar bisa dibuka dari GUI DB (mis. DBeaver).
+      # Bound ke 127.0.0.1 saja (tidak ekspos ke jaringan lokal/internet).
+      # Ganti via DB_EXPOSE_PORT di infra/.env bila 5433 terpakai.
+      - '127.0.0.1:${DB_EXPOSE_PORT:-5433}:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
