@@ -35,6 +35,10 @@ import type {
   LoginRequest,
   LoginResponse,
   Me,
+  SummaryParams,
+  SummaryResponse,
+  SummaryTableResponse,
+  TableParams,
   Today,
   TodayParams,
   Transaction,
@@ -1314,6 +1318,222 @@ export function useToday<TData = Awaited<ReturnType<typeof today>>, TError = unk
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getTodayQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+
+/**
+ * @summary KPI (income/expense/net/savings rate), per sumber & kategori dengan persentase (largest remainder), budget-vs-aktual, dan tren harian
+ */
+export const getSummaryUrl = (params?: SummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/summary?${stringifiedParams}` : `/api/v1/summary`
+}
+
+export const summary = async (params?: SummaryParams, options?: RequestInit): Promise<SummaryResponse> => {
+  
+  return petMutator<SummaryResponse>(getSummaryUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getSummaryQueryKey = (params?: SummaryParams,) => {
+    return [
+    `/api/v1/summary`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getSummaryQueryOptions = <TData = Awaited<ReturnType<typeof summary>>, TError = unknown>(params?: SummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof summary>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSummaryQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof summary>>> = ({ signal }) => summary(params, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof summary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SummaryQueryResult = NonNullable<Awaited<ReturnType<typeof summary>>>
+export type SummaryQueryError = unknown
+
+
+export function useSummary<TData = Awaited<ReturnType<typeof summary>>, TError = unknown>(
+ params: undefined |  SummaryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof summary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof summary>>,
+          TError,
+          Awaited<ReturnType<typeof summary>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSummary<TData = Awaited<ReturnType<typeof summary>>, TError = unknown>(
+ params?: SummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof summary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof summary>>,
+          TError,
+          Awaited<ReturnType<typeof summary>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSummary<TData = Awaited<ReturnType<typeof summary>>, TError = unknown>(
+ params?: SummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof summary>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary KPI (income/expense/net/savings rate), per sumber & kategori dengan persentase (largest remainder), budget-vs-aktual, dan tren harian
+ */
+
+export function useSummary<TData = Awaited<ReturnType<typeof summary>>, TError = unknown>(
+ params?: SummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof summary>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSummaryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+
+/**
+ * @summary Tabel summary dikelompokkan per kategori/sumber (subtotal ber-budget & selisih; grand tersendiri)
+ */
+export const getTableUrl = (params?: TableParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/summary/table?${stringifiedParams}` : `/api/v1/summary/table`
+}
+
+export const table = async (params?: TableParams, options?: RequestInit): Promise<SummaryTableResponse> => {
+  
+  return petMutator<SummaryTableResponse>(getTableUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getTableQueryKey = (params?: TableParams,) => {
+    return [
+    `/api/v1/summary/table`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getTableQueryOptions = <TData = Awaited<ReturnType<typeof table>>, TError = unknown>(params?: TableParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof table>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTableQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof table>>> = ({ signal }) => table(params, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof table>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TableQueryResult = NonNullable<Awaited<ReturnType<typeof table>>>
+export type TableQueryError = unknown
+
+
+export function useTable<TData = Awaited<ReturnType<typeof table>>, TError = unknown>(
+ params: undefined |  TableParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof table>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof table>>,
+          TError,
+          Awaited<ReturnType<typeof table>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTable<TData = Awaited<ReturnType<typeof table>>, TError = unknown>(
+ params?: TableParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof table>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof table>>,
+          TError,
+          Awaited<ReturnType<typeof table>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTable<TData = Awaited<ReturnType<typeof table>>, TError = unknown>(
+ params?: TableParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof table>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Tabel summary dikelompokkan per kategori/sumber (subtotal ber-budget & selisih; grand tersendiri)
+ */
+
+export function useTable<TData = Awaited<ReturnType<typeof table>>, TError = unknown>(
+ params?: TableParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof table>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTableQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

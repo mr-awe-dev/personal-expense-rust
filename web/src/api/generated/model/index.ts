@@ -7,8 +7,10 @@
  */
 
 export * from './budget';
+export * from './budgetActualRow';
 export * from './budgetPeriod';
 export * from './category';
+export * from './categoryShare';
 export * from './changePasswordRequest';
 export * from './createCategoryRequest';
 export * from './createCategoryRequestType';
@@ -22,6 +24,14 @@ export * from './loginRequest';
 export * from './loginResponse';
 export * from './me';
 export * from './meRole';
+export * from './summaryKpi';
+export * from './summaryParams';
+export * from './summaryResponse';
+export * from './summaryTableResponse';
+export * from './tableGroup';
+export * from './tableParams';
+export * from './tableRow';
+export * from './tableTotals';
 export * from './today';
 export * from './todayCategory';
 export * from './todayParams';
@@ -30,6 +40,7 @@ export * from './transaction';
 export * from './transactionPage';
 export * from './transactionTotals';
 export * from './transactionType';
+export * from './trendPoint';
 export * from './updateCategoryRequest';
 export * from './updateMeRequest';
 export * from './updateTransactionRequest';

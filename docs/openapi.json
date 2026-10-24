@@ -24,6 +24,9 @@
     "name" : "Transactions",
     "description" : "Transaksi pemasukan & pengeluaran berjalan"
   }, {
+    "name" : "Summary",
+    "description" : "Ringkasan periode: KPI, per kategori/sumber, budget, tren, tabel"
+  }, {
     "name" : "Categories",
     "description" : "Kategori pengeluaran & sumber pemasukan"
   } ],
@@ -522,6 +525,86 @@
         }
       }
     },
+    "/api/v1/summary" : {
+      "get" : {
+        "tags" : [ "Summary" ],
+        "summary" : "KPI (income/expense/net/savings rate), per sumber & kategori dengan persentase (largest remainder), budget-vs-aktual, dan tren harian",
+        "operationId" : "summary",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SummaryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/summary/table" : {
+      "get" : {
+        "tags" : [ "Summary" ],
+        "summary" : "Tabel summary dikelompokkan per kategori/sumber (subtotal ber-budget & selisih; grand tersendiri)",
+        "operationId" : "table",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SummaryTableResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health" : {
       "get" : {
         "tags" : [ "Ops" ],
@@ -953,6 +1036,238 @@
             "format" : "int64"
           },
           "remaining" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "BudgetActualRow" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "categoryArchived" : {
+            "type" : "boolean"
+          },
+          "period" : {
+            "type" : "string"
+          },
+          "budgetAmount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "spent" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "remaining" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "CategoryShare" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "categoryArchived" : {
+            "type" : "boolean"
+          },
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "share" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "SummaryKpi" : {
+        "type" : "object",
+        "properties" : {
+          "totalIncome" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalExpense" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "net" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "savingsRate" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "SummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "kpi" : {
+            "$ref" : "#/components/schemas/SummaryKpi"
+          },
+          "incomeBySource" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryShare"
+            }
+          },
+          "expenseByCategory" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryShare"
+            }
+          },
+          "budgetVsActual" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BudgetActualRow"
+            }
+          },
+          "trend" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TrendPoint"
+            }
+          }
+        }
+      },
+      "TrendPoint" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "expense" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "SummaryTableResponse" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TableGroup"
+            }
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/TableTotals"
+          },
+          "truncated" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "TableGroup" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TableRow"
+            }
+          },
+          "subtotal" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "budgetAmount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "difference" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "TableRow" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "TableTotals" : {
+        "type" : "object",
+        "properties" : {
+          "income" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expense" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "net" : {
             "type" : "integer",
             "format" : "int64"
           }
