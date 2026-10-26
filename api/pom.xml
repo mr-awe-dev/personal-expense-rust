@@ -124,6 +124,13 @@
       <artifactId>lombok</artifactId>
       <optional>true</optional>
     </dependency>
+
+    <!-- membaca file .env (api/.env) sebagai Spring PropertySource saat lokal -->
+    <dependency>
+      <groupId>me.paulschwarz</groupId>
+      <artifactId>spring-dotenv</artifactId>
+      <version>4.0.0</version>
+    </dependency>
   </dependencies>
 
   <build>
