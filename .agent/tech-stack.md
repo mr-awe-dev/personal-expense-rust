@@ -27,6 +27,11 @@ the resolved version in `pnpm-lock.yaml` is given in parentheses.
 - Apache POI **5.4.1** (`org.apache.poi:poi-ooxml`) — XLSX export for closings, SXSSF writer
   (`closing/ClosingExcelWriter.java`, added in M4).
 - PostgreSQL JDBC driver (runtime scope).
+- `me.paulschwarz:spring-dotenv` **4.0.0** (runtime, added 2026-10-26) — loads `api/.env`
+  as a Spring PropertySource so the now-defaultless `application.yml` placeholders resolve locally.
+- Project **Lombok** (Boot-managed **1.18.46**, `optional`, `annotationProcessorPaths` in
+  `maven-compiler-plugin`, added 2026-10-26) — `@RequiredArgsConstructor` replaces explicit
+  constructors on all Spring beans (see `coding-conventions.md`).
 - Spring Boot Actuator — only `health` exposed, `show-details: never`.
 - Validation: Jakarta Bean Validation on request records.
 - Testing: `spring-boot-starter-test` (JUnit 5, AssertJ, Mockito), `spring-security-test`, Testcontainers `1.21.3` (junit-jupiter + postgresql).

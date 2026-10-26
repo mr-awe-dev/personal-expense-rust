@@ -24,19 +24,35 @@ Only variable **names** and defaults are recorded. No secret values are stored i
 
 ### API environment variables
 
-| Name | Default | Used by |
+Since 2026-10-26 `application.yml` has **no inline defaults** (`${DB_HOST}` etc. are required
+placeholders — fail-fast when unset). The values come from:
+
+- **Local run/tests:** dependency `me.paulschwarz:spring-dotenv:4.0.0` (runtime) loads
+  **`api/.env`** (gitignored, CRLF tolerated) as an additional Spring PropertySource.
+  A `me.xdrop:dotenv-maven-plugin` Maven plugin **does not exist on Maven Central** and broke
+  `mvn install` — do not re-add it.
+- **Tests/CI:** `application-test.yml` and `application-openapi.yml` are self-contained
+  (explicit values for pool, cookie secure, CORS, receipt, rate-limit) so no `.env` is needed
+  in CI.
+- **Containers:** `infra/docker-compose.yml` api service passes every variable below with
+  compose-level fallbacks (e.g. `${DB_POOL_MIN:-2}`, `${TESSERACT_LANGS:-ind+eng}`);
+  `DB_PASSWORD` remains `${DB_PASSWORD:?…}`-required via `infra/.env`.
+
+| Name | Compose fallback | Used by |
 |---|---|---|
-| `DB_HOST` | `localhost` | datasource URL |
+| `DB_HOST` | `db` | datasource URL |
 | `DB_PORT` | `5432` | datasource URL |
 | `DB_NAME` | `expense` | datasource URL |
 | `DB_USER` | `expense` | datasource user |
-| `DB_PASSWORD` | `expense` | datasource password |
+| `DB_PASSWORD` | **required** | datasource password |
 | `DB_POOL_MAX` | `10` | Hikari `maximum-pool-size` |
 | `DB_POOL_MIN` | `2` | Hikari `minimum-idle` |
 | `SERVER_PORT` | `8080` | server port |
 | `SESSION_COOKIE_SECURE` | `true` | `PET_SESSION` cookie `secure` flag |
 | `HSTS_ENABLED` | `true` | `app.security.hsts-enabled` (HSTS header on/off) |
 | `CORS_ALLOWED_ORIGINS` | *(empty)* | comma-separated origins; empty = no CORS mapping at all (same-origin via Caddy) |
+| `TESSERACT_BIN` | `tesseract` | `app.receipt.binary` (Scan Struk OCR binary) |
+| `TESSERACT_LANGS` | `ind+eng` | `app.receipt.languages` |
 | `RATE_LIMIT_ENABLED` | `true` | `app.rate-limit.enabled` (M5) |
 | `RATE_LIMIT_IP_PER_MINUTE` | `20` | per-IP login-attempt bucket (M5) |
 | `RATE_LIMIT_EMAIL_PER_WINDOW` | `5` | per-email attempts per fixed 15-minute window (M5) |
@@ -44,6 +60,7 @@ Only variable **names** and defaults are recorded. No secret values are stored i
 | `RATE_LIMIT_DELAY_MAX_MS` | `8000` | cap of the progressive delay (M5) |
 | `PET_INITIAL_PASSWORD` | – | CLI password fallback (`api/src/main/java/com/fastwork/expense/cli/CliCommandRunner.java`) |
 | `SPRING_PROFILES_ACTIVE` | `prod` | set in `infra/docker/api.Dockerfile` |
+
 
 `app.security.hsts-enabled` and `app.cors.allowed-origins` are bound via
 `@ConfigurationProperties` on `config/SecurityConfig` and `common/WebConfig`

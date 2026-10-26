@@ -21,9 +21,14 @@ This is the index and workflow for the persistent project knowledge base. OpenCo
    pitfall), and the **Scan Struk feature** (API `receipt/` + Tesseract in the api image + web
    `/scan`; API **125/125**, web **46/46**, playwright **13/13**, live OCR drill verified
    end-to-end) — were validated and **committed + pushed 2026-10-25** (`beb773d` api,
-   `7b66867` web, `9c87f5e` docs(agent)).
-  Every meaningful area of the repository has been read. No meaningful local gap remains (the
-  Playwright e2e ran 3/3 against the live Compose stack on 2026-10-24).
+   `7b66867` web, `9c87f5e` docs(agent)). On **2026-10-26**: all Spring beans were refactored to
+   Lombok `@RequiredArgsConstructor` (`8c6da4f`+`75f1ccc`), the user's fail-fast config
+   (defaultless `application.yml` + `spring-dotenv` reading `api/.env`) was validated and committed
+   (`2bd1913`, decision D36), and a **foreign-project DB incident** (another app had renamed our
+   `users`→`users_` via the published 5433 port) was recovered non-destructively — see
+   `known-issues.md` issue 3. API **125/125**, live stack re-verified healthy.
+   Every meaningful area of the repository has been read. No meaningful local gap remains (the
+   Playwright e2e ran 3/3 against the live Compose stack on 2026-10-24).
 - **Verified root-level observations:** The root contains `api/` (Maven/Spring Boot, **not** a pnpm
   workspace package), `docs/`, `infra/`, `web/` (the only pnpm workspace package, `@pet/web`),
   `.github/workflows/ci.yml`, `.agent/`, `.editorconfig`, `.gitattributes`, `.gitignore`,
@@ -236,10 +241,14 @@ Ordered; re-verify against source before acting on any item.
 14. ~~**Commit the follow-up batch**~~ — **Done** (2026-10-25): `beb773d feat(api): scan struk`,
     `7b66867 feat(web): scan struk + wheel-picker + lebar seragam`, `9c87f5e docs(agent)`;
     pushed `79078a5..9c87f5e`. The former `DB_PASSWORD` secret default in
-    `api/src/main/resources/application.yml` was **resolved** before the commit — the working tree
-    matches the committed clean form (`${DB_PASSWORD:expense}`; compose injects the real value
-    from `infra/.env`). The api image in the local stack was rebuilt with tesseract and the live
-    OCR drill passed; `web/dist` is current (served by Caddy).
+    `api/src/main/resources/application.yml` was **resolved** before the commit; the following day
+    the whole file moved to **defaultless** placeholders (D36, `2bd1913`). The api image in the
+    local stack was rebuilt with tesseract and the live OCR drill passed; `web/dist` is current
+    (served by Caddy).
+15. **Commit + push the DI/config/DB-recovery batch** — **In progress** (2026-10-26): committed
+    `8c6da4f` (DI Lombok), `75f1ccc` (spotless normalize), `2bd1913` (fail-fast config), plus this
+    `docs(agent)`; live stack re-verified healthy. Push pending user approval (the earlier
+    "jangan commit sebelum saya setuju" gate is lifted for this session — mode build).
 
 ## Required task workflow
 

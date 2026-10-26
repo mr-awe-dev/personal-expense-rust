@@ -6,7 +6,11 @@ Indonesian. Code identifiers are English.
 ## Java (`api/`)
 
 - 4-space indent, 120-col soft limit (`.editorconfig`), LF endings.
-- Constructor injection only — no field `@Autowired` (see `AuthController`, `UserService`).
+- Dependency injection via Lombok **`@RequiredArgsConstructor`** on the bean class with
+  `private final` fields — no explicit constructors, no field `@Autowired` (since 2026-10-26;
+  applies to every `@RestController`/`@Service`/`@Component`, e.g. `AuthController`, `UserService`,
+  `TransactionService`, `CliCommandRunner`). Lombok is `optional` + wired through
+  `maven-compiler-plugin` `annotationProcessorPaths`.
 - Records for DTOs: `LoginRequest`, `LoginResponse`, `MeResponse`, `UpdateMeRequest`,
   `ChangePasswordRequest`, `ApiError`. Entities are classes with getters/setters.
 - Package-by-feature (`auth`, `user`, ...), not layer-by-layer.

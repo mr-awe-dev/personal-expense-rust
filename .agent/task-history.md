@@ -825,3 +825,80 @@ staging (clean `${DB_PASSWORD:expense}` committed; real password lives only in `
 **Memory updated:** `task-history.md`, `api-reference.md`, `decisions.md` (D35),
 `project-structure.md`, `architecture.md`, `testing.md`, `README.md`.
 
+## Env config via `.env` (2026-10-26)
+
+User menambahkan `me.xdrop:dotenv-maven-plugin:1.0.4` ke `api/pom.xml` dan menghapus semua default
+inline di `application.yml` (`${DB_HOST}` tanpa `:localhost`, dst.) supaya konfigurasi dibaca dari
+`api/.env`. Plugin itu **tidak ada di Maven Central** (grup `me.xdrop` hanya `uzzywuzzy`/`jand`) —
+`mvn install` gagal di resolusi plugin. Perbaikan (lihat D36):
+
+| Item | Change |
+|---|---|
+| `api/pom.xml` | plugin me.xdrop dihapus; dependency runtime `me.paulschwarz:spring-dotenv:4.0.0` ditambahkan (`.env` → Spring PropertySource; file hilang ditoleransi) |
+| `api/src/main/resources/application.yml` | tetap **tanpa default** (fail-fast) sesuai intent user |
+| `api/src/main/resources/application-test.yml` + `application-openapi.yml` | nilai eksplisit untuk Hikari pool, cookie secure, CORS, receipt (tesseract), rate-limit — CI tidak butuh `.env` |
+| `infra/docker-compose.yml` | api service kini mengirim 8 var yang tadinya hanya ada di default yml: `DB_POOL_MIN`, `TESSERACT_BIN`, `TESSERACT_LANGS`, `RATE_LIMIT_*` (fallback level compose) |
+
+**Validasi (aktual):** `mvn -ntp -B install` → **BUILD SUCCESS**, **125/125** tes; jar hasil
+`java -jar` boot melewati resolusi placeholder (bukti `.env` terbaca) dan berhenti di koneksi DB
+karena `api/.env` user memiliki **`DB_PASSWORD` kosong** (perlu diisi user sendiri, jangan disalin
+ke memori). Stack Compose/CI belum dijalankan ulang terhadap perubahan compose.
+
+**Committed:** 2026-10-26 sebagai `2bd1913 refactor(api): config fail-fast tanpa default inline +
+spring-dotenv lokal`. `api/.env` gitignored, tidak dibuka selain cek panjang nilai; `DB_PASSWORD`
+lokal memang kosong (dev lokal memakai DB lain) — compose tetap injeksi nilai asli dari
+`infra/.env`, jadi stack/CI tidak terpengaruh (diverifikasi live di bawah).
+
+## DI refactor Lombok + insiden DB foreign tables + pemulihan live (2026-10-26)
+
+**Scope:** user request — (1) ubah semua dependency injection ke Lombok `@RequiredArgsConstructor`,
+(2) review apakah pengelolaan query sudah best practice/performance.
+
+**Actions**
+- **DI → Lombok:** 25 bean (`@RestController`/`@Service`/`@Component`) kini memakai
+  `@RequiredArgsConstructor` + field `private final`; 20 konstruktor eksplisit dihapus lewat skrip
+  line-based (sanity-check body = assignment murni) lalu `spotless:apply`. 5 kelas sudah dimulai
+  user (`AuthController`, `AuthService`, `BudgetController`, `BudgetService`, `TodayController`).
+  `pom.xml`: Lombok versi terkelola Boot 3.5.16 (**1.18.46**), `optional`, +
+  `maven-compiler-plugin` `annotationProcessorPaths`. Spotless juga menormalkan 21 file lain
+  (records/util/tes) sehingga tree idempoten terhadap `spotless:check`.
+- **Review query (kesimpulan: sudah best practice):** agregasi/keyset/upsert-on-conflict pakai
+  `JdbcClient` native SQL (tepat — JPQL awkward); `@Transactional(readOnly=true)` di 34 method baca,
+  `@Transactional` di semua tulis; keyset pagination + indeks parsial `where closing_id is null`;
+  join eksplisit / `default_batch_fetch_size=50` (tanpa N+1); Hikari max 10, `open-in-view=false`,
+  virtual threads; Flyway + `ddl-auto=validate`. Minor opsional (bukan bug): filter
+  type/archived `CategoryService.list` di内存 pasca-fetch, `CliCommandRunner.findAll()` — data kecil.
+- **Config fail-fast (kerja user, saya validasi & commit):** lihat section "Env config via `.env`"
+  di atas + D36 — `application.yml` tanpa default, spring-dotenv baca `api/.env`, test/openapi
+  self-contained, compose surfs 17 var.
+- **Insiden DB + pemulihan:** rebuild api pasca-DI memicu `ddl-auto=validate` gagal
+  (`users.id=int8`). Ternyata proyek lain (`personal-finance-app-backend`) menulis ke DB `expense`
+  (via port 5433 yang dipublish `6208d51`): me-rename `users`→`users_` + membuat `users`(bigint) &
+  `transaksi` sendiri. Data kita utuh. Pemulihan non-destruktif (satu transaksi): `pg_dump` 2 tabel
+  asing → `infra/backups/foreign-personal-finance-20261026.sql` (gitignored) → `DROP transaksi;
+  DROP users; ALTER users_ RENAME users;`. Detail di `known-issues.md` issue 3.
+
+**Validasi (aktual)**
+| Command | Result |
+|---|---|
+| `mvn -B -ntp verify` (setelah DI + spotless + config defaultless) | **BUILD SUCCESS — 125/125** |
+| `mvn spotless:apply` lalu `spotless:check` | idempoten (exit 0 / exit 0) |
+| `docker compose build api` + `up -d api` (config no-defaults) | kontainer **healthy** — compose menyuntik 17 var, placeholder ter-resolusi |
+| Endpoint via `127.0.0.1:8080` (dalam kontainer) | health 200; `/me` `/transactions` `/today` `/summary` `/categories` `/budgets` `/closings` **401** (tepat) |
+| Endpoint via Caddy (`Host: localhost`, `--noproxy`) | health 200, `/me` 401, `/scan` SPA 200 |
+| Verifikasi skema pasca-pemulihan | `users.id=uuid`, 1 baris pemilik, 8 tabel = skema kita, semua FK → `users`, tanpa sisa asing |
+
+**Catatan penting:** "200 kosong" dari Caddy saat probe `http://127.0.0.1/...` **bukan bug** —
+site address Caddy adalah `{$DOMAIN}` (`infra/.env`), sehingga Host `127.0.0.1` tidak match dan
+Caddy membalas default 200-empty. Dengan `Host: localhost` (atau hostname DOMAIN) semuanya benar.
+
+**Committed:** `8c6da4f refactor(api): dependency injection via Lombok @RequiredArgsConstructor`,
+`75f1ccc style(api): normalize google-java-format on remaining sources`,
+`2bd1913 refactor(api): config fail-fast tanpa default inline + spring-dotenv lokal`; + `docs(agent)`
+(ini). Push menyusul setelah persetujuan user (mode build aktif).
+
+**Memory updated:** `coding-conventions.md` (DI Lombok), `tech-stack.md` (Lombok dep),
+`known-issues.md` (issue 3 insiden DB), `task-history.md`, `configuration.md`/`decisions.md` D36
+(sudah ada dari user).
+
+

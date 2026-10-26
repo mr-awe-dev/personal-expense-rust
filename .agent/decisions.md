@@ -263,6 +263,22 @@ go to a temp file and are deleted in `finally`; nothing is persisted (privacy + 
 *Trade-off:* heuristics beat a real ML receipt API on messy photos; confidence gating keeps bad
 reads from auto-saving. A future paid OCR service can replace `TextExtractor` only.
 
+### D36 — Env config: no inline defaults + `spring-dotenv` reads `api/.env` (2026-10-26)
+`application.yml` placeholders are now **required** (`${DB_HOST}` without `:default`) — fail-fast
+when a value is missing. Local dev gets values from **`api/.env`** (gitignored) via the runtime
+dependency `me.paulschwarz:spring-dotenv:4.0.0` (registers an `EnvironmentPostProcessor` that adds
+`.env` as a Spring PropertySource; missing file is tolerated). Containers keep getting values from
+`infra/docker-compose.yml`, which now passes **all** `app.*`/datasource/cookie variables with
+compose-level fallbacks. The `test` and `openapi` profiles carry explicit values so CI needs no
+`.env` at all.
+*Rationale:* the user first added `me.xdrop:dotenv-maven-plugin:1.0.4` — that artifact does not
+exist on Maven Central (group `me.xdrop` only publishes `uzzywuzzy`/`jand`) and it broke
+`mvn install` at plugin resolution. A Maven plugin also cannot inject real env vars into the
+forked `spring-boot:run`/app JVM; an in-app PropertySource can, and it works identically for
+`java -jar`, `spring-boot:run` and tests.
+*Trade-off:* `.env` is dev-only convenience — production still refuses to start on a missing
+variable (compose `${DB_PASSWORD:?…}`), which is the desired fail-fast behavior.
+
 ## Deferred
 
 ### D19 — 2FA / passkeys

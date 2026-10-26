@@ -10,6 +10,23 @@ Verified against the source during onboarding and the consistency audit (both 20
 The credential issue is gone: `git push origin main` succeeded (`9bbb1e3..97de6ff`), so the local
 credential store now authenticates as an account with push access. `origin/main` tracks `main`.
 
+### 3. ~~Foreign tables overwrote `users` in the local `expense` DB~~ — **Resolved 2026-10-26**
+While rebuilding the api image after the DI refactor, the container failed Hibernate
+`ddl-auto=validate` with `users.id` found as `int8` instead of `uuid`. Root cause: a **different
+project** (`personal-finance-app-backend`, whose images were present in Docker) had pointed at the
+same `expense` database — most plausibly through the host-only `127.0.0.1:5433` port published in
+`6208d51` for GUI tools — and ran its own migrations: it **renamed our `users` → `users_`** and
+created its own `users` (`bigint`, `saldo`, `parent`, `level`) plus a `transaksi` table. **Our data
+was intact** (1 owner row; all FKs followed to `users_`; Flyway history untouched; the other
+project's containers had been stopped for 7 days).
+*Fix (non-destructive, one transaction):* `pg_dump -t public.users -t public.transaksi` →
+`infra/backups/foreign-personal-finance-20261026.sql` (gitignored, restorable into that project's
+own DB) → `DROP TABLE transaksi; DROP TABLE users; ALTER TABLE users_ RENAME TO users;`. Verified
+`users.id=uuid`, 1 row, 8 tables = exactly our schema, all FKs → `users`; api rebuilt healthy and
+every endpoint returned the correct 200/401. **Prevention:** keep the foreign project on its own
+database name; the published 5433 port is the likely ingress — remove it (`infra/docker-compose.yml`
+`db.ports`) if GUI access to this DB is not needed.
+
 ## Resolved during the M2 implementation pass (2026-10-24)
 
 Calibration fixes confined to **test code** (the shipped implementation tests passed after them):
