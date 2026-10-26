@@ -8,6 +8,7 @@ import {
   InsightsPage,
   LoginPage,
   NotFoundPage,
+  ResetPasswordPage,
   ScanPage,
   SettingsPage,
   SummaryPage,
@@ -18,7 +19,10 @@ import {
 const routes: RouteObject[] = [
   {
     element: <RedirectIfAuthenticated />,
-    children: [{ path: '/masuk', element: <LoginPage /> }],
+    children: [
+      { path: '/masuk', element: <LoginPage /> },
+      { path: '/reset-password', element: <ResetPasswordPage /> },
+    ],
   },
   {
     element: (

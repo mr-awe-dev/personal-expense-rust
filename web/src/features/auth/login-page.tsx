@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
 import { Wallet } from 'lucide-react'
 import { useAuth } from '~/features/auth/auth-provider'
@@ -114,6 +114,12 @@ export default function LoginPage() {
             {isSubmitting ? STRINGS.auth.submitting : STRINGS.auth.submit}
           </Button>
         </form>
+
+        <p className="mt-6 text-center text-sm">
+          <Link to="/reset-password" className="text-primary-500 underline-offset-4 hover:underline">
+            {STRINGS.auth.forgotPassword}
+          </Link>
+        </p>
       </div>
     </div>
   )

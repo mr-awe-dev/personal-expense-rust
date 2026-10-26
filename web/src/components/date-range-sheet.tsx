@@ -86,7 +86,7 @@ export function DateRangeSheet({
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-6"
+      className="overlay-enter fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-6"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
@@ -98,7 +98,7 @@ export function DateRangeSheet({
         role="dialog"
         aria-modal="true"
         aria-label={STRINGS.transactions.rangeSheetTitle}
-        className="w-full max-w-md rounded-t-[var(--r-xl)] bg-bg-surface px-4 pt-4 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-card md:rounded-[var(--r-xl)] md:pb-4"
+        className="panel-enter w-full max-w-md rounded-t-[var(--r-xl)] bg-bg-surface px-4 pt-4 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-card md:rounded-[var(--r-xl)] md:pb-4"
       >
         <div className="flex items-center justify-between">
           <h2 className="text-section font-medium text-text-strong">

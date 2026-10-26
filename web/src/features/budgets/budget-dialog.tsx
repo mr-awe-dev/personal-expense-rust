@@ -117,12 +117,12 @@ export default function BudgetDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-6">
+    <div className="overlay-enter fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-6">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={STRINGS.budgets.title}
-        className="w-full max-w-lg rounded-t-[var(--r-xl)] bg-bg-surface p-4 shadow-card md:rounded-[var(--r-xl)]"
+        className="panel-enter w-full max-w-lg rounded-t-[var(--r-xl)] bg-bg-surface p-4 shadow-card md:rounded-[var(--r-xl)]"
       >
         <div className="mb-4 flex items-center justify-between">
           <div>

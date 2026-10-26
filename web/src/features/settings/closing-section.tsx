@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Download, RotateCcw, Trash2, X } from 'lucide-react'
+import { CalendarDays, ChevronDown, Download, RotateCcw, Trash2, X } from 'lucide-react'
 import {
   close,
   reopen,
@@ -20,7 +20,7 @@ import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import { EmptyState, ErrorState } from '~/components/ui/states'
 import { Input } from '~/components/ui/input'
-import { Label } from '~/components/ui/label'
+import { DateRangeSheet } from '~/components/date-range-sheet'
 import { downloadClosing } from '~/lib/download-closing'
 import { formatRupiah, formatShortDate } from '~/lib/format'
 import { STRINGS } from '~/lib/strings'
@@ -60,12 +60,12 @@ function ConfirmDialog({
 }) {
   useDialogEscape(onClose)
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-6">
+    <div className="overlay-enter fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-6">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-md rounded-t-2xl bg-background p-4 shadow-lg md:rounded-2xl"
+        className="panel-enter w-full max-w-md rounded-t-2xl bg-background p-4 shadow-lg md:rounded-2xl"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
@@ -116,24 +116,12 @@ export default function ClosingSection() {
 
   const [typedFrom, setTypedFrom] = useState('')
   const [typedTo, setTypedTo] = useState('')
+  const [rangeOpen, setRangeOpen] = useState(false)
   const [closeDialogOpen, setCloseDialogOpen] = useState(false)
   const [reopenTarget, setReopenTarget] = useState<ClosingRecord | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ClosingRecord | null>(null)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
-
-  const setTypedDate = (which: 'from' | 'to', value: string) => {
-    if (value === '') {
-      setTypedFrom('')
-      setTypedTo('')
-      return
-    }
-    if (which === 'from') {
-      setTypedFrom(value)
-    } else {
-      setTypedTo(value)
-    }
-  }
 
   const params = useMemo(
     () =>
@@ -210,10 +198,11 @@ export default function ClosingSection() {
       : rangeInvalid
         ? 'Rentang tanggal tidak valid.'
         : null
-  const canClose = preview != null && !rangeInvalid && (preview.txCount ?? 0) > 0
+  const hasPreviewRange = preview != null && Boolean(preview.from) && Boolean(preview.to)
+  const canClose = hasPreviewRange && !rangeInvalid && (preview?.txCount ?? 0) > 0
   const periodLabel =
-    preview != null && !rangeInvalid
-      ? `${formatShortDate(preview.from as string)} s/d ${formatShortDate(preview.to as string)}`
+    hasPreviewRange && !rangeInvalid
+      ? `${formatShortDate(preview?.from as string)} s/d ${formatShortDate(preview?.to as string)}`
       : null
 
   return (
@@ -224,26 +213,21 @@ export default function ClosingSection() {
           <CardDescription>{C.description}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-3">
-            <fieldset className="flex flex-col gap-1">
-              <Label htmlFor="closing-from">{C.fromLabel}</Label>
-              <Input
-                id="closing-from"
-                type="date"
-                value={fromInput}
-                onChange={(event) => setTypedDate('from', event.target.value)}
-              />
-            </fieldset>
-            <fieldset className="flex flex-col gap-1">
-              <Label htmlFor="closing-to">{C.toLabel}</Label>
-              <Input
-                id="closing-to"
-                type="date"
-                value={toInput}
-                onChange={(event) => setTypedDate('to', event.target.value)}
-              />
-            </fieldset>
-          </div>
+          <button
+            type="button"
+            data-qa="closing-range-trigger"
+            onClick={() => setRangeOpen(true)}
+            aria-label={C.pickRange}
+            className="flex h-11 w-full min-w-0 items-center gap-2 rounded-full bg-bg-muted px-4 text-sm font-medium text-text-strong transition duration-100 active:scale-[.98] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <CalendarDays aria-hidden className="size-4 shrink-0 text-primary-500" />
+            <span className="min-w-0 flex-1 truncate text-left tabular-nums">
+              {fromInput && toInput
+                ? `${formatShortDate(fromInput)} – ${formatShortDate(toInput)}`
+                : C.pickRange}
+            </span>
+            <ChevronDown aria-hidden className="size-4 shrink-0 text-text-muted" />
+          </button>
 
           {previewQuery.isPending && !rangeInvalid ? (
             <p className="text-sm text-muted-foreground">{STRINGS.common.loading}</p>
@@ -344,6 +328,18 @@ export default function ClosingSection() {
           )}
         </CardContent>
       </Card>
+
+      {rangeOpen ? (
+        <DateRangeSheet
+          from={fromInput}
+          to={toInput}
+          onClose={() => setRangeOpen(false)}
+          onApply={(from, to) => {
+            setTypedFrom(from)
+            setTypedTo(to)
+          }}
+        />
+      ) : null}
 
       {closeDialogOpen && preview != null ? (
         <ConfirmDialog

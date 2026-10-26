@@ -69,7 +69,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={toast.id}
               className={cn(
-                'pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[var(--r-md)] bg-popover px-4 py-3 text-sm text-text-strong shadow-card',
+                'toast-enter pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[var(--r-md)] bg-popover px-4 py-3 text-sm text-text-strong shadow-card',
               )}
             >
               <Icon

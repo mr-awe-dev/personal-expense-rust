@@ -62,17 +62,21 @@ export default function OutboxSection() {
           </CardTitle>
           <CardDescription>{C.description}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted-foreground">
-            {status.count > 0 ? C.pending(status.count) : C.pendingEmpty}
-          </span>
-          <div className="ml-auto flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">
-              {C.lastSyncLabel}: {lastSync ?? ''}
+        <CardContent className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <span className="text-sm text-muted-foreground">
+              {status.count > 0 ? C.pending(status.count) : C.pendingEmpty}
             </span>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {C.lastSyncLabel}: {lastSync}
+            </span>
+          </div>
+          <div className="flex gap-2">
             <Button
               variant="outline"
               size="sm"
+              data-qa="outbox-sync"
+              className="h-auto min-h-9 flex-1 py-2 leading-tight"
               disabled={status.syncing || (!offline && status.count === 0)}
               onClick={flush}
             >
@@ -82,6 +86,8 @@ export default function OutboxSection() {
             <Button
               variant="ghost"
               size="sm"
+              data-qa="outbox-clear"
+              className="h-auto min-h-9 flex-1 py-2 leading-tight"
               disabled={status.count === 0}
               onClick={() => setConfirmOpen(true)}
             >
@@ -114,12 +120,12 @@ function ClearOutboxDialog({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-6">
+    <div className="overlay-enter fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-6">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={C.clearTitle}
-        className="w-full max-w-md rounded-t-2xl bg-background p-4 shadow-lg md:rounded-2xl"
+        className="panel-enter w-full max-w-md rounded-t-2xl bg-background p-4 shadow-lg md:rounded-2xl"
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{C.clearTitle}</h2>

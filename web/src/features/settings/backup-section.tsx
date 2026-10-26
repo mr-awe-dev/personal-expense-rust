@@ -46,12 +46,12 @@ function ConfirmDialog({
 }) {
   useDialogEscape(onClose)
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-6">
+    <div className="overlay-enter fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-6">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-md rounded-t-2xl bg-background p-4 shadow-lg md:rounded-2xl"
+        className="panel-enter w-full max-w-md rounded-t-2xl bg-background p-4 shadow-lg md:rounded-2xl"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>

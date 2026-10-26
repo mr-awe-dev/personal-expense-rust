@@ -183,7 +183,7 @@ export default function TodayPage() {
     },
   })
 
-  const displayName = meQuery.data?.displayName ?? meQuery.data?.email ?? ''
+  const displayName = meQuery.data?.displayName?.trim() ?? ''
   const dayCategories = today?.categories ?? []
 
   return (
@@ -624,7 +624,7 @@ function DailyLimitDialog({
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-6"
+      className="overlay-enter fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-6"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
@@ -636,7 +636,7 @@ function DailyLimitDialog({
         role="dialog"
         aria-modal="true"
         aria-label={STRINGS.today.limitLabel}
-        className="w-full max-w-lg rounded-t-[var(--r-xl)] bg-bg-surface p-4 shadow-card md:rounded-[var(--r-xl)]"
+        className="panel-enter w-full max-w-lg rounded-t-[var(--r-xl)] bg-bg-surface p-4 shadow-card md:rounded-[var(--r-xl)]"
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-section font-medium text-text-strong">{STRINGS.today.editLimit}</h2>

@@ -40,6 +40,7 @@ export * from './me';
 export * from './meRole';
 export * from './previewParams';
 export * from './receiptScanResponse';
+export * from './resetPasswordRequest';
 export * from './scanBody';
 export * from './summaryKpi';
 export * from './summaryParams';

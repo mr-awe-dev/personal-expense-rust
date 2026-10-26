@@ -8,13 +8,33 @@ import ClosingSection from '~/features/settings/closing-section'
 import OutboxSection from '~/features/settings/outbox-section'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
+import { Input } from '~/components/ui/input'
+import { Label } from '~/components/ui/label'
+import { useToast } from '~/components/toast'
+import { updateMe } from '~/api/generated/pet'
 import { PageShell, PlaceholderNotice } from '~/components/layout/page'
 import { STRINGS } from '~/lib/strings'
 
 export default function SettingsPage() {
-  const { user, logout: logoutSession } = useAuth()
+  const { user, logout: logoutSession, refresh } = useAuth()
   const navigate = useNavigate()
+  const { show } = useToast()
   const [error, setError] = useState<string | null>(null)
+  const [nameDraft, setNameDraft] = useState<string | null>(null)
+
+  const nameValue = nameDraft ?? user?.displayName ?? ''
+  const nameDirty = nameDraft !== null && nameDraft.trim() !== (user?.displayName ?? '').trim()
+
+  const nameMutation = useMutation({
+    mutationFn: () => updateMe({ displayName: nameValue.trim() }),
+    onSuccess: async () => {
+      setNameDraft(null)
+      setError(null)
+      await refresh()
+      show(STRINGS.settings.nameSaved, { variant: 'success' })
+    },
+    onError: () => setError(STRINGS.errors.unknown),
+  })
 
   const logoutMutation = useMutation({
     mutationFn: logoutSession,
@@ -59,6 +79,31 @@ export default function SettingsPage() {
             <dt className="text-muted-foreground">Peran</dt>
             <dd className="font-medium">{user?.role ?? '-'}</dd>
           </dl>
+
+          <form
+            className="mt-4 flex flex-col gap-2"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (nameDirty && !nameMutation.isPending) nameMutation.mutate()
+            }}
+          >
+            <Label htmlFor="display-name">{STRINGS.settings.displayNameLabel}</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id="display-name"
+                value={nameValue}
+                maxLength={80}
+                autoComplete="name"
+                disabled={nameMutation.isPending}
+                onChange={(event) => setNameDraft(event.target.value)}
+                className="h-9"
+              />
+              <Button type="submit" size="sm" variant="outline" disabled={!nameDirty || nameMutation.isPending}>
+                {STRINGS.common.save}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">{STRINGS.settings.displayNameHint}</p>
+          </form>
         </CardContent>
       </Card>
 

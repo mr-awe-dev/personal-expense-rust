@@ -89,10 +89,29 @@
   --radius: 22px;
 
   --nav-height: 4rem;
+
+  /* Motion (animation-smooth.md Phase 2) — satu sumber kebenaran durasi & easing.
+     instant: feedback tekan; fast: warna; standard: opacity/nav; enter: entrance
+     dialog/page/toast; emphasis: pergerakan progres (tick). */
+  --motion-duration-instant: 100ms;
+  --motion-duration-fast: 150ms;
+  --motion-duration-standard: 200ms;
+  --motion-duration-enter: 240ms;
+  --motion-duration-emphasis: 400ms;
+
+  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --motion-ease-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @theme {
   --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   --radius-xs: 4px;
   --radius-sm: 8px;
@@ -248,6 +267,7 @@
     *::after {
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
   }
 }
@@ -296,12 +316,58 @@
   .tick > i {
     clip-path: inset(0 calc((1 - var(--p, 0)) * 100%) 0 0);
     font-style: normal;
-    transition: clip-path 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: clip-path var(--motion-duration-emphasis) var(--motion-ease-emphasized);
   }
 
   @media (prefers-reduced-motion: reduce) {
     .tick > i {
       transition: none;
+    }
+  }
+
+  /* Sensasi pindah navigasi: konten & elemen bead fade-in. Hanya opacity — bounding box
+     tidak bergeser. TANPA fill-mode `both`: animasi yang masih "mengisi" membuat stacking
+     context permanen yang menurunkan z-index dialog inline di dalam halaman (kasus tes
+     wheel-picker). Setelah animasi selesai, opacity kembali normal (1) secara alami. */
+  .page-fade {
+    animation: pet-fade-in var(--motion-duration-enter) var(--motion-ease-enter);
+  }
+
+  .bead-swap {
+    animation: pet-fade-in var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  /* Dialog/sheet & toast: entrance seragam (Phase 4) — overlay fade, panel slide-up halus.
+     Hanya transform+opacity (compositor-friendly), tanpa fill-mode (lihat catatan di atas). */
+  .overlay-enter {
+    animation: pet-fade-in var(--motion-duration-enter) var(--motion-ease-standard);
+  }
+
+  .panel-enter {
+    animation: motion-slide-up var(--motion-duration-enter) var(--motion-ease-emphasized);
+  }
+
+  .toast-enter {
+    animation: motion-slide-up var(--motion-duration-standard) var(--motion-ease-enter);
+  }
+
+  @keyframes pet-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes motion-slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
     }
   }
 
@@ -346,7 +412,7 @@
       color-mix(in srgb, var(--bg-surface) 60%, transparent),
       transparent
     );
-    animation: skeleton-shimmer 1.4s infinite;
+    animation: skeleton-shimmer 1.4s linear infinite;
   }
 
   @keyframes skeleton-shimmer {
