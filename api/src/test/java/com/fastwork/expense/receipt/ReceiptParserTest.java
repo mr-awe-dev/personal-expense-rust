@@ -116,7 +116,9 @@ class ReceiptParserTest {
     @Test
     void futureDateRejected() {
         LocalDate far = LocalDate.now().plusYears(2);
-        String line = String.format("%02d/%02d/%d", far.getDayOfMonth(), far.getMonthValue(), far.getYear());
+        String line =
+                String.format(
+                        "%02d/%02d/%d", far.getDayOfMonth(), far.getMonthValue(), far.getYear());
         assertThat(ReceiptParser.parse(line + "\nTOTAL 5.000").date()).isNull();
     }
 

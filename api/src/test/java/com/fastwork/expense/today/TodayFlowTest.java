@@ -75,7 +75,9 @@ class TodayFlowTest extends PostgresIntegrationTest {
     @Test
     void withoutDailyLimitShowsSpentTotalOnly() throws Exception {
         Category makanan = categoryService.create(user.getId(), TxType.EXPENSE, "Makanan");
-        budgetService.upsert(user.getId(), makanan.getId(),
+        budgetService.upsert(
+                user.getId(),
+                makanan.getId(),
                 new UpsertBudgetRequest(BudgetPeriod.DAILY, 50000L, null));
         seedExpense(today, "Teh hangat", 25000L, makanan.getId());
 
@@ -99,19 +101,24 @@ class TodayFlowTest extends PostgresIntegrationTest {
         user.setDailyLimit(100000L);
         user = userRepository.save(user);
         Category makanan = categoryService.create(user.getId(), TxType.EXPENSE, "Makanan");
-        budgetService.upsert(user.getId(), makanan.getId(),
+        budgetService.upsert(
+                user.getId(),
+                makanan.getId(),
                 new UpsertBudgetRequest(BudgetPeriod.DAILY, 50000L, null));
 
         seedExpense(today, "Pagi", 20000L, makanan.getId());
-        assertToday().andExpect(jsonPath("$.status").value("AMAN"))
+        assertToday()
+                .andExpect(jsonPath("$.status").value("AMAN"))
                 .andExpect(jsonPath("$.remaining").value(80000));
 
         seedExpense(today, "Siang", 70000L, makanan.getId());
-        assertToday().andExpect(jsonPath("$.status").value("WASPADA"))
+        assertToday()
+                .andExpect(jsonPath("$.status").value("WASPADA"))
                 .andExpect(jsonPath("$.remaining").value(10000));
 
         seedExpense(today, "Malam", 30000L, makanan.getId());
-        assertToday().andExpect(jsonPath("$.status").value("MELEBIHI"))
+        assertToday()
+                .andExpect(jsonPath("$.status").value("MELEBIHI"))
                 .andExpect(jsonPath("$.remaining").value(-20000))
                 .andExpect(jsonPath("$.dailyLimit").value(100000))
                 .andExpect(jsonPath("$.spentToday").value(120000));
@@ -120,7 +127,9 @@ class TodayFlowTest extends PostgresIntegrationTest {
     @Test
     void monthlyBudgetIsNotListed() throws Exception {
         Category makanan = categoryService.create(user.getId(), TxType.EXPENSE, "Makanan");
-        budgetService.upsert(user.getId(), makanan.getId(),
+        budgetService.upsert(
+                user.getId(),
+                makanan.getId(),
                 new UpsertBudgetRequest(BudgetPeriod.MONTHLY, 900000L, null));
         seedExpense(today, "Teh", 8000L, makanan.getId());
 
@@ -152,7 +161,8 @@ class TodayFlowTest extends PostgresIntegrationTest {
         assertToday().andExpect(jsonPath("$.spentToday").value(40000));
 
         UUID closingId = UUID.randomUUID();
-        jdbcClient.sql(
+        jdbcClient
+                .sql(
                         """
                         insert into closings (id, user_id, period_start, period_end,
                                               total_income, total_expense, net, tx_count, file_name)
@@ -163,7 +173,8 @@ class TodayFlowTest extends PostgresIntegrationTest {
                 .param("start", today)
                 .param("end", today)
                 .update();
-        jdbcClient.sql("update transactions set closing_id = :closingId where id = :id")
+        jdbcClient
+                .sql("update transactions set closing_id = :closingId where id = :id")
                 .param("closingId", closingId)
                 .param("id", id)
                 .update();
@@ -176,7 +187,9 @@ class TodayFlowTest extends PostgresIntegrationTest {
         user.setDailyLimit(200000L);
         user = userRepository.save(user);
         Category makanan = categoryService.create(user.getId(), TxType.EXPENSE, "Makanan");
-        budgetService.upsert(user.getId(), makanan.getId(),
+        budgetService.upsert(
+                user.getId(),
+                makanan.getId(),
                 new UpsertBudgetRequest(BudgetPeriod.DAILY, 60000L, null));
         seedExpense(today, "Tanpa kategori", 15000L, null);
         seedExpense(today, "Susu", 12000L, makanan.getId());
@@ -204,20 +217,27 @@ class TodayFlowTest extends PostgresIntegrationTest {
     }
 
     private ResultActions assertToday() throws Exception {
-        return mockMvc.perform(get("/api/v1/today").cookie(session).param("date",
-                today.toString()));
+        return mockMvc.perform(
+                get("/api/v1/today").cookie(session).param("date", today.toString()));
     }
 
     private UUID seedExpense(LocalDate date, String description, long amount, UUID categoryId) {
-        return transactionService.upsert(user.getId(), UUID.randomUUID(),
-                new UpsertTransactionRequest(date, TxType.EXPENSE, categoryId, description,
-                        amount))
+        return transactionService
+                .upsert(
+                        user.getId(),
+                        UUID.randomUUID(),
+                        new UpsertTransactionRequest(
+                                date, TxType.EXPENSE, categoryId, description, amount))
                 .id();
     }
 
     private UUID seedIncome(LocalDate date, String description, long amount, UUID sourceId) {
-        return transactionService.upsert(user.getId(), UUID.randomUUID(),
-                new UpsertTransactionRequest(date, TxType.INCOME, sourceId, description, amount))
+        return transactionService
+                .upsert(
+                        user.getId(),
+                        UUID.randomUUID(),
+                        new UpsertTransactionRequest(
+                                date, TxType.INCOME, sourceId, description, amount))
                 .id();
     }
 
@@ -231,7 +251,10 @@ class TodayFlowTest extends PostgresIntegrationTest {
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(
                                                 objectMapper.writeValueAsString(
-                                                        Map.of("email", email, "password",
+                                                        Map.of(
+                                                                "email",
+                                                                email,
+                                                                "password",
                                                                 password))))
                         .andExpect(status().isOk())
                         .andReturn();

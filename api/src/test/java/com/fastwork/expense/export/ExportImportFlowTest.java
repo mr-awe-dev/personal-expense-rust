@@ -31,9 +31,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fastwork.expense.PostgresIntegrationTest;
 import com.fastwork.expense.category.Category;
 import com.fastwork.expense.category.CategoryService;
-import com.fastwork.expense.common.TxType;
-import com.fastwork.expense.closing.ClosingService;
 import com.fastwork.expense.closing.ClosePeriodRequest;
+import com.fastwork.expense.closing.ClosingService;
+import com.fastwork.expense.common.TxType;
 import com.fastwork.expense.transaction.TransactionService;
 import com.fastwork.expense.transaction.UpsertTransactionRequest;
 import com.fastwork.expense.user.User;
@@ -78,8 +78,7 @@ class ExportImportFlowTest extends PostgresIntegrationTest {
     void requiresAuthentication() throws Exception {
         mockMvc.perform(get("/api/v1/export/backup.json")).andExpect(status().isUnauthorized());
         Cookie csrf = csrfCookie();
-        mockMvc
-                .perform(
+        mockMvc.perform(
                         post("/api/v1/import")
                                 .cookie(csrf)
                                 .header(CSRF_HEADER, csrf.getValue())
@@ -91,8 +90,7 @@ class ExportImportFlowTest extends PostgresIntegrationTest {
     @Test
     void exportContainsFullBriefcaseIncludingArchived() throws Exception {
         long dailyLimit = 50000L;
-        mockMvc
-                .perform(
+        mockMvc.perform(
                         authorized(patch("/api/v1/me"), session)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json(Map.of("dailyLimit", dailyLimit))))
@@ -107,14 +105,11 @@ class ExportImportFlowTest extends PostgresIntegrationTest {
         closingService.close(user.getId(), new ClosePeriodRequest(d1, d1));
 
         MvcResult result =
-                mockMvc
-                        .perform(get("/api/v1/export/backup.json").cookie(session))
+                mockMvc.perform(get("/api/v1/export/backup.json").cookie(session))
                         .andExpect(status().isOk())
+                        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                         .andExpect(
-                                content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                        .andExpect(
-                                header()
-                                        .string(
+                                header().string(
                                                 "Content-Disposition",
                                                 org.hamcrest.Matchers.containsString("backup_")))
                         .andExpect(jsonPath("$.version").value(1))
@@ -142,16 +137,14 @@ class ExportImportFlowTest extends PostgresIntegrationTest {
         closingService.close(user.getId(), new ClosePeriodRequest(d1, d1));
 
         byte[] backup =
-                mockMvc
-                        .perform(get("/api/v1/export/backup.json").cookie(session))
+                mockMvc.perform(get("/api/v1/export/backup.json").cookie(session))
                         .andExpect(status().isOk())
                         .andReturn()
                         .getResponse()
                         .getContentAsByteArray();
 
         wipeUserData();
-        mockMvc
-                .perform(
+        mockMvc.perform(
                         authorized(post("/api/v1/import"), session)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(backup))
@@ -164,8 +157,7 @@ class ExportImportFlowTest extends PostgresIntegrationTest {
         assertCounts(2, 2, 0, 1);
 
         // Re-import idempotent: tidak ada duplikat, angka tetap sama.
-        mockMvc
-                .perform(
+        mockMvc.perform(
                         authorized(post("/api/v1/import"), session)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(backup))
@@ -212,8 +204,7 @@ class ExportImportFlowTest extends PostgresIntegrationTest {
                         java.util.List.of(),
                         "closings",
                         java.util.List.of());
-        mockMvc
-                .perform(
+        mockMvc.perform(
                         authorized(post("/api/v1/import"), session)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json(backup)))
@@ -247,15 +238,13 @@ class ExportImportFlowTest extends PostgresIntegrationTest {
 
     @Test
     void importRejectsUnsupportedVersionAndMalformedBody() throws Exception {
-        mockMvc
-                .perform(
+        mockMvc.perform(
                         authorized(post("/api/v1/import"), session)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"version\":2}"))
                 .andExpect(status().isUnprocessableEntity());
 
-        mockMvc
-                .perform(
+        mockMvc.perform(
                         authorized(post("/api/v1/import"), session)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{bukan json"))
@@ -302,8 +291,7 @@ class ExportImportFlowTest extends PostgresIntegrationTest {
                         "closings",
                         java.util.List.of());
 
-        mockMvc
-                .perform(
+        mockMvc.perform(
                         authorized(post("/api/v1/import"), session)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json(backup)))
@@ -345,8 +333,7 @@ class ExportImportFlowTest extends PostgresIntegrationTest {
                         "closings",
                         java.util.List.of());
 
-        mockMvc
-                .perform(
+        mockMvc.perform(
                         authorized(post("/api/v1/import"), session)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json(backup)))
@@ -363,10 +350,8 @@ class ExportImportFlowTest extends PostgresIntegrationTest {
     }
 
     private void assertCounts(int categories, int transactions, int budgets, int closings) {
-        org.junit.jupiter.api.Assertions.assertEquals(
-                categories, countOf("categories"));
-        org.junit.jupiter.api.Assertions.assertEquals(
-                transactions, countOf("transactions"));
+        org.junit.jupiter.api.Assertions.assertEquals(categories, countOf("categories"));
+        org.junit.jupiter.api.Assertions.assertEquals(transactions, countOf("transactions"));
         org.junit.jupiter.api.Assertions.assertEquals(budgets, countOf("budgets"));
         org.junit.jupiter.api.Assertions.assertEquals(closings, countOf("closings"));
     }
@@ -383,8 +368,7 @@ class ExportImportFlowTest extends PostgresIntegrationTest {
     }
 
     private void wipeUserData() {
-        for (String table :
-                new String[] {"transactions", "budgets", "closings", "categories"}) {
+        for (String table : new String[] {"transactions", "budgets", "closings", "categories"}) {
             jdbcClient
                     .sql("delete from " + table + " where user_id = :userId")
                     .param("userId", user.getId())
@@ -421,19 +405,13 @@ class ExportImportFlowTest extends PostgresIntegrationTest {
     private Cookie login(String email, String password) throws Exception {
         Cookie csrf = csrfCookie();
         MvcResult result =
-                mockMvc
-                        .perform(
+                mockMvc.perform(
                                 post("/api/v1/auth/login")
                                         .cookie(csrf)
                                         .header(CSRF_HEADER, csrf.getValue())
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(
-                                                json(
-                                                        Map.of(
-                                                                "email",
-                                                                email,
-                                                                "password",
-                                                                password))))
+                                                json(Map.of("email", email, "password", password))))
                         .andExpect(status().isOk())
                         .andReturn();
         for (Cookie cookie : result.getResponse().getCookies()) {

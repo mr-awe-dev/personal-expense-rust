@@ -250,17 +250,21 @@ class ClosingFlowTest extends PostgresIntegrationTest {
         String closingId = close(d1, d2);
 
         MvcResult result =
-                mockMvc.perform(get("/api/v1/closings/" + closingId + "/export.xlsx").cookie(session))
+                mockMvc.perform(
+                                get("/api/v1/closings/" + closingId + "/export.xlsx")
+                                        .cookie(session))
                         .andExpect(status().isOk())
                         .andExpect(
                                 res ->
                                         org.junit.jupiter.api.Assertions.assertTrue(
                                                 res.getResponse()
                                                         .getHeader("Content-Disposition")
-                                                        .contains("closing_" + d1.format(COMPACT)
-                                                                + "-"
-                                                                + d2.format(COMPACT)
-                                                                + ".xlsx")))
+                                                        .contains(
+                                                                "closing_"
+                                                                        + d1.format(COMPACT)
+                                                                        + "-"
+                                                                        + d2.format(COMPACT)
+                                                                        + ".xlsx")))
                         .andReturn();
 
         byte[] bytes = result.getResponse().getContentAsByteArray();
@@ -316,7 +320,9 @@ class ClosingFlowTest extends PostgresIntegrationTest {
         String foreignId = createForeignClosing();
         mockMvc.perform(get("/api/v1/closings/" + foreignId + "/export.xlsx").cookie(session))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/v1/closings/" + UUID.randomUUID() + "/export.xlsx").cookie(session))
+        mockMvc.perform(
+                        get("/api/v1/closings/" + UUID.randomUUID() + "/export.xlsx")
+                                .cookie(session))
                 .andExpect(status().isNotFound());
     }
 
@@ -326,8 +332,7 @@ class ClosingFlowTest extends PostgresIntegrationTest {
         seedExpense(d1, "Kopi", 30000L, makanan.getId());
         String closingId = close(d1, d2);
 
-        mockMvc.perform(
-                        authorized(post("/api/v1/closings/" + closingId + "/reopen"), session))
+        mockMvc.perform(authorized(post("/api/v1/closings/" + closingId + "/reopen"), session))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/v1/transactions").cookie(session))
@@ -345,8 +350,7 @@ class ClosingFlowTest extends PostgresIntegrationTest {
     @Test
     void reopenRejectsForeignClosing() throws Exception {
         String foreignId = createForeignClosing();
-        mockMvc.perform(
-                        authorized(post("/api/v1/closings/" + foreignId + "/reopen"), session))
+        mockMvc.perform(authorized(post("/api/v1/closings/" + foreignId + "/reopen"), session))
                 .andExpect(status().isNotFound());
     }
 
@@ -404,10 +408,7 @@ class ClosingFlowTest extends PostgresIntegrationTest {
                                                                 "to", to.toString()))))
                         .andExpect(status().isCreated())
                         .andReturn();
-        return objectMapper
-                .readTree(result.getResponse().getContentAsString())
-                .get("id")
-                .asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asText();
     }
 
     private String createForeignClosing() throws Exception {
@@ -431,10 +432,7 @@ class ClosingFlowTest extends PostgresIntegrationTest {
                                                                 "to", d2.toString()))))
                         .andExpect(status().isCreated())
                         .andReturn();
-        return objectMapper
-                .readTree(result.getResponse().getContentAsString())
-                .get("id")
-                .asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asText();
     }
 
     private String fileName(LocalDate from, LocalDate to) {
@@ -475,7 +473,8 @@ class ClosingFlowTest extends PostgresIntegrationTest {
                                         .cookie(csrf)
                                         .header(CSRF_HEADER, csrf.getValue())
                                         .contentType(MediaType.APPLICATION_JSON)
-                                        .content(json(Map.of("email", email, "password", password))))
+                                        .content(
+                                                json(Map.of("email", email, "password", password))))
                         .andExpect(status().isOk())
                         .andReturn();
         for (Cookie cookie : result.getResponse().getCookies()) {

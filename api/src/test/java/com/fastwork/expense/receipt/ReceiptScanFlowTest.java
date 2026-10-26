@@ -91,11 +91,14 @@ class ReceiptScanFlowTest extends PostgresIntegrationTest {
     void emptyFileRejected() throws Exception {
         mockMvc.perform(
                         authorized(
-                                        multipart("/api/v1/receipts/scan")
-                                                .file(
-                                                        new MockMultipartFile(
-                                                                "file", "kosong.jpg", "image/jpeg", new byte[0])),
-                                        session))
+                                multipart("/api/v1/receipts/scan")
+                                        .file(
+                                                new MockMultipartFile(
+                                                        "file",
+                                                        "kosong.jpg",
+                                                        "image/jpeg",
+                                                        new byte[0])),
+                                session))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
     }
@@ -104,14 +107,14 @@ class ReceiptScanFlowTest extends PostgresIntegrationTest {
     void nonImageContentTypeRejected() throws Exception {
         mockMvc.perform(
                         authorized(
-                                        multipart("/api/v1/receipts/scan")
-                                                .file(
-                                                        new MockMultipartFile(
-                                                                "file",
-                                                                "catatan.txt",
-                                                                MediaType.TEXT_PLAIN_VALUE,
-                                                                "halo".getBytes(StandardCharsets.UTF_8))),
-                                        session))
+                                multipart("/api/v1/receipts/scan")
+                                        .file(
+                                                new MockMultipartFile(
+                                                        "file",
+                                                        "catatan.txt",
+                                                        MediaType.TEXT_PLAIN_VALUE,
+                                                        "halo".getBytes(StandardCharsets.UTF_8))),
+                                session))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
     }
@@ -121,7 +124,10 @@ class ReceiptScanFlowTest extends PostgresIntegrationTest {
         given(extractor.extract(any())).willReturn(SAMPLE_OCR);
 
         mockMvc.perform(
-                        authorized(multipart("/api/v1/receipts/scan").file(image("struk.jpg", "image/jpeg")), session))
+                        authorized(
+                                multipart("/api/v1/receipts/scan")
+                                        .file(image("struk.jpg", "image/jpeg")),
+                                session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.amount").value(45000))
                 .andExpect(jsonPath("$.date").value("2026-10-24"))
@@ -134,7 +140,10 @@ class ReceiptScanFlowTest extends PostgresIntegrationTest {
         willThrow(new ReceiptOcrException("simulasi gagal")).given(extractor).extract(any());
 
         mockMvc.perform(
-                        authorized(multipart("/api/v1/receipts/scan").file(image("struk.png", "image/png")), session))
+                        authorized(
+                                multipart("/api/v1/receipts/scan")
+                                        .file(image("struk.png", "image/png")),
+                                session))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("RECEIPT_UNREADABLE"));
     }
@@ -144,7 +153,10 @@ class ReceiptScanFlowTest extends PostgresIntegrationTest {
         given(extractor.extract(any())).willReturn("   \n  ");
 
         mockMvc.perform(
-                        authorized(multipart("/api/v1/receipts/scan").file(image("struk.jpg", "image/jpeg")), session))
+                        authorized(
+                                multipart("/api/v1/receipts/scan")
+                                        .file(image("struk.jpg", "image/jpeg")),
+                                session))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("RECEIPT_UNREADABLE"));
     }
@@ -156,9 +168,9 @@ class ReceiptScanFlowTest extends PostgresIntegrationTest {
         MvcResult result =
                 mockMvc.perform(
                                 authorized(
-                                                multipart("/api/v1/receipts/scan")
-                                                        .file(image("struk.jpg", "image/jpeg")),
-                                                session))
+                                        multipart("/api/v1/receipts/scan")
+                                                .file(image("struk.jpg", "image/jpeg")),
+                                        session))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.amount").doesNotExist())
                         .andExpect(jsonPath("$.confidence").value(20))
@@ -197,7 +209,11 @@ class ReceiptScanFlowTest extends PostgresIntegrationTest {
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(
                                                 objectMapper.writeValueAsString(
-                                                        Map.of("email", email, "password", password))))
+                                                        Map.of(
+                                                                "email",
+                                                                email,
+                                                                "password",
+                                                                password))))
                         .andExpect(status().isOk())
                         .andReturn();
         for (Cookie cookie : result.getResponse().getCookies()) {

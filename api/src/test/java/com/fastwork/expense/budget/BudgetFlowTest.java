@@ -41,8 +41,7 @@ class BudgetFlowTest extends PostgresIntegrationTest {
     private static final String CSRF_COOKIE = "XSRF-TOKEN";
     private static final String CSRF_HEADER = "X-XSRF-TOKEN";
     private static final String SESSION_COOKIE = "PET_SESSION";
-    private static final UUID UNKNOWN_ID =
-            UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final UUID UNKNOWN_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
@@ -78,8 +77,16 @@ class BudgetFlowTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.description").value("budget commuter"))
                 .andExpect(jsonPath("$.categoryArchived").value(false));
 
-        mockMvc.perform(putBudget(transport.getId(), Map.of(
-                        "period", "MONTHLY", "amount", 2000000, "description", "budget bulanan")))
+        mockMvc.perform(
+                        putBudget(
+                                transport.getId(),
+                                Map.of(
+                                        "period",
+                                        "MONTHLY",
+                                        "amount",
+                                        2000000,
+                                        "description",
+                                        "budget bulanan")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.period").value("MONTHLY"))
                 .andExpect(jsonPath("$.amount").value(2000000))
@@ -94,8 +101,7 @@ class BudgetFlowTest extends PostgresIntegrationTest {
     void upsertRejectsIncomeCategory() throws Exception {
         Category gaji = categoryService.create(user.getId(), TxType.INCOME, "Gaji");
 
-        mockMvc.perform(putBudget(gaji.getId(), Map.of(
-                        "period", "DAILY", "amount", 10000)))
+        mockMvc.perform(putBudget(gaji.getId(), Map.of("period", "DAILY", "amount", 10000)))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("UNPROCESSABLE_ENTITY"))
                 .andExpect(jsonPath("$.message").value("Budget hanya untuk kategori pengeluaran"));
@@ -103,8 +109,7 @@ class BudgetFlowTest extends PostgresIntegrationTest {
 
     @Test
     void upsertRejectsUnknownCategory() throws Exception {
-        mockMvc.perform(putBudget(UNKNOWN_ID, Map.of(
-                        "period", "DAILY", "amount", 10000)))
+        mockMvc.perform(putBudget(UNKNOWN_ID, Map.of("period", "DAILY", "amount", 10000)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
@@ -118,7 +123,12 @@ class BudgetFlowTest extends PostgresIntegrationTest {
                         Map.of("period", "DAILY", "amount", -1),
                         Map.of("period", "DAILY", "amount", 1000000000000L),
                         Map.of("period", "WEEKLY", "amount", 10000),
-                        Map.of("period", "DAILY", "amount", 10000, "description",
+                        Map.of(
+                                "period",
+                                "DAILY",
+                                "amount",
+                                10000,
+                                "description",
                                 "a".repeat(201)))) {
             mockMvc.perform(putBudget(transport.getId(), body)).andExpect(status().isBadRequest());
         }
@@ -134,11 +144,9 @@ class BudgetFlowTest extends PostgresIntegrationTest {
     void listJoinsCategoryInfoAndSortsByName() throws Exception {
         Category transport = createExpense("Transport");
         Category makanan = createExpense("Makanan");
-        mockMvc.perform(putBudget(transport.getId(), Map.of(
-                        "period", "DAILY", "amount", 30000)))
+        mockMvc.perform(putBudget(transport.getId(), Map.of("period", "DAILY", "amount", 30000)))
                 .andExpect(status().isOk());
-        mockMvc.perform(putBudget(makanan.getId(), Map.of(
-                        "period", "MONTHLY", "amount", 1500000)))
+        mockMvc.perform(putBudget(makanan.getId(), Map.of("period", "MONTHLY", "amount", 1500000)))
                 .andExpect(status().isOk());
 
         mockMvc.perform(get("/api/v1/budgets").cookie(session))
@@ -153,20 +161,17 @@ class BudgetFlowTest extends PostgresIntegrationTest {
     @Test
     void deleteRemovesAndThenRejectsRepeatedDelete() throws Exception {
         Category transport = createExpense("Transport");
-        mockMvc.perform(putBudget(transport.getId(), Map.of(
-                        "period", "DAILY", "amount", 30000)))
+        mockMvc.perform(putBudget(transport.getId(), Map.of("period", "DAILY", "amount", 30000)))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(authorized(
-                        delete("/api/v1/budgets/" + transport.getId()), session))
+        mockMvc.perform(authorized(delete("/api/v1/budgets/" + transport.getId()), session))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/v1/budgets").cookie(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
 
-        mockMvc.perform(authorized(
-                        delete("/api/v1/budgets/" + transport.getId()), session))
+        mockMvc.perform(authorized(delete("/api/v1/budgets/" + transport.getId()), session))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
@@ -174,8 +179,7 @@ class BudgetFlowTest extends PostgresIntegrationTest {
     @Test
     void archivedCategoryBudgetStillListed() throws Exception {
         Category transport = createExpense("Transport");
-        mockMvc.perform(putBudget(transport.getId(), Map.of(
-                        "period", "DAILY", "amount", 30000)))
+        mockMvc.perform(putBudget(transport.getId(), Map.of("period", "DAILY", "amount", 30000)))
                 .andExpect(status().isOk());
         categoryService.update(user.getId(), transport.getId(), null, true);
 
@@ -188,8 +192,7 @@ class BudgetFlowTest extends PostgresIntegrationTest {
     @Test
     void otherUserSeesNoBudgetAndCannotUpsertForeignCategory() throws Exception {
         Category transport = createExpense("Transport");
-        mockMvc.perform(putBudget(transport.getId(), Map.of(
-                        "period", "DAILY", "amount", 30000)))
+        mockMvc.perform(putBudget(transport.getId(), Map.of("period", "DAILY", "amount", 30000)))
                 .andExpect(status().isOk());
 
         userService.createUser("OrangLain@example.com", PASSWORD);
@@ -205,8 +208,7 @@ class BudgetFlowTest extends PostgresIntegrationTest {
                                 .cookie(otherSession, otherCsrf)
                                 .header(CSRF_HEADER, otherCsrf.getValue())
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(json(
-                                        Map.of("period", "DAILY", "amount", 99000))))
+                                .content(json(Map.of("period", "DAILY", "amount", 99000))))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
@@ -240,8 +242,8 @@ class BudgetFlowTest extends PostgresIntegrationTest {
                                         .cookie(csrf)
                                         .header(CSRF_HEADER, csrf.getValue())
                                         .contentType(MediaType.APPLICATION_JSON)
-                                        .content(json(
-                                                Map.of("email", email, "password", password))))
+                                        .content(
+                                                json(Map.of("email", email, "password", password))))
                         .andExpect(status().isOk())
                         .andReturn();
         for (Cookie cookie : result.getResponse().getCookies()) {

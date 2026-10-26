@@ -54,11 +54,7 @@ class AuthRateLimitTest extends PostgresIntegrationTest {
     @Test
     void sixthLoginAttemptForSameEmailIsRateLimited() throws Exception {
         String email = "limiter@example.com";
-        int attempts = mockMvc
-                .perform(get("/api/v1/me"))
-                .andReturn()
-                .getResponse()
-                .getStatus();
+        int attempts = mockMvc.perform(get("/api/v1/me")).andReturn().getResponse().getStatus();
         org.assertj.core.api.Assertions.assertThat(attempts).isEqualTo(401);
 
         for (int i = 1; i <= 5; i++) {
@@ -77,7 +73,10 @@ class AuthRateLimitTest extends PostgresIntegrationTest {
                                         .content(loginBody(email, "wrong-6"))))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("RATE_LIMITED"))
-                .andExpect(header().string("Retry-After", org.hamcrest.Matchers.matchesPattern("[1-9][0-9]*")));
+                .andExpect(
+                        header().string(
+                                        "Retry-After",
+                                        org.hamcrest.Matchers.matchesPattern("[1-9][0-9]*")));
     }
 
     @Test

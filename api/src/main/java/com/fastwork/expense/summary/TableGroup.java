@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Kelompok tabel per kategori (expense) atau sumber (income). `budgetAmount`
- * hanya ada di kelompok expense ber-budget; `difference` = subtotal − budget.
+ * Kelompok tabel per kategori (expense) atau sumber (income). `budgetAmount` hanya ada di kelompok
+ * expense ber-budget; `difference` = subtotal − budget.
  */
 public record TableGroup(
         UUID categoryId,

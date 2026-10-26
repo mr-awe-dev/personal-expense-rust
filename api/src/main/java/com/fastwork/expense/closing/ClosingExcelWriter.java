@@ -19,7 +19,9 @@ public final class ClosingExcelWriter {
     private static final int COLS = 7;
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String[] HEADERS =
-            new String[] {"Tanggal", "Jenis", "Kategori", "Keterangan", "Jumlah", "Budget", "Selisih"};
+            new String[] {
+                "Tanggal", "Jenis", "Kategori", "Keterangan", "Jumlah", "Budget", "Selisih"
+            };
 
     private ClosingExcelWriter() {}
 
@@ -57,7 +59,12 @@ public final class ClosingExcelWriter {
                 dateCell.setCellValue(item.date());
                 dateCell.setCellStyle(dateStyle);
                 label(sheet, row, 1, jenisOf(item.type()), null);
-                label(sheet, row, 2, item.categoryName() == null ? "-" : safe(item.categoryName()), null);
+                label(
+                        sheet,
+                        row,
+                        2,
+                        item.categoryName() == null ? "-" : safe(item.categoryName()),
+                        null);
                 label(sheet, row, 3, safe(item.description()), null);
                 number(sheet, row, 4, item.amount(), money);
                 row++;
@@ -65,7 +72,12 @@ public final class ClosingExcelWriter {
             int lastDataRow = export.rows().isEmpty() ? HEADER_ROW : row - 1;
 
             for (ClosingExport.CategorySubtotal subtotal : export.subtotals()) {
-                label(sheet, row, 2, subtotal.categoryName() == null ? "-" : safe(subtotal.categoryName()), bold);
+                label(
+                        sheet,
+                        row,
+                        2,
+                        subtotal.categoryName() == null ? "-" : safe(subtotal.categoryName()),
+                        bold);
                 label(sheet, row, 3, "Subtotal", bold);
                 number(sheet, row, 4, subtotal.subtotal(), money);
                 if (subtotal.budgetAmount() != null) {
@@ -126,7 +138,12 @@ public final class ClosingExcelWriter {
             return text;
         }
         char first = text.charAt(0);
-        if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r') {
+        if (first == '='
+                || first == '+'
+                || first == '-'
+                || first == '@'
+                || first == '\t'
+                || first == '\r') {
             return "'" + text;
         }
         return text;

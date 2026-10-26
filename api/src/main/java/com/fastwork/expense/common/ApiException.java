@@ -14,7 +14,8 @@ public class ApiException extends RuntimeException {
         this(status, code, message, null);
     }
 
-    public ApiException(HttpStatusCode status, String code, String message, Long retryAfterSeconds) {
+    public ApiException(
+            HttpStatusCode status, String code, String message, Long retryAfterSeconds) {
         super(message);
         this.status = status;
         this.code = code;
@@ -55,6 +56,9 @@ public class ApiException extends RuntimeException {
 
     public static ApiException rateLimited(long retryAfterSeconds, String message) {
         return new ApiException(
-                HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", message, Long.valueOf(retryAfterSeconds));
+                HttpStatus.TOO_MANY_REQUESTS,
+                "RATE_LIMITED",
+                message,
+                Long.valueOf(retryAfterSeconds));
     }
 }

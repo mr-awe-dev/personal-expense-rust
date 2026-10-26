@@ -6,18 +6,18 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import io.github.bucket4j.Bandwidth;
-import io.github.bucket4j.Bucket;
-import io.github.bucket4j.EstimationProbe;
-
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 import com.fastwork.expense.common.ApiException;
 
+import io.github.bucket4j.Bandwidth;
+import io.github.bucket4j.Bucket;
+import io.github.bucket4j.EstimationProbe;
+
 /**
- * Rate limiter percobaan login: batas per-IP per menit, batas per-email per jendela 15 menit,
- * dan delay progresif per-email setelah kegagalan (reset saat sukses). In-memory, per instance.
+ * Rate limiter percobaan login: batas per-IP per menit, batas per-email per jendela 15 menit, dan
+ * delay progresif per-email setelah kegagalan (reset saat sukses). In-memory, per instance.
  */
 @Component
 @ConfigurationProperties(prefix = "app.rate-limit")
@@ -46,7 +46,8 @@ public class LoginRateLimiter {
         }
         Bucket ipBucket =
                 ipBuckets.computeIfAbsent(
-                        clientIp, key -> fixedWindowBucket(ipRequestsPerMinute, Duration.ofMinutes(1)));
+                        clientIp,
+                        key -> fixedWindowBucket(ipRequestsPerMinute, Duration.ofMinutes(1)));
         if (!ipBucket.tryConsume(1)) {
             throw ApiException.rateLimited(
                     60, "Terlalu banyak percobaan dari jaringan ini. Coba lagi nanti.");
@@ -63,7 +64,8 @@ public class LoginRateLimiter {
         }
         if (!state.attempts.tryConsume(1)) {
             EstimationProbe probe = state.attempts.estimateAbilityToConsume(1);
-            long seconds = Math.max(1, (probe.getNanosToWaitForRefill() + 999_999_999L) / 1_000_000_000L);
+            long seconds =
+                    Math.max(1, (probe.getNanosToWaitForRefill() + 999_999_999L) / 1_000_000_000L);
             throw ApiException.rateLimited(
                     seconds, "Terlalu banyak percobaan login untuk email ini. Coba lagi nanti.");
         }
@@ -79,7 +81,9 @@ public class LoginRateLimiter {
         if (!enabled || email == null || email.isBlank()) {
             return;
         }
-        EmailState state = emailStates.computeIfAbsent(email.trim().toLowerCase(Locale.ROOT), key -> new EmailState());
+        EmailState state =
+                emailStates.computeIfAbsent(
+                        email.trim().toLowerCase(Locale.ROOT), key -> new EmailState());
         synchronized (state) {
             state.consecutiveFailures = Math.min(state.consecutiveFailures + 1, 10);
             long delayMs = delayFor(state.consecutiveFailures);
@@ -91,7 +95,9 @@ public class LoginRateLimiter {
         if (!enabled || email == null || email.isBlank()) {
             return;
         }
-        EmailState state = emailStates.computeIfAbsent(email.trim().toLowerCase(Locale.ROOT), key -> new EmailState());
+        EmailState state =
+                emailStates.computeIfAbsent(
+                        email.trim().toLowerCase(Locale.ROOT), key -> new EmailState());
         synchronized (state) {
             state.consecutiveFailures = 0;
             state.nextAllowedAt = Instant.EPOCH;
@@ -114,10 +120,7 @@ public class LoginRateLimiter {
 
     private static Bucket fixedWindowBucket(int capacity, Duration window) {
         Bandwidth limit =
-                Bandwidth.builder()
-                        .capacity(capacity)
-                        .refillIntervally(capacity, window)
-                        .build();
+                Bandwidth.builder().capacity(capacity).refillIntervally(capacity, window).build();
         return Bucket.builder().addLimit(limit).build();
     }
 

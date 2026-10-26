@@ -87,8 +87,12 @@ class SummaryFlowTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.from").value(monthStart.toString()))
                 .andExpect(jsonPath("$.to").value(today.toString()))
                 .andExpect(jsonPath("$.kpi.totalExpense").value(10000))
-                .andExpect(jsonPath("$.trend.length()").value(
-                        java.time.temporal.ChronoUnit.DAYS.between(monthStart, today) + 1));
+                .andExpect(
+                        jsonPath("$.trend.length()")
+                                .value(
+                                        java.time.temporal.ChronoUnit.DAYS.between(
+                                                        monthStart, today)
+                                                + 1));
     }
 
     @Test
@@ -178,10 +182,12 @@ class SummaryFlowTest extends PostgresIntegrationTest {
         List<Category> categories = categoryService.list(user.getId(), TxType.EXPENSE, true);
         UUID monthlyId = categories.get(0).getId();
         UUID dailyId = categories.get(1).getId();
-        budgetService.upsert(user.getId(), monthlyId,
+        budgetService.upsert(
+                user.getId(),
+                monthlyId,
                 new UpsertBudgetRequest(BudgetPeriod.MONTHLY, 200000L, null));
-        budgetService.upsert(user.getId(), dailyId,
-                new UpsertBudgetRequest(BudgetPeriod.DAILY, 10000L, null));
+        budgetService.upsert(
+                user.getId(), dailyId, new UpsertBudgetRequest(BudgetPeriod.DAILY, 10000L, null));
         seedExpense(today, "Habis bulanan", 150000L, monthlyId);
         seedExpense(today, "Sekali", 5000L, dailyId);
         LocalDate from = today;
@@ -218,17 +224,19 @@ class SummaryFlowTest extends PostgresIntegrationTest {
 
     @Test
     void invalidRangeGivesBadRequest() throws Exception {
-        mockMvc.perform(get("/api/v1/summary")
-                        .cookie(session)
-                        .param("from", today.plusDays(2).toString())
-                        .param("to", today.toString()))
+        mockMvc.perform(
+                        get("/api/v1/summary")
+                                .cookie(session)
+                                .param("from", today.plusDays(2).toString())
+                                .param("to", today.toString()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_RANGE"));
 
-        mockMvc.perform(get("/api/v1/summary/table")
-                        .cookie(session)
-                        .param("from", today.plusDays(2).toString())
-                        .param("to", today.toString()))
+        mockMvc.perform(
+                        get("/api/v1/summary/table")
+                                .cookie(session)
+                                .param("from", today.plusDays(2).toString())
+                                .param("to", today.toString()))
                 .andExpect(status().isBadRequest());
     }
 
@@ -237,7 +245,8 @@ class SummaryFlowTest extends PostgresIntegrationTest {
         UUID id = seedExpense(today, "Ditutup", 40000L, null);
 
         UUID closingId = UUID.randomUUID();
-        jdbcClient.sql(
+        jdbcClient
+                .sql(
                         """
                         insert into closings (id, user_id, period_start, period_end,
                                               total_income, total_expense, net, tx_count, file_name)
@@ -248,7 +257,8 @@ class SummaryFlowTest extends PostgresIntegrationTest {
                 .param("start", today)
                 .param("end", today)
                 .update();
-        jdbcClient.sql("update transactions set closing_id = :closingId where id = :id")
+        jdbcClient
+                .sql("update transactions set closing_id = :closingId where id = :id")
                 .param("closingId", closingId)
                 .param("id", id)
                 .update();
@@ -267,9 +277,11 @@ class SummaryFlowTest extends PostgresIntegrationTest {
         User other = userService.createUser("OrangLain@Example.com", PASSWORD);
         Category otherCat =
                 categoryService.create(other.getId(), TxType.EXPENSE, "KategoriOrangLain");
-        transactionService.upsert(other.getId(), UUID.randomUUID(),
-                new UpsertTransactionRequest(today, TxType.EXPENSE, otherCat.getId(),
-                        "Bukan punyaku", 500000L));
+        transactionService.upsert(
+                other.getId(),
+                UUID.randomUUID(),
+                new UpsertTransactionRequest(
+                        today, TxType.EXPENSE, otherCat.getId(), "Bukan punyaku", 500000L));
         seedExpense(today, "Punyaku", 10000L, null);
 
         assertSummary().andExpect(jsonPath("$.kpi.totalExpense").value(10000));
@@ -279,17 +291,20 @@ class SummaryFlowTest extends PostgresIntegrationTest {
     void tableGroupsSubtotalsAndBudgetDifference() throws Exception {
         Category makanan = categoryService.create(user.getId(), TxType.EXPENSE, "Makanan");
         Category gaji = categoryService.create(user.getId(), TxType.INCOME, "Gaji");
-        budgetService.upsert(user.getId(), makanan.getId(),
+        budgetService.upsert(
+                user.getId(),
+                makanan.getId(),
                 new UpsertBudgetRequest(BudgetPeriod.MONTHLY, 100000L, null));
         seedExpense(today, "Bakso", 30000L, makanan.getId());
         seedExpense(today, "Teh", 20000L, makanan.getId());
         seedExpense(today.plusDays(1), "Sate", 5000L, null);
         seedIncome(today, "Gaji bulan ini", 400000L, gaji.getId());
 
-        mockMvc.perform(get("/api/v1/summary/table")
-                        .cookie(session)
-                        .param("from", monthStart.toString())
-                        .param("to", today.plusDays(1).toString()))
+        mockMvc.perform(
+                        get("/api/v1/summary/table")
+                                .cookie(session)
+                                .param("from", monthStart.toString())
+                                .param("to", today.plusDays(1).toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.groups.length()").value(3))
                 // Urutan: expense tanpa kategori (nama null) dulu, lalu Makanan, lalu income.
@@ -342,14 +357,22 @@ class SummaryFlowTest extends PostgresIntegrationTest {
     }
 
     private UUID seedExpense(LocalDate date, String description, long amount, UUID categoryId) {
-        return transactionService.upsert(user.getId(), UUID.randomUUID(),
-                new UpsertTransactionRequest(date, TxType.EXPENSE, categoryId, description, amount))
+        return transactionService
+                .upsert(
+                        user.getId(),
+                        UUID.randomUUID(),
+                        new UpsertTransactionRequest(
+                                date, TxType.EXPENSE, categoryId, description, amount))
                 .id();
     }
 
     private UUID seedIncome(LocalDate date, String description, long amount, UUID sourceId) {
-        return transactionService.upsert(user.getId(), UUID.randomUUID(),
-                new UpsertTransactionRequest(date, TxType.INCOME, sourceId, description, amount))
+        return transactionService
+                .upsert(
+                        user.getId(),
+                        UUID.randomUUID(),
+                        new UpsertTransactionRequest(
+                                date, TxType.INCOME, sourceId, description, amount))
                 .id();
     }
 
@@ -363,7 +386,10 @@ class SummaryFlowTest extends PostgresIntegrationTest {
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(
                                                 objectMapper.writeValueAsString(
-                                                        Map.of("email", email, "password",
+                                                        Map.of(
+                                                                "email",
+                                                                email,
+                                                                "password",
                                                                 password))))
                         .andExpect(status().isOk())
                         .andReturn();

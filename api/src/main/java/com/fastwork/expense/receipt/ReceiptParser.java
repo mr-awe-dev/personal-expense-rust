@@ -9,9 +9,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Parse heuristik teks OCR struk menjadi nominal, tanggal, dan nama merchant.
- * Murni (tanpa I/O) agar mudah di-unit-test. Format angka mengikuti struk Indonesia
- * (titik = ribuan, koma = desimal) dengan toleransi format Inggris.
+ * Parse heuristik teks OCR struk menjadi nominal, tanggal, dan nama merchant. Murni (tanpa I/O)
+ * agar mudah di-unit-test. Format angka mengikuti struk Indonesia (titik = ribuan, koma = desimal)
+ * dengan toleransi format Inggris.
  */
 final class ReceiptParser {
 
@@ -38,7 +38,8 @@ final class ReceiptParser {
     private static final Pattern CURRENCY_MARK =
             Pattern.compile("(rp|idr|rub)", Pattern.CASE_INSENSITIVE);
     private static final Pattern TOKEN =
-            Pattern.compile("(?<![\\dA-Za-z])(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)(?![\\dA-Za-z])");
+            Pattern.compile(
+                    "(?<![\\dA-Za-z])(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)(?![\\dA-Za-z])");
     private static final Pattern ISO_DATE = Pattern.compile("(\\d{4})-(\\d{1,2})-(\\d{1,2})");
     private static final Pattern NUM_DATE =
             Pattern.compile("(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})");
@@ -198,7 +199,11 @@ final class ReceiptParser {
         for (String line : lines) {
             Matcher iso = ISO_DATE.matcher(line);
             if (iso.find()) {
-                LocalDate parsed = safeDate(parseInt(iso.group(1)), parseInt(iso.group(2)), parseInt(iso.group(3)));
+                LocalDate parsed =
+                        safeDate(
+                                parseInt(iso.group(1)),
+                                parseInt(iso.group(2)),
+                                parseInt(iso.group(3)));
                 if (valid(parsed, today)) {
                     return parsed;
                 }

@@ -52,13 +52,14 @@ class AuthRateLimitDelayTest extends PostgresIntegrationTest {
     void immediateRetryAfterFailureIsBlockedUntilDelayWindowPasses() throws Exception {
         String email = "delayed@example.com";
 
-        attemptLogin(email, "first-wrong")
-                .andExpect(status().isUnauthorized());
+        attemptLogin(email, "first-wrong").andExpect(status().isUnauthorized());
 
         attemptLogin(email, "second-wrong")
                 .andExpect(status().isTooManyRequests())
-                .andExpect(header().string(
-                        "Retry-After", org.hamcrest.Matchers.matchesPattern("[1-9][0-9]*")));
+                .andExpect(
+                        header().string(
+                                        "Retry-After",
+                                        org.hamcrest.Matchers.matchesPattern("[1-9][0-9]*")));
 
         try {
             Thread.sleep(2_100);
@@ -66,8 +67,7 @@ class AuthRateLimitDelayTest extends PostgresIntegrationTest {
             Thread.currentThread().interrupt();
         }
 
-        attemptLogin(email, "post-wait")
-                .andExpect(status().isUnauthorized());
+        attemptLogin(email, "post-wait").andExpect(status().isUnauthorized());
     }
 
     private ResultActions attemptLogin(String email, String password) throws Exception {

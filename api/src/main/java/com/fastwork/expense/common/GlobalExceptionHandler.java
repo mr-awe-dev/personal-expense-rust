@@ -33,7 +33,9 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleApiException(ApiException ex) {
         ResponseEntity.BodyBuilder builder = ResponseEntity.status(ex.status());
         if (ex.retryAfterSeconds() != null) {
-            builder.header(org.springframework.http.HttpHeaders.RETRY_AFTER, ex.retryAfterSeconds().toString());
+            builder.header(
+                    org.springframework.http.HttpHeaders.RETRY_AFTER,
+                    ex.retryAfterSeconds().toString());
         }
         return builder.body(ApiError.of(ex.code(), ex.getMessage()));
     }
@@ -78,7 +80,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
-    public ResponseEntity<ApiError> handleTooLarge(org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
+    public ResponseEntity<ApiError> handleTooLarge(
+            org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
                 .body(ApiError.of("PAYLOAD_TOO_LARGE", "Berkas melebihi batas ukuran"));
     }

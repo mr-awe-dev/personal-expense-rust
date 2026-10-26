@@ -4,9 +4,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Ringkasan periode: KPI + per sumber income + per kategori expense +
- * budget-vs-aktual + tren harian. Semua agregasi di SQL; hanya transaksi
- * berjalan (`closing_id null`) yang dihitung.
+ * Ringkasan periode: KPI + per sumber income + per kategori expense + budget-vs-aktual + tren
+ * harian. Semua agregasi di SQL; hanya transaksi berjalan (`closing_id null`) yang dihitung.
  */
 public record SummaryResponse(
         LocalDate from,

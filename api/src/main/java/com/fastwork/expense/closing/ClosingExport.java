@@ -4,7 +4,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-public record ClosingExport(ClosingRecord record, List<ExportRow> rows, List<CategorySubtotal> subtotals) {
+public record ClosingExport(
+        ClosingRecord record, List<ExportRow> rows, List<CategorySubtotal> subtotals) {
 
     public record ExportRow(
             UUID id,
