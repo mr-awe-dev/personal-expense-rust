@@ -816,7 +816,11 @@ sesuai dengan struk yang di foto".
 | `docker compose build api` + `up -d --force-recreate api` | image baru (tesseract ind+eng terpasang, `--list-langs` OK), kontainer healthy |
 | **Live drill end-to-end** (user sekali-pakai CLI, struk PNG sintetis 700×900) | login OK → `POST /receipts/scan` → `{"amount":45000,"date":"2026-10-24","description":"WARUNG MAJU MUNDUR","confidence":100}` → PUT transaksi → muncul di list dengan totals; user+sesi dibersihkan (DELETE 2 users, 1 sesi), `users` kembali 1 baris pemilik; `http://localhost/scan` 200 + chunk `scan-page-*.js` tersaji |
 
-**Not committed** — menunggu persetujuan user (instruksi awal: jangan commit sebelum setuju).
+**Committed + pushed:** 2026-10-25 (user approved: "ok commit") — `beb773d feat(api): scan struk -
+OCR Tesseract + parser heuristik`, `7b66867 feat(web): scan struk + wheel-picker tanggal + lebar
+desktop seragam`, `9c87f5e docs(agent)` (this); `git push origin main` succeeded
+(`79078a5..9c87f5e`). The secret-bearing `application.yml` working-tree state was resolved before
+staging (clean `${DB_PASSWORD:expense}` committed; real password lives only in `infra/.env`).
 
 **Memory updated:** `task-history.md`, `api-reference.md`, `decisions.md` (D35),
 `project-structure.md`, `architecture.md`, `testing.md`, `README.md`.
