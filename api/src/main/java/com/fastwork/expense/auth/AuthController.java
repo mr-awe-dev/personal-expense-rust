@@ -22,12 +22,13 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/auth")
-@Tag(name = "Auth", description = "Login, logout, ganti password")
+@Tag(name = "Auth", description = "Login, logout, ganti/reset password")
 public class AuthController {
 
     private final AuthService authService;
     private final UserService userService;
     private final CurrentUserService currentUser;
+    private final PasswordResetService passwordResetService;
 
     @PostMapping("/login")
     @Operation(summary = "Masuk dengan email + password")
@@ -50,5 +51,13 @@ public class AuthController {
     public void changePassword(@Valid @RequestBody ChangePasswordRequest request) {
         userService.changePassword(
                 currentUser.get(), request.currentPassword(), request.newPassword());
+    }
+
+    @PostMapping("/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Ganti password dengan kode pemulihan (diterbitkan CLI issue-reset-code)")
+    public void resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request, HttpServletRequest httpRequest) {
+        passwordResetService.consume(request, httpRequest.getRemoteAddr());
     }
 }

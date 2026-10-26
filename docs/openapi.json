@@ -21,14 +21,14 @@
     "name" : "Today",
     "description" : "Ringkasan hari ini: sisa batas harian & kategori ber-budget harian"
   }, {
+    "name" : "Auth",
+    "description" : "Login, logout, ganti/reset password"
+  }, {
     "name" : "Export",
     "description" : "Backup JSON seluruh data dan import kembali"
   }, {
     "name" : "Budgets",
     "description" : "Budget per kategori pengeluaran (daily/monthly)"
-  }, {
-    "name" : "Auth",
-    "description" : "Login, logout, ganti password"
   }, {
     "name" : "Transactions",
     "description" : "Transaksi pemasukan & pengeluaran berjalan"
@@ -389,6 +389,28 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/reset-password" : {
+      "post" : {
+        "tags" : [ "Auth" ],
+        "summary" : "Ganti password dengan kode pemulihan (diterbitkan CLI issue-reset-code)",
+        "operationId" : "resetPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -1361,6 +1383,29 @@
             "format" : "date-time"
           }
         }
+      },
+      "ResetPasswordRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "example" : "saya@example.com",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "code" : {
+            "type" : "string",
+            "example" : "A1B2C3D4E5F6G7H8I9J0",
+            "maxLength" : 64,
+            "minLength" : 0
+          },
+          "newPassword" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 12
+          }
+        },
+        "required" : [ "code", "email", "newPassword" ]
       },
       "LoginRequest" : {
         "type" : "object",

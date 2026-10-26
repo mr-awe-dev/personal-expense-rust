@@ -101,6 +101,9 @@ public class SecurityConfig {
                         new CsrfCookieFilter(),
                         org.springframework.security.web.authentication.www
                                 .BasicAuthenticationFilter.class)
+                .addFilterAfter(
+                        new com.fastwork.expense.observability.UserContextMdcFilter(),
+                        org.springframework.security.web.context.SecurityContextHolderFilter.class)
                 .headers(
                         headers ->
                                 headers.contentSecurityPolicy(csp -> csp.policyDirectives(CSP))
@@ -124,6 +127,7 @@ public class SecurityConfig {
                                 auth.requestMatchers(
                                                 "/api/v1/health",
                                                 "/api/v1/auth/login",
+                                                "/api/v1/auth/reset-password",
                                                 "/actuator/health",
                                                 "/actuator/health/**",
                                                 "/v3/api-docs",

@@ -41,6 +41,10 @@ public class LoginRateLimiter {
     }
 
     public void assertAttemptAllowed(String clientIp, String email) {
+        assertAttemptAllowed(clientIp, email, "login");
+    }
+
+    public void assertAttemptAllowed(String clientIp, String email, String action) {
         if (!enabled) {
             return;
         }
@@ -55,7 +59,7 @@ public class LoginRateLimiter {
         if (email == null || email.isBlank()) {
             return;
         }
-        String emailKey = email.trim().toLowerCase(Locale.ROOT);
+        String emailKey = email.trim().toLowerCase(Locale.ROOT) + '#' + action;
         EmailState state = emailStates.computeIfAbsent(emailKey, key -> new EmailState());
         synchronized (state) {
             if (state.attempts == null) {
@@ -67,7 +71,8 @@ public class LoginRateLimiter {
             long seconds =
                     Math.max(1, (probe.getNanosToWaitForRefill() + 999_999_999L) / 1_000_000_000L);
             throw ApiException.rateLimited(
-                    seconds, "Terlalu banyak percobaan login untuk email ini. Coba lagi nanti.");
+                    seconds,
+                    "Terlalu banyak percobaan " + action + " untuk email ini. Coba lagi nanti.");
         }
         Instant now = Instant.now();
         Instant allowed = state.nextAllowedAt;
@@ -78,12 +83,17 @@ public class LoginRateLimiter {
     }
 
     public void recordFailure(String email) {
+        recordFailure(email, "login");
+    }
+
+    public void recordFailure(String email, String action) {
         if (!enabled || email == null || email.isBlank()) {
             return;
         }
         EmailState state =
                 emailStates.computeIfAbsent(
-                        email.trim().toLowerCase(Locale.ROOT), key -> new EmailState());
+                        email.trim().toLowerCase(Locale.ROOT) + '#' + action,
+                        key -> new EmailState());
         synchronized (state) {
             state.consecutiveFailures = Math.min(state.consecutiveFailures + 1, 10);
             long delayMs = delayFor(state.consecutiveFailures);
@@ -92,12 +102,17 @@ public class LoginRateLimiter {
     }
 
     public void recordSuccess(String email) {
+        recordSuccess(email, "login");
+    }
+
+    public void recordSuccess(String email, String action) {
         if (!enabled || email == null || email.isBlank()) {
             return;
         }
         EmailState state =
                 emailStates.computeIfAbsent(
-                        email.trim().toLowerCase(Locale.ROOT), key -> new EmailState());
+                        email.trim().toLowerCase(Locale.ROOT) + '#' + action,
+                        key -> new EmailState());
         synchronized (state) {
             state.consecutiveFailures = 0;
             state.nextAllowedAt = Instant.EPOCH;

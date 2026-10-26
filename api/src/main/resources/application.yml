@@ -101,6 +101,9 @@ app:
     email-requests-per-window: ${RATE_LIMIT_EMAIL_PER_WINDOW}
     delay-base-ms: ${RATE_LIMIT_DELAY_BASE_MS}
     delay-max-ms: ${RATE_LIMIT_DELAY_MAX_MS}
+  observability:
+    enabled: true
+    slow-threshold: 500ms
 
 logging:
   level:

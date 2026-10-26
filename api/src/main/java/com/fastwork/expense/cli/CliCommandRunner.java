@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+import com.fastwork.expense.auth.PasswordResetService;
 import com.fastwork.expense.user.User;
 import com.fastwork.expense.user.UserRepository;
 import com.fastwork.expense.user.UserService;
@@ -32,6 +33,7 @@ class CliCommandRunner implements ApplicationRunner {
 
     private final UserService userService;
     private final UserRepository userRepository;
+    private final PasswordResetService passwordResetService;
     private final ConfigurableApplicationContext context;
 
     @Override
@@ -46,6 +48,7 @@ class CliCommandRunner implements ApplicationRunner {
             switch (argv.get(0)) {
                 case "create-user" -> createUser(argv.subList(1, argv.size()));
                 case "reset-password" -> resetPassword(argv.subList(1, argv.size()));
+                case "issue-reset-code" -> issueResetCode(argv.subList(1, argv.size()));
                 case "list-users" -> listUsers();
                 default -> {
                     log.error("Perintah tidak dikenal: {}", argv.get(0));
@@ -106,6 +109,22 @@ class CliCommandRunner implements ApplicationRunner {
         exit(0);
     }
 
+    private void issueResetCode(List<String> argv) {
+        if (argv.isEmpty()) {
+            log.error("Usage: issue-reset-code <email>");
+            exit(1);
+            return;
+        }
+        String email = UserService.normalizeEmail(argv.get(0));
+        String code = passwordResetService.issue(email);
+        log.info(
+                "Kode reset untuk {}: {} (berlaku {} menit, satu-kali)",
+                email,
+                code,
+                PasswordResetService.CODE_TTL.toMinutes());
+        exit(0);
+    }
+
     private void listUsers() {
         userRepository
                 .findAll()
@@ -149,6 +168,7 @@ class CliCommandRunner implements ApplicationRunner {
                         "Perintah CLI:",
                         "  create-user <email> [--password <password>]",
                         "  reset-password <email> [--password <password>]",
+                        "  issue-reset-code <email>",
                         "  list-users"));
     }
 
