@@ -9,19 +9,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/me")
 @Tag(name = "User", description = "Profil pengguna yang sedang masuk")
 public class UserController {
 
     private final CurrentUserService currentUser;
     private final UserService userService;
-
-    public UserController(CurrentUserService currentUser, UserService userService) {
-        this.currentUser = currentUser;
-        this.userService = userService;
-    }
 
     @GetMapping
     public MeResponse me() {

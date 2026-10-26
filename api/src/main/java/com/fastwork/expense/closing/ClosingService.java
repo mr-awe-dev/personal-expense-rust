@@ -27,7 +27,10 @@ import com.fastwork.expense.budget.BudgetPeriod;
 import com.fastwork.expense.common.ApiException;
 import com.fastwork.expense.common.UuidV7;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class ClosingService {
 
     private static final DateTimeFormatter COMPACT_DATE = DateTimeFormatter.ofPattern("yyyyMMdd");
@@ -94,10 +97,6 @@ public class ClosingService {
                     + " order by b.category_id asc";
 
     private final JdbcClient jdbcClient;
-
-    public ClosingService(JdbcClient jdbcClient) {
-        this.jdbcClient = jdbcClient;
-    }
 
     @Transactional(readOnly = true)
     public ClosingPreview preview(
@@ -353,8 +352,7 @@ public class ClosingService {
     }
 
     private static Saved mapSaved(ResultSet rs) throws SQLException {
-        return new Saved(
-                rs.getObject("id", UUID.class), rs.getTimestamp("closed_at").toInstant());
+        return new Saved(rs.getObject("id", UUID.class), rs.getTimestamp("closed_at").toInstant());
     }
 
     private static ClosingExport.ExportRow mapExportRow(ResultSet rs) throws SQLException {

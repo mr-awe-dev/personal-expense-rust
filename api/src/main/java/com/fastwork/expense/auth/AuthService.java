@@ -21,24 +21,16 @@ import com.fastwork.expense.user.PetPrincipal;
 import com.fastwork.expense.user.PetUserDetailsService;
 import com.fastwork.expense.user.User;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final PetUserDetailsService userDetailsService;
     private final SecurityContextRepository securityContextRepository;
     private final LoginRateLimiter rateLimiter;
-
-    public AuthService(
-            AuthenticationManager authenticationManager,
-            PetUserDetailsService userDetailsService,
-            SecurityContextRepository securityContextRepository,
-            LoginRateLimiter rateLimiter) {
-        this.authenticationManager = authenticationManager;
-        this.userDetailsService = userDetailsService;
-        this.securityContextRepository = securityContextRepository;
-        this.rateLimiter = rateLimiter;
-    }
 
     @Transactional
     public LoginResponse login(

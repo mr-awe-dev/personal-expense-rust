@@ -12,19 +12,18 @@ import com.fastwork.expense.user.User;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/summary")
-@Tag(name = "Summary", description = "Ringkasan periode: KPI, per kategori/sumber, budget, tren, tabel")
+@Tag(
+        name = "Summary",
+        description = "Ringkasan periode: KPI, per kategori/sumber, budget, tren, tabel")
 public class SummaryController {
 
     private final CurrentUserService currentUser;
     private final SummaryService summaryService;
-
-    public SummaryController(CurrentUserService currentUser, SummaryService summaryService) {
-        this.currentUser = currentUser;
-        this.summaryService = summaryService;
-    }
 
     @GetMapping
     @Operation(

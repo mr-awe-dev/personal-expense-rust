@@ -12,17 +12,14 @@ import com.fastwork.expense.common.TxType;
 import com.fastwork.expense.common.UuidV7;
 import com.fastwork.expense.transaction.TransactionRepository;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
-
-    public CategoryService(
-            CategoryRepository categoryRepository, TransactionRepository transactionRepository) {
-        this.categoryRepository = categoryRepository;
-        this.transactionRepository = transactionRepository;
-    }
 
     @Transactional(readOnly = true)
     public List<Category> list(UUID userId, TxType type, boolean includeArchived) {

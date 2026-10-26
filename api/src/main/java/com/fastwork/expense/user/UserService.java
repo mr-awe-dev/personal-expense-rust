@@ -10,18 +10,16 @@ import org.springframework.transaction.annotation.Transactional;
 import com.fastwork.expense.common.ApiException;
 import com.fastwork.expense.common.UuidV7;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class UserService {
 
     public static final int MIN_PASSWORD_LENGTH = 12;
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-    }
 
     @Transactional
     public User createUser(String email, String rawPassword) {

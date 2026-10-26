@@ -2,7 +2,6 @@ package com.fastwork.expense.export;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.RowMapper;
@@ -13,27 +12,28 @@ import org.springframework.transaction.annotation.Transactional;
 import com.fastwork.expense.user.User;
 import com.fastwork.expense.user.UserRepository;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class ExportService {
 
-    private static final String ORDER_CREATED = " where user_id = :userId order by created_at asc, id asc";
-    private static final String ORDER_CLOSED = " where user_id = :userId order by closed_at asc, id asc";
+    private static final String ORDER_CREATED =
+            " where user_id = :userId order by created_at asc, id asc";
+    private static final String ORDER_CLOSED =
+            " where user_id = :userId order by closed_at asc, id asc";
 
     private static final RowMapper<BackupFile.BackupCategory> CATEGORY_MAPPER =
             ExportService::mapCategory;
     private static final RowMapper<BackupFile.BackupTransaction> TRANSACTION_MAPPER =
             ExportService::mapTransaction;
-    private static final RowMapper<BackupFile.BackupBudget> BUDGET_MAPPER = ExportService::mapBudget;
+    private static final RowMapper<BackupFile.BackupBudget> BUDGET_MAPPER =
+            ExportService::mapBudget;
     private static final RowMapper<BackupFile.BackupClosing> CLOSING_MAPPER =
             ExportService::mapClosing;
 
     private final JdbcClient jdbcClient;
     private final UserRepository userRepository;
-
-    public ExportService(JdbcClient jdbcClient, UserRepository userRepository) {
-        this.jdbcClient = jdbcClient;
-        this.userRepository = userRepository;
-    }
 
     @Transactional(readOnly = true)
     public BackupFile export(UUID userId) {

@@ -6,14 +6,13 @@ import org.springframework.stereotype.Service;
 
 import com.fastwork.expense.common.ApiException;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class CurrentUserService {
 
     private final UserRepository userRepository;
-
-    public CurrentUserService(UserRepository userRepository) {
-        this.userRepository = userRepository;
-    }
 
     public PetPrincipal principal() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

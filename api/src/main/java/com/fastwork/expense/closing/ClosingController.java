@@ -31,8 +31,10 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/closings")
 @Tag(name = "Closings", description = "Tutup periode, riwayat arsip, unduh Excel, buka kembali")
 public class ClosingController {
@@ -42,11 +44,6 @@ public class ClosingController {
 
     private final CurrentUserService currentUser;
     private final ClosingService closingService;
-
-    public ClosingController(CurrentUserService currentUser, ClosingService closingService) {
-        this.currentUser = currentUser;
-        this.closingService = closingService;
-    }
 
     @GetMapping
     @Operation(summary = "Riwayat arsip tutup periode")
@@ -60,7 +57,8 @@ public class ClosingController {
                     "Pratinjau tutup periode; rentang default dari tanggal pertama-terakhir"
                             + " transaksi berjalan")
     public ClosingPreview preview(
-            @RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to) {
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to) {
         User user = currentUser.get();
         return closingService.preview(user.getId(), user.getTimezone(), from, to);
     }
@@ -78,7 +76,8 @@ public class ClosingController {
             responseCode = "200",
             content =
                     @Content(
-                            mediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            mediaType =
+                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                             schema = @Schema(type = "string", format = "binary")))
     public ResponseEntity<byte[]> exportXlsx(@PathVariable UUID id) throws IOException {
         ClosingExport export = closingService.export(currentUser.principal().getId(), id);

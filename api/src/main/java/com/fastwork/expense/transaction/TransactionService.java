@@ -24,7 +24,10 @@ import com.fastwork.expense.category.CategoryService;
 import com.fastwork.expense.common.ApiException;
 import com.fastwork.expense.common.TxType;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class TransactionService {
 
     static final int DEFAULT_LIMIT = 50;
@@ -43,15 +46,6 @@ public class TransactionService {
     private final JdbcClient jdbcClient;
     private final TransactionRepository transactionRepository;
     private final CategoryService categoryService;
-
-    public TransactionService(
-            JdbcClient jdbcClient,
-            TransactionRepository transactionRepository,
-            CategoryService categoryService) {
-        this.jdbcClient = jdbcClient;
-        this.transactionRepository = transactionRepository;
-        this.categoryService = categoryService;
-    }
 
     /**
      * Filter daftar transaksi; semua field boleh null (tidak difilter). {@code q} dicari dengan

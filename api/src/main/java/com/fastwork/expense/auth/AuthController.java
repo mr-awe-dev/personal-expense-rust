@@ -17,8 +17,10 @@ import com.fastwork.expense.user.UserService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/auth")
 @Tag(name = "Auth", description = "Login, logout, ganti password")
 public class AuthController {
@@ -26,13 +28,6 @@ public class AuthController {
     private final AuthService authService;
     private final UserService userService;
     private final CurrentUserService currentUser;
-
-    public AuthController(
-            AuthService authService, UserService userService, CurrentUserService currentUser) {
-        this.authService = authService;
-        this.userService = userService;
-        this.currentUser = currentUser;
-    }
 
     @PostMapping("/login")
     @Operation(summary = "Masuk dengan email + password")

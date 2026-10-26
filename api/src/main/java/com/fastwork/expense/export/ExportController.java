@@ -15,7 +15,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -29,8 +28,10 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1")
 @Tag(name = "Export", description = "Backup JSON seluruh data dan import kembali")
 public class ExportController {
@@ -42,17 +43,6 @@ public class ExportController {
     private final ExportService exportService;
     private final ImportService importService;
     private final ObjectMapper objectMapper;
-
-    public ExportController(
-            CurrentUserService currentUser,
-            ExportService exportService,
-            ImportService importService,
-            ObjectMapper objectMapper) {
-        this.currentUser = currentUser;
-        this.exportService = exportService;
-        this.importService = importService;
-        this.objectMapper = objectMapper;
-    }
 
     @GetMapping(value = "/export/backup.json", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Unduh backup seluruh data (JSON, termasuk transaksi arsip)")
@@ -72,9 +62,7 @@ public class ExportController {
             throw new IllegalStateException("Backup gagal diserialisasi", ex);
         }
         ContentDisposition disposition =
-                ContentDisposition.attachment()
-                        .filename(fileName, StandardCharsets.UTF_8)
-                        .build();
+                ContentDisposition.attachment().filename(fileName, StandardCharsets.UTF_8).build();
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -95,7 +83,8 @@ public class ExportController {
                                             schema = @Schema(implementation = BackupFile.class)))
                     String body) {
         long contentLength = request.getContentLengthLong();
-        if (contentLength > MAX_BODY_BYTES || (contentLength < 0 && (long) body.length() * 2 > MAX_BODY_BYTES)) {
+        if (contentLength > MAX_BODY_BYTES
+                || (contentLength < 0 && (long) body.length() * 2 > MAX_BODY_BYTES)) {
             throw new ApiException(
                     HttpStatus.PAYLOAD_TOO_LARGE,
                     "PAYLOAD_TOO_LARGE",

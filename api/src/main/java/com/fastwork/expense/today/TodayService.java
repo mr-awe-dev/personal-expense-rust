@@ -15,7 +15,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class TodayService {
 
     /**
@@ -54,10 +57,6 @@ public class TodayService {
 
     private final JdbcClient jdbcClient;
 
-    public TodayService(JdbcClient jdbcClient) {
-        this.jdbcClient = jdbcClient;
-    }
-
     @Transactional(readOnly = true)
     public TodayResponse today(UUID userId, Long dailyLimit, String timezone, LocalDate requested) {
         LocalDate date = requested != null ? requested : localToday(timezone);
@@ -70,12 +69,7 @@ public class TodayService {
             status = TodayStatus.of(limit, spentToday);
         }
         return new TodayResponse(
-                date,
-                dailyLimit,
-                spentToday,
-                remaining,
-                status,
-                dailyCategoryRows(userId, date));
+                date, dailyLimit, spentToday, remaining, status, dailyCategoryRows(userId, date));
     }
 
     /** "Hari ini" mengikuti zona waktu profil user (aturan §10 poin 9). */

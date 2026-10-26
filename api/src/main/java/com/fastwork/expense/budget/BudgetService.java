@@ -18,17 +18,20 @@ import com.fastwork.expense.common.ApiException;
 import com.fastwork.expense.common.TxType;
 import com.fastwork.expense.common.UuidV7;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class BudgetService {
 
     private static final String LIST_SQL =
             """
-            select b.category_id, c.name as category_name, c.archived as category_archived,
+            SELECT b.category_id, c.name as category_name, c.archived as category_archived,
                    b.period, b.amount, b.description, b.created_at, b.updated_at
-            from budgets b
-            join categories c on c.id = b.category_id
-            where b.user_id = :userId
-            order by c.name asc, b.category_id asc
+            FROM budgets b
+            JOIN categories c ON c.id = b.category_id
+            WHERE b.user_id = :userId
+            ORDER BY c.name ASC, b.category_id ASC
             """;
 
     private static final RowMapper<BudgetResponse> ROW_MAPPER = BudgetService::mapRow;
@@ -36,15 +39,6 @@ public class BudgetService {
     private final JdbcClient jdbcClient;
     private final BudgetRepository budgetRepository;
     private final CategoryRepository categoryRepository;
-
-    public BudgetService(
-            JdbcClient jdbcClient,
-            BudgetRepository budgetRepository,
-            CategoryRepository categoryRepository) {
-        this.jdbcClient = jdbcClient;
-        this.budgetRepository = budgetRepository;
-        this.categoryRepository = categoryRepository;
-    }
 
     @Transactional(readOnly = true)
     public List<BudgetResponse> list(UUID userId) {
@@ -65,8 +59,7 @@ public class BudgetService {
         if (category.getType() != TxType.EXPENSE) {
             throw ApiException.unprocessable("Budget hanya untuk kategori pengeluaran");
         }
-        Budget budget =
-                budgetRepository.findByCategoryIdAndUserId(categoryId, userId).orElse(null);
+        Budget budget = budgetRepository.findByCategoryIdAndUserId(categoryId, userId).orElse(null);
         String description = normalizeDescription(request.description());
         if (budget == null) {
             budget =

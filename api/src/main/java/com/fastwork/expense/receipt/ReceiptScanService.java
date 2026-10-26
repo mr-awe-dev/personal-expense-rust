@@ -12,8 +12,11 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.fastwork.expense.common.ApiException;
 
+import lombok.RequiredArgsConstructor;
+
 /** Validasi berkas gambar → OCR (ekstraktor) → parse heuristik. Gambar TIDAK disimpan. */
 @Service
+@RequiredArgsConstructor
 public class ReceiptScanService {
 
     private static final Logger log = LoggerFactory.getLogger(ReceiptScanService.class);
@@ -21,18 +24,16 @@ public class ReceiptScanService {
     private final TextExtractor extractor;
     private final ReceiptProperties props;
 
-    public ReceiptScanService(TextExtractor extractor, ReceiptProperties props) {
-        this.extractor = extractor;
-        this.props = props;
-    }
-
     public ReceiptScanResponse scan(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw ApiException.badRequest("INVALID_IMAGE", "Berkas foto kosong");
         }
         if (file.getSize() > props.getMaxImageBytes()) {
             throw ApiException.badRequest(
-                    "INVALID_IMAGE", "Foto terlalu besar (maks " + (props.getMaxImageBytes() / (1024 * 1024)) + " MB)");
+                    "INVALID_IMAGE",
+                    "Foto terlalu besar (maks "
+                            + (props.getMaxImageBytes() / (1024 * 1024))
+                            + " MB)");
         }
         String contentType = file.getContentType();
         if (contentType == null || !contentType.toLowerCase().startsWith("image/")) {
@@ -62,7 +63,9 @@ public class ReceiptScanService {
         } catch (IOException ex) {
             log.error("IO saat scan struk", ex);
             throw new ApiException(
-                    HttpStatus.SERVICE_UNAVAILABLE, "OCR_UNAVAILABLE", "Layanan pembacaan struk tidak tersedia");
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "OCR_UNAVAILABLE",
+                    "Layanan pembacaan struk tidak tersedia");
         } finally {
             if (temp != null) {
                 try {

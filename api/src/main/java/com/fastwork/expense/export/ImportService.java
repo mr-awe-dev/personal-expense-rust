@@ -18,7 +18,10 @@ import com.fastwork.expense.budget.BudgetPeriod;
 import com.fastwork.expense.common.ApiException;
 import com.fastwork.expense.common.TxType;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class ImportService {
 
     private static final int SUPPORTED_VERSION = 1;
@@ -37,15 +40,12 @@ public class ImportService {
 
     private final JdbcClient jdbcClient;
 
-    public ImportService(JdbcClient jdbcClient) {
-        this.jdbcClient = jdbcClient;
-    }
-
     @Transactional
     public ImportResult importFile(UUID userId, BackupFile file) {
         if (file == null || file.version() != SUPPORTED_VERSION) {
             throw ApiException.unprocessable(
-                    "Format backup tidak didukung (versi " + (file == null ? "?" : file.version())
+                    "Format backup tidak didukung (versi "
+                            + (file == null ? "?" : file.version())
                             + ")");
         }
         ImportState state = new ImportState();
@@ -55,12 +55,10 @@ public class ImportService {
         importCategories(userId, file.categories(), state);
         importClosings(userId, file.closings(), state);
         importBudgets(userId, file.budgets(), state, preexistingCategories);
-        importTransactions(userId, file.transactions(), state, preexistingCategories, preexistingClosings);
+        importTransactions(
+                userId, file.transactions(), state, preexistingCategories, preexistingClosings);
         return new ImportResult(
-                state.categoryCount,
-                state.transactionCount,
-                state.budgetCount,
-                state.closingCount);
+                state.categoryCount, state.transactionCount, state.budgetCount, state.closingCount);
     }
 
     private Map<UUID, CatRef> loadCategoryRefs(UUID userId) {
@@ -72,7 +70,9 @@ public class ImportService {
                         (rs, rowNum) -> {
                             refs.put(
                                     rs.getObject("id", UUID.class),
-                                    new CatRef(rs.getObject("id", UUID.class), txType(rs.getString("type"))));
+                                    new CatRef(
+                                            rs.getObject("id", UUID.class),
+                                            txType(rs.getString("type"))));
                             return 1;
                         })
                 .list();
@@ -131,7 +131,8 @@ public class ImportService {
                             TxType type = txType(rs.getString("type"));
                             typesById.put(id, type);
                             idByTypeAndKey.put(
-                                    type.name().toLowerCase(Locale.ROOT) + "|"
+                                    type.name().toLowerCase(Locale.ROOT)
+                                            + "|"
                                             + rs.getString("name_key"),
                                     id);
                             return id;
@@ -168,7 +169,8 @@ public class ImportService {
             if (existingId != null) {
                 // Kategori (tipe, nama) yang sama sudah ada di buku kas: Favorit server
                 // & referensi di file backup di-remap ke id yang sudah ada.
-                state.categoriesById.put(importedId, new CatRef(existingId, typesById.get(existingId)));
+                state.categoriesById.put(
+                        importedId, new CatRef(existingId, typesById.get(existingId)));
                 continue;
             }
 
@@ -185,25 +187,28 @@ public class ImportService {
             } else {
                 jdbcClient
                         .sql(insertSql)
-                        .paramSource(new MapSqlParameterSource()
-                                .addValue("id", importedId)
-                                .addValue("userId", userId)
-                                .addValue("type", typeLabel)
-                                .addValue("name", name)
-                                .addValue("nameKey", nameKey)
-                                .addValue("archived", archived)
-                                .addValue("createdAt", ts(instantOrNow(row.createdAt())))
-                                .addValue("updatedAt", ts(instantOrNow(row.updatedAt()))))
+                        .paramSource(
+                                new MapSqlParameterSource()
+                                        .addValue("id", importedId)
+                                        .addValue("userId", userId)
+                                        .addValue("type", typeLabel)
+                                        .addValue("name", name)
+                                        .addValue("nameKey", nameKey)
+                                        .addValue("archived", archived)
+                                        .addValue("createdAt", ts(instantOrNow(row.createdAt())))
+                                        .addValue("updatedAt", ts(instantOrNow(row.updatedAt()))))
                         .update();
                 state.categoriesById.put(importedId, new CatRef(importedId, type));
                 typesById.put(importedId, type);
             }
-            idByTypeAndKey.put(typeLabel + "|" + nameKey, state.categoriesById.get(importedId).id());
+            idByTypeAndKey.put(
+                    typeLabel + "|" + nameKey, state.categoriesById.get(importedId).id());
             state.categoryCount++;
         }
     }
 
-    private void importClosings(UUID userId, List<BackupFile.BackupClosing> rows, ImportState state) {
+    private void importClosings(
+            UUID userId, List<BackupFile.BackupClosing> rows, ImportState state) {
         if (rows == null) {
             return;
         }

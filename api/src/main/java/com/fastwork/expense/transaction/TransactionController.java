@@ -24,20 +24,16 @@ import com.fastwork.expense.user.CurrentUserService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/transactions")
 @Tag(name = "Transactions", description = "Transaksi pemasukan & pengeluaran berjalan")
 public class TransactionController {
 
     private final CurrentUserService currentUser;
     private final TransactionService transactionService;
-
-    public TransactionController(
-            CurrentUserService currentUser, TransactionService transactionService) {
-        this.currentUser = currentUser;
-        this.transactionService = transactionService;
-    }
 
     @GetMapping
     @Operation(

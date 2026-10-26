@@ -14,8 +14,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +24,10 @@ import com.fastwork.expense.budget.BudgetPeriod;
 import com.fastwork.expense.common.ApiException;
 import com.fastwork.expense.common.TxType;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class SummaryService {
 
     static final long DEFAULT_ROW_LIMIT = 2000L;
@@ -33,16 +36,16 @@ public class SummaryService {
     /** Totals per jenis; dihitung dari transaksi berjalan dalam rentang (inklusif). */
     private static final String TYPE_TOTALS_SQL =
             """
-            select t.type, coalesce(sum(t.amount), 0) as total
-            from transactions t
-            where t.user_id = :userId and t.closing_id is null
+            SELECT t.type, coalesce(sum(t.amount), 0) as total
+            FROM transactions t
+            WHERE t.user_id = :userId and t.closing_id is null
               and t.date >= :from and t.date <= :to
-            group by t.type
+            GROUP BY t.type
             """;
 
     /**
-     * Per kategori/sumber (income selalu berkategori; expense boleh tanpa kategori),
-     * terbesar dulu lalu nama naik untuk urutan yang stabil.
+     * Per kategori/sumber (income selalu berkategori; expense boleh tanpa kategori), terbesar dulu
+     * lalu nama naik untuk urutan yang stabil.
      */
     private static final String BY_CATEGORY_SQL =
             """
@@ -120,10 +123,6 @@ public class SummaryService {
             """;
 
     private final JdbcClient jdbcClient;
-
-    public SummaryService(JdbcClient jdbcClient) {
-        this.jdbcClient = jdbcClient;
-    }
 
     @Transactional(readOnly = true)
     public SummaryResponse summary(
@@ -203,8 +202,7 @@ public class SummaryService {
                         .paramSource(source(userId, window))
                         .query((rs, rowNum) -> mapSubtotalRow(rs))
                         .list();
-        Map<String, List<TableRow>> rowsByGroupKey =
-                indexRowsByGroup(rows(userId, window, limit));
+        Map<String, List<TableRow>> rowsByGroupKey = indexRowsByGroup(rows(userId, window, limit));
         List<BudgetRow> budgets =
                 jdbcClient
                         .sql(BUDGET_ACTUAL_SQL)
@@ -238,17 +236,19 @@ public class SummaryService {
         Totals totals = typeTotals(userId, window);
         boolean truncated =
                 jdbcClient
-                        .sql(TOTAL_COUNT_SQL)
-                        .paramSource(source(userId, window))
-                        .query((rs, rowNum) -> rs.getLong(1))
-                        .list()
-                        .getFirst() > limit;
+                                .sql(TOTAL_COUNT_SQL)
+                                .paramSource(source(userId, window))
+                                .query((rs, rowNum) -> rs.getLong(1))
+                                .list()
+                                .getFirst()
+                        > limit;
 
         return new SummaryTableResponse(
                 window.from(),
                 window.to(),
                 groups,
-                new TableTotals(totals.income(), totals.expense(), totals.income() - totals.expense()),
+                new TableTotals(
+                        totals.income(), totals.expense(), totals.income() - totals.expense()),
                 truncated);
     }
 
@@ -273,7 +273,8 @@ public class SummaryService {
     private record SubtotalRow(
             UUID categoryId, String name, boolean archived, TxType type, long subtotal) {}
 
-    private static Window window(String timezone, @Nullable LocalDate from, @Nullable LocalDate to) {
+    private static Window window(
+            String timezone, @Nullable LocalDate from, @Nullable LocalDate to) {
         LocalDate today = localToday(timezone);
         LocalDate resolvedFrom = from != null ? from : today.withDayOfMonth(1);
         LocalDate resolvedTo = to != null ? to : today;
@@ -306,8 +307,10 @@ public class SummaryService {
                 jdbcClient
                         .sql(TYPE_TOTALS_SQL)
                         .paramSource(source(userId, window))
-                        .query((rs, rowNum) -> new TotalPart(typeOf(rs.getString("type")),
-                                rs.getLong("total")))
+                        .query(
+                                (rs, rowNum) ->
+                                        new TotalPart(
+                                                typeOf(rs.getString("type")), rs.getLong("total")))
                         .list();
         for (TotalPart part : totals) {
             if (part.type() == TxType.INCOME) {
@@ -338,7 +341,9 @@ public class SummaryService {
     }
 
     private static void largestRemainderParts(
-            List<CategoryRow> rows, Map<CategoryRow, Long> floors, Map<CategoryRow, Long> remainders) {
+            List<CategoryRow> rows,
+            Map<CategoryRow, Long> floors,
+            Map<CategoryRow, Long> remainders) {
         long total = totalAmount(rows);
         for (CategoryRow row : rows) {
             long scaled = row.amount() * 100;
@@ -375,8 +380,11 @@ public class SummaryService {
                 jdbcClient
                         .sql(TREND_SQL)
                         .paramSource(source(userId, window))
-                        .query((rs, rowNum) -> new TrendPoint(
-                                rs.getObject("date", LocalDate.class), rs.getLong("expense")))
+                        .query(
+                                (rs, rowNum) ->
+                                        new TrendPoint(
+                                                rs.getObject("date", LocalDate.class),
+                                                rs.getLong("expense")))
                         .list();
         Map<LocalDate, Long> sums = new HashMap<>();
         for (TrendPoint point : raw) {
@@ -402,8 +410,7 @@ public class SummaryService {
     private static Map<String, List<TableRow>> indexRowsByGroup(List<TableRow> rows) {
         Map<String, List<TableRow>> indexed = new HashMap<>();
         for (TableRow row : rows) {
-            indexed
-                    .computeIfAbsent(
+            indexed.computeIfAbsent(
                             groupKeyOf(TxType.valueOf(row.type()), row.categoryId()),
                             key -> new ArrayList<>())
                     .add(row);

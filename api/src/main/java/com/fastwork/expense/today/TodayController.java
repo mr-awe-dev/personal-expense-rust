@@ -12,25 +12,24 @@ import com.fastwork.expense.user.User;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/today")
-@Tag(name = "Today", description = "Ringkasan hari ini: sisa batas harian & kategori ber-budget harian")
+@Tag(
+        name = "Today",
+        description = "Ringkasan hari ini: sisa batas harian & kategori ber-budget harian")
 public class TodayController {
 
     private final CurrentUserService currentUser;
     private final TodayService todayService;
 
-    public TodayController(CurrentUserService currentUser, TodayService todayService) {
-        this.currentUser = currentUser;
-        this.todayService = todayService;
-    }
-
     @GetMapping
-    @Operation(summary = "Total pengeluaran, sisa batas harian, status, dan rincian kategori harian")
+    @Operation(
+            summary = "Total pengeluaran, sisa batas harian, status, dan rincian kategori harian")
     public TodayResponse today(@RequestParam(required = false) LocalDate date) {
         User user = currentUser.get();
-        return todayService.today(
-                user.getId(), user.getDailyLimit(), user.getTimezone(), date);
+        return todayService.today(user.getId(), user.getDailyLimit(), user.getTimezone(), date);
     }
 }

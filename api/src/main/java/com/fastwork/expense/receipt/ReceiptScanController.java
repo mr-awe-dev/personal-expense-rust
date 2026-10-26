@@ -9,17 +9,15 @@ import org.springframework.web.multipart.MultipartFile;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/receipts")
 @Tag(name = "Receipts", description = "Pembacaan struk dari foto (OCR), gambar tidak disimpan")
 public class ReceiptScanController {
 
     private final ReceiptScanService scanService;
-
-    public ReceiptScanController(ReceiptScanService scanService) {
-        this.scanService = scanService;
-    }
 
     @PostMapping(value = "/scan", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(

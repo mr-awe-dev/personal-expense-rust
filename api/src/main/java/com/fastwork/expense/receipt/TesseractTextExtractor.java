@@ -13,18 +13,17 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import lombok.RequiredArgsConstructor;
+
 /** Ekstraktor teks via CLI `tesseract` (tanpa dependensi Java/native JNI). */
 @Component
+@RequiredArgsConstructor
 public class TesseractTextExtractor implements TextExtractor {
 
     private static final Logger log = LoggerFactory.getLogger(TesseractTextExtractor.class);
     private static final int ERR_TAIL = 400;
 
     private final ReceiptProperties props;
-
-    public TesseractTextExtractor(ReceiptProperties props) {
-        this.props = props;
-    }
 
     @Override
     public String extract(Path imageFile) {
@@ -48,7 +47,8 @@ public class TesseractTextExtractor implements TextExtractor {
             boolean finished = process.waitFor(props.getTimeoutSeconds(), TimeUnit.SECONDS);
             if (!finished) {
                 process.destroyForcibly();
-                throw new ReceiptOcrException("tesseract timeout setelah " + props.getTimeoutSeconds() + "s");
+                throw new ReceiptOcrException(
+                        "tesseract timeout setelah " + props.getTimeoutSeconds() + "s");
             }
             if (process.exitValue() != 0) {
                 throw new ReceiptOcrException(

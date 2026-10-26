@@ -22,19 +22,16 @@ import com.fastwork.expense.user.CurrentUserService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/categories")
 @Tag(name = "Categories", description = "Kategori pengeluaran & sumber pemasukan")
 public class CategoryController {
 
     private final CurrentUserService currentUser;
     private final CategoryService categoryService;
-
-    public CategoryController(CurrentUserService currentUser, CategoryService categoryService) {
-        this.currentUser = currentUser;
-        this.categoryService = categoryService;
-    }
 
     @GetMapping
     @Operation(summary = "Daftar kategori/sumber, opsional difilter jenis & status arsip")

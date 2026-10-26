@@ -19,19 +19,16 @@ import com.fastwork.expense.user.CurrentUserService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/budgets")
 @Tag(name = "Budgets", description = "Budget per kategori pengeluaran (daily/monthly)")
 public class BudgetController {
 
     private final CurrentUserService currentUser;
     private final BudgetService budgetService;
-
-    public BudgetController(CurrentUserService currentUser, BudgetService budgetService) {
-        this.currentUser = currentUser;
-        this.budgetService = budgetService;
-    }
 
     @GetMapping
     @Operation(summary = "Daftar budget milik user (ikut kategorinya, termasuk yang diarsipkan)")
