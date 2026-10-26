@@ -901,4 +901,188 @@ Caddy membalas default 200-empty. Dengan `Host: localhost` (atau hostname DOMAIN
 `known-issues.md` (issue 3 insiden DB), `task-history.md`, `configuration.md`/`decisions.md` D36
 (sudah ada dari user).
 
+## 2026-10-26 — Password recovery: CLI-issued code + web /reset-password (D37)
+
+User minta tombol "Lupa password?" + halaman reset (spec v5 sebelumnya hanya reset via CLI; tidak
+ada SMTP). Implementasi end-to-end:
+
+| Layer | Change |
+|---|---|
+| API schema | `V3__password_resets.sql` (SHA-256 hash kode, TTL, `used_at`, FK cascade, indeks user/expiry) |
+| API code | `auth/PasswordReset.java`, `PasswordResetRepository`, `PasswordResetService`, `ResetPasswordRequest`; `AuthController` `POST /auth/reset-password` (public+CSRF, 204); `SecurityConfig` permitAll; `LoginRateLimiter` overload per-aksi (`email#action`, pesan `<login\|reset>`); CLI `issue-reset-code <email>` |
+| Aturan | unknown-email/wrong/expired/reused → 400 `INVALID_RESET_CODE` generik (anti-enumeration); password pendek → `VALIDATION_ERROR` TANPA mengonsumsi kode; sukses → hash Argon2id diganti, kode ditandai used + kode lain dihapus, SEMUA sesi `SPRING_SESSION` principal dihapus |
+| Web | Orval regen (`resetPassword`, model `ResetPasswordRequest` — aditif, tanpa pergeseran ordinal); `features/auth/reset-password-page.tsx` (pola login-page: max-w-sm, zod+confirm, toast, redirect `/masuk`, blok perintah CLI); link "Lupa password?" di `/masuk`; route di bawah `RedirectIfAuthenticated`; `strings.ts` `auth.*` baru |
+
+**Validasi (aktual):**
+
+| Command | Result |
+|---|---|
+| `mvn -ntp -B install` | **BUILD SUCCESS — 134/134** (9 tes baru `PasswordResetFlowTest`; run pertama gagal 1: binding `Instant` di JdbcClient → pakai `java.sql.Timestamp`); `docs/openapi.json` terekspor ulang |
+| `pnpm --filter @pet/web api:generate` | `resetPassword` + model ter-generate (aditif) |
+| `typecheck` / `lint` / `test` / `build:check` | lolos semua — 46/46 tes; initial JS 131.3 kB gzip (budget 150) |
+| Drill live (rebuild api image; `V3` tampil di `flyway_schema_history`; user sekali-pakai) | CLI `issue-reset-code` → HTTP via Caddy: kode salah 400 generik; kode benar 204; login lama 401, baru 200; reuse 400; sesi pra-reset 200 → pasca-reset **401**. Catatan: percobaan benar pertama kena **429** karena delay-progresif 500 ms dari upaya salah sebelumnya (<1 dtk) — perilaku limiter yang benar, diulang setelah jeda |
+| Cleanup | 2 user drill + sesinya dihapus; `password_resets` 0 baris; `users` kembali 1 baris pemilik (hash & `updated_at` owner tidak berubah — password pemilik tidak disentuh); `/reset-password` 200 via Caddy + chunk `reset-password-page-*.js` 200 |
+
+**Committed:** `7a72acd` (api) + `5eec754` (web) — 2026-10-26. Playwright tidak dijalankan round ini.
+
+**Memory updated:** `api-reference.md` (endpoint + seksi "Password reset" + daftar kode + limiter
+per-aksi), `data-model.md` (V3), `business-logic.md` (aturan recovery), `decisions.md` (D37),
+`deployment.md` (perintah CLI), `task-history.md`.
+
+## 2026-10-26 — Observability batch (next-action.md): JSON logging, korelasi request, aspect performa (D38)
+
+Dikerjakan dari instruksi `next-action.md`. Keputusan & alasan lengkap di `decisions.md` D38;
+auditorinya mengonfirmasi native query (§10–12) dan transaction boundary (§14) **sudah patuh**
+sebelum batch ini — tidak diubah.
+
+| Layer | Change |
+|---|---|
+| `api/pom.xml` | +`spring-boot-starter-aop`, +`net.logstash.logback:logstash-logback-encoder:8.1` |
+| `api/src/main/resources/logback-spring.xml` | BARU — prod: JSON stdout (UTC timestamp, level, logger_name, thread_name, message, mdc, logstashMarkers, stackTrace→`exception`, custom `monolith_module`, `app`); non-prod: pola teks `rid= uid=` |
+| `api/.../observability/` | BARU (7 file): `RequestCorrelationFilter` (X-Request-Id valid `[A-Za-z0-9_-]{1,64}` else 32-hex; echo respons; MDC cleanup own-key), `UserContextMdcFilter` (userId HANYA dari PetPrincipal pasca-auth, finally-clean), `MonolithModules` (+`MonolithModuleJsonProvider`, derivasi logger-name), `ObservabilityProperties` (`app.observability.*`), `LoggingAspect` (nanoTime; WARN ≥500ms / DEBUG; exception = rethrow tanpa log — boundary milik GlobalExceptionHandler; marker operation/durationMs/outcome), `ObservabilityConfig` (registration order HIGHEST+10) |
+| `api/.../config/SecurityConfig.java` | `addFilterAfter(UserContextMdcFilter, SecurityContextHolderFilter)` |
+| `api/src/main/resources/application.yml` | blok `app.observability.{enabled,slow-threshold}` (literal — bukan rahasia, override via relaxed binding) |
+| Tes BARU (24) | `MonolithModulesTest` 3, `RequestCorrelationFilterTest` 5 (valid/invalid/generate/cleanup-when-throw), `UserContextMdcFilterTest` 4 (principal/anonymous/none/cleanup), `LoggingAspectTest` 3 (fast DEBUG+marker JSON, slow WARN `slow:true`, exception rethrow same-instance), `RequestContextIntegrationTest` 5 (echo header end-to-end lewat security chain, MDC `requestId`+`userId` di event aspect, cleanup thread), `TransactionQuerySafetyTest` 4 (sort injeksi→400, `' OR '1'='1` literal→0 baris, `%` di-escape→1 baris, cursor garbage→INVALID_CURSOR + users utuh) |
+
+**Validasi (aktual):**
+
+| Command | Result |
+|---|---|
+| `./mvnw -ntp -B clean install` | **BUILD SUCCESS — 158/158** (dari 134; run pertama gagal 3: `markerJson` test butuh `writeStartObject` context + reformatted `AuthService` akibat cache spotless basi — lihat catatan) |
+| `./mvnw -ntp -B spotless:apply` + `spotless:check` | clean ( AuthService kembali identik HEAD — cache lama menyembunyikan format saat commit `2bd1913`; `clean` membukanya, kini kembali) |
+| `docker compose build api` + `up -d --force-recreate api` | image baru, kontainer **healthy** |
+| Live drill prod-JSON (user sekali-pakai `log-drill@invalid.local`) | `X-Request-Id: drill-rid-001` di-echo; login 200; WARN JSON memuat `"userId":"01a17953-…","requestId":"slow-drill-1","monolith_module":"receipt","timestamp":"…Z"`; field scan: timestamp/level/logger_name/thread_name/monolith_module/app hadir di semua baris |
+| Cleanup | user drill + sesi dihapus; `users` = 1 baris pemilik |
+
+**Limitasi terdokumentasi:** tanpa Micrometer Tracing, `traceId`/`spanId` TIDAK dibuat (tidak ada
+sumber kebenaran); aspek hanya mengukur durasi service (≠ durasi SQL); HikariCP sengaja tidak
+diubah karena belum ada pengukuran beban — konfigurasi saat ini adalah *starting point*, bukan
+production tuning; marker `operation/durationMs` terverifikasi di tes & encoder yang sama, contoh
+WARN live memuat MDC (slow-op line tidak muncul karena scan < 500 ms di drill — jalur WARN
+terbukti di unit test).
+
+**Committed:** `7a72acd` (api) — 2026-10-26. Playwright tidak dijalankan (tidak ada perubahan web di batch ini).
+
+## 2026-10-26 — Header "fullname, bukan email" (Hari Ini + Ringkasan) + editor nama di Pengaturan
+
+Permintaan user. Akar masalah: `users.display_name` NULL untuk pemilik → fallback header
+`displayName ?? email` menampilkan email di kiri atas.
+
+| File | Change |
+|---|---|
+| `web/src/features/today/today-page.tsx`, `web/src/features/summary/summary-page.tsx` | `displayName = meQuery.data?.displayName?.trim() ?? ''` — email TIDAK pernah jadi fallback; header `{displayName \|\| STRINGS.app.name}` (sudah ada di keduanya) kini jatuh ke nama aplikasi saat kosong |
+| `web/src/features/settings/settings-page.tsx` | Kartu "Akun" dapat mengedit **Nama tampilan**: Input (maxLength 80, `autoComplete=name`) + Button Simpan → `updateMe({displayName})` (`PATCH /me`, kontrak sudah ada) → `useAuth().refresh()` + toast `nameSaved`; disabled saat tidak dirty/pending. Import baru: Input, Label, useToast, updateMe |
+| `web/src/lib/strings.ts` | `settings.displayNameLabel/displayNameHint/nameSaved`; `profilePlaceholder` diperbaiki (nama kini bisa diubah — tidak lagi "akan hadir kemudian") |
+
+**Validasi (aktual):** `pnpm --filter @pet/web typecheck` ✓, `lint` ✓, `test` **46/46** ✓,
+`build:check` ✓ (initial JS 131.3 kB < 150; `web/dist` segar, disajikan Caddy). Nama pemilik TIDAK
+diisi di DB — user memilih mengisi sendiri lewat Pengaturan (sesuai jawaban). Tanpa perubahan API.
+
+## 2026-10-26 — Liquid/melting tab bar (tab-navigation-revisi.md, referensi MENISCUS) — D39
+
+Bottom nav lama (putih, full-width, 5 label) diganti bar gelap melayang dengan bead aktif
+berglow + socket SVG yang meleleh mengikuti bead; drag bead → snap tab terdekat.
+
+| File | Change |
+|---|---|
+| `web/src/components/layout/liquid-tab-bar.tsx` | BARU — kelas `Spring` rAF (k=300 d=30 m=1, semi-implicit Euler substep), `buildPath()` (kubik Bézier tangen-horizontal, konstanta geometri tunggal), bead/label di-apply imperatif dari SATU nilai posisi; drag pointer-capture + nearest-tab; reduced-motion jump; ResizeObserver; NavLink asli (route + aria + focus ring). WARNA (revisi user 26-10): mengikuti biru bawaan — surface `#092534`, bead `--primary-500 #0db1e8` + glow biru, ikon bead putih, label `#3cc4f0`; aksen-per-tab + interpolasi warna (`mixRgb`) dihapus |
+| `web/src/components/layout/app-shell.tsx` | `BottomNav` dihapus; `NAV_ITEMS` kini `LiquidTabItem[]` (5 rute nyata; field `accent` tidak ada lagi); clearance main & FAB mengikuti tinggi bar baru (5.5rem/6rem) |
+| `web/tests/visual/liquid-nav.spec.ts` | BARU — 4 tes (stub API): bead di center tiap 5 route, socket==bead mid-drag (tolak 0.5px, baca `style.transform` sinkron frame), edge first/last tanpa clipping, fokus keyboard |
+| `web/package.json` + `pnpm-lock.yaml` | `framer-motion` pernah dipasang lalu DIHAPUS (tembus budget — lihat D39); kini bersih 0 referensi |
+
+**Validasi (aktual):**
+
+| Command | Result |
+|---|---|
+| `pnpm --filter @pet/web typecheck` / `lint` | lolos (0 error) |
+| `pnpm --filter @pet/web test` | **46/46** |
+| `pnpm --filter @pet/web build:check` | **133.0 kB gzip < 150** ✓ (dengan framer-motion sempat 179.2 kB → gagal, maka dependency dihapus) |
+| `playwright --config playwright.visual.config.ts` (suite penuh) | **17/17** (13 lama tetap hijau + 4 baru) |
+| Inspeksi visual screenshot (baca gambar) | tab-0/tab-2/tab-4: kawah socket terlihat & bead menonjol ber-glow; mid-drag: socket mengikuti bead di posisi antara tab + warna terinterpolasi; fullpage 390×844: FAB & clearance konten OK |
+| Revisi warna biru (setelah feedback user) | `typecheck`/`lint`/46 unit/`build:check` 133.0 kB + 4 tes visual ulang lolos; screenshot dibaca: surface biru tua + bead `#0db1e8` + label `#3cc4f0` konsisten dengan tema app |
+| Revisi posisi label (feedback user) | `LABEL_TOP = BAR_TOP + SOCKET_DEPTH + (BAR_H - SOCKET_DEPTH - LABEL_H)/2` (≈54px) — label aktif tidak lagi nempel tepi bawah, terpusat vertikal di badan bar; build 133.0 kB + 4 tes visual lolos + screenshot diinspeksi |
+| Sensasi smooth pindah navigasi (feedback user) | Spring dilunakkan 300/30 → **170/21** (mass 1); bead **squash/stretch** dari kecepatan (`scale(1+0.14·v/900, 1/…)`, bukti mid-flight terukur `scale(1.14, 0.877)` → settled `scale(1,1)`); ikon+label bead fade 180ms (`bead-swap`); konten halaman fade 220ms via wrapper `key={location.pathname}` `.page-fade`. **Pitfall ditemukan & diperbaiki:** `animation-fill-mode: both` pada `.page-fade` = stacking context PERMANEN → dialog z-50 inline di dalam halaman kalah dari nav z-30 di luarnya → klik `range-apply` wheel-picker menggantung (tes smoke timeout, terkonfirmasi via trace). Solusi: hapus fill-mode (opacity final alami). Tervalidasi ulang: typecheck/lint/46 unit lolos, suite visual penuh **17/17**, build 133.1 kB < 150, screenshot mid-flight diinspeksi |
+
+**Deviasi terdokumentasi dari referensi:** 5 tab (rute nyata app) bukan 4 tab demo; bar fixed-bottom
+(bukan melayang di tengah halaman demo) — sesuai §8 task "preserve existing placement"; label
+sapaan tetap nama tampilan (task sebelumnya).
+
+**Committed:** `5eec754` (web) — 2026-10-26, bersama perbaikan lanjutan setelahnya (header nama,
+pembayaran settings mobile, retract, motion system — bagian di bawah).
+
+## 2026-10-26 — Perbaikan mobile Pengaturan: wheel-picker Tutup Periode + tombol Sinkronisasi Offline
+
+Feedback user: input tanggal native `type="date"` berantakan di mobile dan harus memakai wheel
+picker seperti Transaksi; dua tombol outbox ("Sinkronkan sekarang" & "Kosongkan antrean") berantakan.
+
+| File | Change |
+|---|---|
+| `web/src/features/settings/closing-section.tsx` | Dua `Input type="date"` (grid-cols-2) DIHAPUS → trigger pill tunggal gaya Transaksi (`[data-qa="closing-range-trigger"]`, CalendarDays + rentang terformat + ChevronDown) yang membuka **`DateRangeSheet`** yang sama (preset + wheel Hari/Bulan/Tahun + Bersihkan/Terapkan); state `rangeOpen`; helper `setTypedDate` & import `Label` dihapus; sheet di-prefill dari `fromInput/toInput` (fallback default preview) |
+| `web/src/features/settings/outbox-section.tsx` | CardContent: teks pending + "Terakhir tersinkron" di baris pertama (`flex-wrap justify-between`), dua tombol di baris sendiri `flex gap-2` masing-masing `flex-1 h-auto min-h-9 py-2 leading-tight` (teks 2 baris tetap sejajar sama tinggi); `data-qa="outbox-sync"`/`"outbox-clear"` |
+| `web/src/lib/strings.ts` | `settings.closing.pickRange: 'Pilih rentang tanggal'` |
+| `web/tests/visual/settings.spec.ts` | BARU (2 tes): trigger pill tampil + sheet memuat 3 listbox + preset→apply→teks rentang; tombol outbox sejajar (boundingBox y sama, berdampingan) + screenshot |
+
+**Validasi (aktual):** `typecheck` 0 error, `lint` 0 masalah, unit **46/46**, suite visual penuh
+**19/19** (13 lama + 4 liquid-nav + 2 settings), `build:check` **133.2 kB < 150**; screenshot
+sheet & halaman settings dibaca/diinspeksi (sheet identik dengan Transaksi; tombol outbox rapi).
+Perilaku clearing rentang: "Bersihkan" pada sheet → typed dikosongkan → preview memakai default
+server (sama seperti perilaku input lama).
+
+## 2026-10-26 — Liquid tab bar: retract pada rute non-navigasi
+
+Feedback user: di `/pengaturan` (juga `/kategori`, `/scan`) bead default ke "Hari Ini" padahal
+rute itu bukan tab. Solusi: **bead retract** — `activeIndex` kini `number | null` (null saat tidak
+ada tab yang match); spring kedua (`open` 0..1, rAF yang sama) menutup kawah (`buildPath(cx, w,
+open)` — bowlY diskalakan, open=0 → tepi datar) dan bead/label mengempis (scale×open + opacity,
+pointer-events none). Konten bead/label bertahan dari tab terakhir via pola "adjust state during
+render" (`displayIndex`/`prevActiveIndex`) — tanpa setState-in-effect (lint `react-hooks`).
+`useLayoutEffect` menyembunyikan bead sebelum pengukuran pertama (tanpa flash, dan TIDAK via
+style prop karena React akan menimpanya saat re-render). Kembali ke rute nav → bead spring keluar
+dari posisi terakhir.
+
+| Item | Detail |
+|---|---|
+| Bug nyata ditemukan oleh tes baru | `ClosingSection` crash `RangeError: Invalid time value` saat preview tanpa `from/to` (stub `{}`) → guard `hasPreviewRange` sebelum `formatShortDate`/`canClose`/`periodLabel`. `records.map is not a function` = stub tes (kontrak server array) → stub list diluruskan, komponen tidak diubah |
+| Tes | +1 di `liquid-nav.spec.ts`: `/pengaturan` → opacity bead <0.05, 5 link, tanpa `aria-current`, path datar (regex kurva y=24), screenshot; klik Ringkasan → opacity >0.95, screenshot — kedua gambar diinspeksi mata |
+| Validasi | typecheck 0 error, lint bersih, unit 46/46, suite visual penuh **20/20**, `build:check` 133.4 kB < 150 |
+
+## 2026-10-26 — Motion system terpusat (animation-smooth.md)
+
+Audit → token → perbaikan tertarget; TIDAK ada library baru, TIDAK ada komponen di-rewrite.
+
+**Temuan audit (berbasis source, bukan asumsi):**
+- High: 9 overlay dialog/sheet + toast muncul mendadak (tanpa entrance) — Phase 4 §6
+- Medium: durasi/easing arbitrer tersebar di CSS kustom (tick `0.4s cubic-bezier(…)`, fade
+  `0.22s/0.18s ease-out`, shimmer tanpa easing eksplisit untuk loop kontinu)
+- Low: reduced-motion global sudah ada (0.01ms !important) tapi tanpa `scroll-behavior`
+- Bersih: tidak ada scroll listener, tidak ada `will-change`, tidak ada parallax; spring liquid
+  sudah cleanup penuh (RO, media, window pointer, rAF stop) — dipertahankan
+
+**Implementasi:**
+
+| File | Change |
+|---|---|
+| `web/src/styles/index.css` | Token `--motion-duration-{instant,fast,standard,enter,emphasis}` + `--motion-ease-{standard,enter,exit,emphasized}` di `:root`; `--ease-*` didaftarkan di `@theme` (utilitas Tailwind); `.tick`/`.page-fade`/`.bead-swap` direfactor ke token; shimmer → `linear`; utilitas baru `.overlay-enter`/`.panel-enter`/`.toast-enter` (+keyframe `motion-slide-up`, transform+opacity saja, TANPA fill-mode); reduced-motion += `scroll-behavior: auto !important` |
+| 9 file dialog/sheet (date-range-sheet, budget/goal-dialog, backup/closing/outbox-section, summary/today/transactions-page) | overlay `overlay-enter` + panel `panel-enter` (entrance saat mount; exit animation tidak dibuat — butuh tunda unmount, didokumentasi) |
+| `web/src/components/toast.tsx` | item toast `toast-enter` |
+| `coding-conventions.md` | konvensi motion baru (token/klas + larangan fill-mode pada wrapper in-page) |
+
+**Validasi (aktual):** typecheck 0 error, lint 0 masalah, unit **46/46**, `build:check` **133.4 kB
+< 150**, suite visual penuh **20/20**. Pengukuran frame-pacing nyata (Playwright headless, rAF
+delta sampler, reducedMotion off): spring pindah tab **mean 16.67–17.05 ms, p95 16.7 ms** (1 frame
+33 ms saat route-change lazy-chunk, bukan jank persisten); entrance dialog **mean 16.67, max
+16.8 ms, 0 frame > 20 ms**; 0 console/page error. Angka ini headless Chromium di mesin dev — bukan
+klaim perangkat rendah/tinggi.
+
+**Limitasi:** tidak ada exit animation (unmount langsung — konsisten, tapi tercatat); pengukuran
+hanya headless desktop; Lighthouse mobile belum dijalankan.
+
+**Committed:** `5eec754` (web) — 2026-10-26.
+
+
+
+
+
+
+
 

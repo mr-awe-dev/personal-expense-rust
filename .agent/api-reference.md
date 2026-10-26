@@ -7,9 +7,10 @@ this page documents the currently implemented subset.
 
 | Method | Path | Auth | Request | Success | Source |
 |---|---|---|---|---|---|
-| `POST` | `/api/v1/auth/login` | public | `LoginRequest` | 200 `LoginResponse` | `auth/AuthController.java:37` |
-| `POST` | `/api/v1/auth/logout` | public* | – | 200 (empty) | `auth/AuthController.java:46` |
-| `POST` | `/api/v1/auth/change-password` | session | `ChangePasswordRequest` | 204 | `auth/AuthController.java:52` |
+| `POST` | `/api/v1/auth/login` | public | `LoginRequest` | 200 `LoginResponse` | `auth/AuthController.java:33` |
+| `POST` | `/api/v1/auth/logout` | public* | – | 200 (empty) | `auth/AuthController.java:42` |
+| `POST` | `/api/v1/auth/change-password` | session | `ChangePasswordRequest` | 204 | `auth/AuthController.java:48` |
+| `POST` | `/api/v1/auth/reset-password` | public | `ResetPasswordRequest {email, code, newPassword(min 12)}` | 204 | `auth/AuthController.java:56` |
 | `GET` | `/api/v1/me` | session | – | 200 `Me` | `user/UserController.java:26` |
 | `PATCH` | `/api/v1/me` | session | `UpdateMeRequest` (body optional) | 200 `Me` | `user/UserController.java:31` |
 | `GET` | `/api/v1/categories` | session | `type` (`EXPENSE\|INCOME`), `includeArchived` (bool, default false) | 200 `Category[]` (sorted createdAt then id asc) | `category/CategoryController.java:39` |
@@ -193,7 +194,11 @@ Implemented in `export/ExportService.java` / `ImportService.java`:
 
 ## Login rate limiting (M5-B)
 
-`auth/LoginRateLimiter.java`, invoked from `AuthService.login` before authentication:
+`auth/LoginRateLimiter.java`, invoked from `AuthService.login` before authentication and from
+`PasswordResetService.consume` (action `reset`). Per-email/window buckets and delay state are keyed
+`email#action` (action-aware overloads; two-arg calls default to `login`), so reset spam cannot lock
+login and vice versa; the per-IP 20/min bucket is shared. Over-limit messages read
+"Terlalu banyak percobaan <login|reset> untuk email ini. Coba lagi nanti."
 
 - Per remote IP (with `server.forward-headers-strategy: framework`, `getRemoteAddr()` respects
   `X-Forwarded-For` behind Caddy): 20 attempts/minute → 429 with `Retry-After: 60`.
@@ -208,6 +213,35 @@ Implemented in `export/ExportService.java` / `ImportService.java`:
   (`RATE_LIMIT_EMAIL_PER_WINDOW`, 5), `delay-base-ms` (`RATE_LIMIT_DELAY_BASE_MS`, 500),
   `delay-max-ms` (`RATE_LIMIT_DELAY_MAX_MS`, 8000). Disabled in `application-test.yml`; tests enable
   it via `@SpringBootTest(properties=…)`.
+
+## Password reset (tanpa email server — 2026-10-26)
+
+- **Issue (CLI only):** `docker compose run --rm api --spring.profiles.active=cli
+  issue-reset-code <email>` → prints a 20-char uppercase hex code (SecureRandom 10 bytes);
+  valid 30 minutes, single-use; issuing a new code deletes the previous one
+  (`auth/PasswordResetService.java`, `cli/CliCommandRunner.java`).
+- **Consume:** `POST /api/v1/auth/reset-password` {email, code, newPassword} — public endpoint but
+  CSRF-required (same as login). Code is normalized (trim + uppercase) and compared by SHA-256 hash
+  lookup in `password_resets`. Success → 204: Argon2id hash updated, the used code kept with
+  `used_at` (all other codes for the user deleted), **all Spring sessions of that
+  `principal_name` are deleted** (JDBC delete on `SPRING_SESSION`, attributes cascade).
+- **Errors:** unknown email and wrong/expired/reused code return the *same* generic
+  400 `INVALID_RESET_CODE` "Kode pemulihan tidak valid atau sudah kedaluwarsa" (anti user
+  enumeration); short `newPassword` → 400 `VALIDATION_ERROR` from bean validation
+  (`@Size(min=12)` on `ResetPasswordRequest`) and does **not** consume the code.
+- **Web:** `/reset-password` page (`web/src/features/auth/reset-password-page.tsx`) — email, code,
+  new password + confirm (zod), success toast + redirect `/masuk`; login page links
+  "Lupa password?". Recovery is self-service only for someone who can run the CLI on the server.
+
+## Observability & correlation (D38, 2026-10-26)
+
+- Every API response carries `X-Request-Id`. A valid inbound header (`[A-Za-z0-9_-]{1,64}`) is
+  preserved end-to-end; anything else is replaced with a generated 32-hex id (never echoed raw).
+- `prod` profile emits one JSON object per log line (UTC `timestamp`, `level`, `logger_name`,
+  `thread_name`, `message`, MDC `requestId`/`userId`, marker fields like `operation`/`durationMs`
+  for slow ops, `monolith_module` from the logger-name segment, `exception` stacktrace).
+  `userId` is populated only from the authenticated session. Other profiles log plain text.
+- No trace headers (`traceparent`) are consumed or produced — no Micrometer Tracing in the stack.
 
 ## Authentication & CSRF
 
@@ -229,8 +263,8 @@ Implemented in `export/ExportService.java` / `ImportService.java`:
 `fieldErrors` is omitted when empty (Jackson `default-property-inclusion: non_null`).
 Codes in use: `UNAUTHORIZED`, `FORBIDDEN`, `VALIDATION_ERROR`, `MALFORMED_REQUEST`, `NOT_FOUND`,
 `CONFLICT`, `UNPROCESSABLE_ENTITY`, `INVALID_CURSOR`, `INVALID_TIMEZONE`, `INVALID_EMAIL`,
-`WEAK_PASSWORD`, `INVALID_CREDENTIALS`, `INTERNAL_ERROR`, plus the HTTP status name for
-`ErrorResponseException`/`ResponseStatusException`.
+`WEAK_PASSWORD`, `INVALID_CREDENTIALS`, `INVALID_RESET_CODE`, `INTERNAL_ERROR`, plus the HTTP status
+name for `ErrorResponseException`/`ResponseStatusException`.
 
 Handler: `api/src/main/java/com/fastwork/expense/common/GlobalExceptionHandler.java`.
 

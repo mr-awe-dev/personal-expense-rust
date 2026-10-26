@@ -1,8 +1,8 @@
 # Data Model — personal-expense
 
-Source of truth: `api/src/main/resources/db/migration/V1__core_schema.sql` and
-`V2__spring_session.sql`. Hibernate runs with `ddl-auto=validate`, so the SQL migration and the
-JPA entities must agree.
+Source of truth: `api/src/main/resources/db/migration/V1__core_schema.sql`,
+`V2__spring_session.sql` and `V3__password_resets.sql`. Hibernate runs with `ddl-auto=validate`, so
+the SQL migration and the JPA entities must agree.
 
 ## PostgreSQL setup
 
@@ -77,6 +77,13 @@ plus `tx_user_closing (user_id, closing_id)`.
 Spring Session JDBC tables copied verbatim from the Spring Session schema
 (`V2__spring_session.sql`). The session store lives in the same database, so the database must never
 be exposed publicly and backups must be encrypted.
+
+### `password_resets` (V3, added 2026-10-26)
+One-time password-recovery codes (`auth/PasswordReset.java`). Columns: `id` (UUIDv7, app-generated),
+`user_id` → `users` cascade, `token_hash` (**SHA-256 hex of the raw code — the code itself is never
+stored**), `expires_at` (30 min TTL), `used_at` (null = active), `created_at`. Indexes on `user_id`
+and `expires_at`. Only the row consumed by a successful reset keeps `used_at`; all others for the
+user are deleted. Entity has no `updated_at` (immutable except `used_at`).
 
 ## Mapping conventions (important, non-obvious)
 

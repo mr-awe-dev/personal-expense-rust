@@ -26,6 +26,11 @@ Template: `infra/.env.example` → copy to `infra/.env` (gitignored, never commi
 - Healthcheck: `curl -fsS http://127.0.0.1:8080/actuator/health` every 30 s (timeout 5 s,
   start period 40 s, 3 retries).
 - The Spring Boot jar is built with layer support (`spring-boot-maven-plugin` `<layers>`).
+- Logs: with `SPRING_PROFILES_ACTIVE=prod` the container prints **one JSON object per line**
+  (D38 — see `api/src/main/resources/logback-spring.xml`); `docker compose logs api` is therefore
+  machine-readable. Every API response carries `X-Request-Id` (echoed or generated) for correlating
+  a user-visible failure with those lines. No file log rotation needed — the Docker log driver
+  owns retention.
 
 ## Caddy (`infra/caddy/Caddyfile`)
 
@@ -63,6 +68,10 @@ means changing `DOMAIN` and the Caddyfile (origin cookie follows automatically).
 5. Create the first user:
    `docker compose -f infra/docker-compose.yml run --rm api --spring.profiles.active=cli create-user <email> [--password <min. 12 chars>]`
    (or set `PET_INITIAL_PASSWORD` instead of `--password`; non-interactive runs need one of the two).
+   CLI commands: `create-user`, `reset-password` (direct, needs console/env password),
+   `issue-reset-code <email>` (prints the 30-min one-time code for the web `/reset-password` page)
+   and `list-users`. First command to run after deploying the reset feature: Flyway `V3__password_resets.sql`
+   migrates automatically at api startup.
 6. Verify: `curl -fsS https://$DOMAIN/api/v1/health` and open the site in a browser.
 
 The `cli` profile exits the process after the command, so it must be run against a running

@@ -40,7 +40,8 @@ Root package `com.fastwork.expense` (`api/src/main/java/com/fastwork/expense/`):
 
 | Package | Responsibility | Key files |
 |---|---|---|
-| `auth` | Login, logout, change password | `AuthController`, `AuthService`, `LoginRequest`, `LoginResponse` |
+| `auth` | Login, logout, change password, password reset (one-time code) | `AuthController`, `AuthService`, `LoginRequest`, `LoginResponse`, `PasswordResetService`, `ResetPasswordRequest` |
+| `observability` | JSON logging, request correlation (`X-Request-Id`), MDC user context, service slow-op aspect | `RequestCorrelationFilter`, `UserContextMdcFilter`, `LoggingAspect`, `MonolithModuleJsonProvider`, `ObservabilityProperties`, `logback-spring.xml` (D38) |
 | `user` | Profile, user entity, current-user lookup | `UserController`, `UserService`, `User`, `UserRepository`, `PetPrincipal`, `PetUserDetailsService`, `CurrentUserService` |
 | `category` | Categories & income sources CRUD (M1) | `CategoryController`, `CategoryService`, `Category`, `CategoryRepository`, `CategoryResponse`, `CreateCategoryRequest`, `UpdateCategoryRequest` |
 | `transaction` | Transactions: keyset list + totals, idempotent upsert, patch, delete (M1) | `TransactionController`, `TransactionService` (JdbcClient native SQL), `Transaction`, `TransactionRepository`, `TransactionSort`, `TransactionResponse`, `TransactionPage`, `TransactionTotals`, `UpsertTransactionRequest`, `UpdateTransactionRequest` |
@@ -70,7 +71,7 @@ web/src/
 ├── app/                  router.tsx, providers.tsx, outbox-sync-provider.tsx (M5), lazy-pages.ts
 ├── api/                  mutator.ts (hand-written fetch wrapper) + generated/ (Orval)
 ├── features/             auth, today (real page), budgets (dialog), transactions (list + form), categories, summary (M3 + §6.1 Dashboard re-skin), insights (baru, §6.2), goals (baru, §6.3), receipts (scan struk, baru), settings (+ closing/backup/outbox sections), not-found
-├── components/           layout/ (app-shell 5-item nav, page: PageShell tone="hero" hero-gradient), ui/ (button, card, input, label, loader, states, tick-progress, icon-button, pill, badge, icon-circle, list-row, skeleton, hexagon-icon), charts/ (spending-area-chart), cache-notice.tsx (M5), toast.tsx
+├── components/           layout/ (app-shell 5-item nav → LiquidTabBar (liquid/melting socket, tab-navigation-revisi.md), page: PageShell tone="hero" hero-gradient), ui/ (button, card, input, label, loader, states, tick-progress, icon-button, pill, badge, icon-circle, list-row, skeleton, hexagon-icon), charts/ (spending-area-chart), cache-notice.tsx (M5), toast.tsx
 ├── lib/                  cn, format, parse-amount, persist, query-client, strings, uuid-v7, dates (M3), outbox (M5), periods, series, goals-store, category-icon, normalize-photo, use-theme-color
 ├── mocks/                §10.1 data mock (hanya test/QA visual)
 ├── assets/               goals-hero.svg (ilustrasi orisinal §6.3)

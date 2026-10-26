@@ -45,6 +45,15 @@ Indonesian. Code identifiers are English.
   `text-caption`), radius `--r-xl/lg/md`, `hero-gradient`/`sky-gradient` utilities. Components
   use `text-text-strong`/`text-text-muted`/`bg-bg-surface`/`bg-bg-muted`/`primary-500` and the
   kategori palette — never teal, never ad-hoc sizes (§3.2 dimensions, ±4px tolerance).
+- Motion system (animation-smooth.md, 2026-10-26): durations/easings are centralized tokens in
+  `web/src/styles/index.css` `:root` (`--motion-duration-instant/fast/standard/enter/emphasis`,
+  `--motion-ease-standard/enter/exit/emphasized`; mirrored as Tailwind `ease-*` via `@theme`).
+  Reusable entrance classes: `.overlay-enter` + `.panel-enter` (all 9 dialog/sheet overlays —
+  mount-time only, no exit animation), `.toast-enter`, `.page-fade` (route content fade),
+  `.bead-swap`. Animation properties: transform/opacity only for entrances; NEVER
+  `animation-fill-mode: both/forwards` on in-page wrappers (permanent stacking context demotes
+  inline dialogs below the fixed nav — fixed once in `liquid-nav`/settings). New motion goes
+  through these tokens/classes, not ad-hoc durations.
 - UI primitives live in `web/src/components/ui/` (`button` pill variants inline/full,
   `icon-button` 50×50 tone onHero/default, `card` radius/tone/shadow, `pill`/`pill-button` h30
   with 44px ::after tap expansion, `badge`, `icon-circle` (ikon = 50% diameter), `tick-progress`

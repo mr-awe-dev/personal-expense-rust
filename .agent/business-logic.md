@@ -10,12 +10,27 @@ Two sources are distinguished below: **Implemented** (verified in source) and **
   the column is `citext`, so lookups are case-insensitive too.
 - Password minimum length is **12** (`UserService.MIN_PASSWORD_LENGTH`).
   Enforced in `createUser`, `changePassword`, `setPassword`; also by `@Size(min = 12)` on
-  `ChangePasswordRequest.newPassword`.
+  `ChangePasswordRequest.newPassword` and `ResetPasswordRequest.newPassword`.
 - Password hashes use **Argon2id** (`Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8()`).
 - Duplicate email → HTTP 409 `CONFLICT` ("Email sudah terdaftar").
 - Only one role exists: `owner` (`UserRole.OWNER`; DB enum label `owner`).
 - A user with `disabled_at` set cannot log in: `DisabledException` → 401 "Akun dinonaktifkan".
 - `userId` is always taken from the security context, never from client input.
+
+### Password recovery (no email server — spec v5 §"Lupa password: reset via CLI", extended 2026-10-26)
+- Codes are issued **only** by the server-side CLI (`issue-reset-code <email>`); there is no public
+  issue endpoint. 20-char hex, TTL 30 min, single-use, stored as SHA-256 in `password_resets`;
+  issuing replaces the previous active code.
+- `POST /auth/reset-password` (public + CSRF): normalize code (trim/uppercase) → match by hash among
+  the user's active rows. Unknown email / wrong / expired / reused code all produce the same 400
+  `INVALID_RESET_CODE` message (no enumeration oracle). Bean-validation on a short password happens
+  **before** the code is consumed, so a weak attempt leaves the code usable.
+- On success: Argon2id hash replaced, code marked `used_at`, every other code for the user deleted,
+  and **all Spring sessions of that user are invalidated** (direct `DELETE FROM SPRING_SESSION`
+  by `PRINCIPAL_NAME`) — a stolen old session dies with the reset.
+- Attempts are rate-limited like login (`LoginRateLimiter`, action key `reset`).
+- Web `/reset-password` page is the UI (`features/auth/reset-password-page.tsx`); on success it
+  toasts and redirects to `/masuk`.
 
 ### Profile
 - Default timezone is `Asia/Jakarta` (`users.timezone` default + `User.timezone` initializer).

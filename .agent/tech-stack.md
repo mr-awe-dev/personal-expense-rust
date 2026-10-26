@@ -27,6 +27,8 @@ the resolved version in `pnpm-lock.yaml` is given in parentheses.
 - Apache POI **5.4.1** (`org.apache.poi:poi-ooxml`) — XLSX export for closings, SXSSF writer
   (`closing/ClosingExcelWriter.java`, added in M4).
 - PostgreSQL JDBC driver (runtime scope).
+- `spring-boot-starter-aop` + `net.logstash.logback:logstash-logback-encoder` **8.1** — structured
+  JSON logging and slow-operation aspect (`observability/`, D38, added 2026-10-26).
 - `me.paulschwarz:spring-dotenv` **4.0.0** (runtime, added 2026-10-26) — loads `api/.env`
   as a Spring PropertySource so the now-defaultless `application.yml` placeholders resolve locally.
 - Project **Lombok** (Boot-managed **1.18.46**, `optional`, `annotationProcessorPaths` in

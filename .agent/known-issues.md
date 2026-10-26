@@ -109,8 +109,14 @@ were replaced by the blue §3 token set on 2026-10-24 (decision D32) — see the
 in `task-history.md`. `docs/reference/*.png` remains absent; QA runs from the document numbers
 (§13.1).
 
-## Environment notes (updated 2026-10-23)
+## Environment notes (updated 2026-10-26)
 
+- **Docker Desktop IPv6 proxy hang (2026-10-26).** Symptom: whole Compose stack healthy,
+  `http://127.0.0.1/` → 200, but `http://localhost/` and `http://[::1]/` hang until timeout
+  (Windows resolves `localhost` to `::1` first; `com.docker.proxy` still *listened* on `[::1]:80`
+  but stopped forwarding). `docker compose up -d --force-recreate caddy` did **not** help;
+  `docker desktop restart` fixed it (all three variants 200 again; SPA verified served).
+  If it recurs, restart Docker Desktop rather than rebuilding images/containers.
 - **Java/Maven.** The API suite (`mvn verify`) was successfully run inside `api/` by setting
   `JAVA_HOME` to `C:\Program Files\Java\jdk-21` and prepending `C:\Program Files\Java\jdk-21\bin` and
   `C:\Program Files\Maven\apache-maven-3.9.16\bin` to `PATH`. JDK **21.0.9** and Maven **3.9.16**

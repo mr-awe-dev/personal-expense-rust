@@ -26,9 +26,18 @@ This is the index and workflow for the persistent project knowledge base. OpenCo
    (defaultless `application.yml` + `spring-dotenv` reading `api/.env`) was validated and committed
    (`2bd1913`, decision D36), and a **foreign-project DB incident** (another app had renamed our
    `users`→`users_` via the published 5433 port) was recovered non-destructively — see
-   `known-issues.md` issue 3. API **125/125**, live stack re-verified healthy.
-   Every meaningful area of the repository has been read. No meaningful local gap remains (the
-   Playwright e2e ran 3/3 against the live Compose stack on 2026-10-24).
+    `known-issues.md` issue 3. API **125/125**, live stack re-verified healthy. Same day: the
+    **password-recovery feature** (decision D37 — CLI `issue-reset-code`, `POST /auth/reset-password`,
+    web `/reset-password` + "Lupa password?") was implemented and validated (API **134/134**, web
+    46/46 + 131.3 kB, live drill incl. session-kill; committed `7a72acd`+`5eec754`), the Docker-Desktop
+    IPv6 `localhost` hang was diagnosed and fixed by `docker desktop restart`
+    (`known-issues.md` environment notes), and the owner password was rotated via CLI. Same day the
+    **observability batch from `next-action.md`** (decision D38 — JSON logs prod, `X-Request-Id`
+    correlation, MDC user context, service slow-op aspect, native-query/transaction audit tests)
+    was implemented and validated: API **158/158**, live prod-JSON drill passed (committed
+    `7a72acd`+`5eec754` — lalu batch UI liquid tab bar/pengaturan/motion menyusul di `5eec754`).
+    Every meaningful area of the repository has been read. No meaningful local gap remains (the
+    Playwright e2e ran 3/3 against the live Compose stack on 2026-10-24).
 - **Verified root-level observations:** The root contains `api/` (Maven/Spring Boot, **not** a pnpm
   workspace package), `docs/`, `infra/`, `web/` (the only pnpm workspace package, `@pet/web`),
   `.github/workflows/ci.yml`, `.agent/`, `.editorconfig`, `.gitattributes`, `.gitignore`,
@@ -245,10 +254,25 @@ Ordered; re-verify against source before acting on any item.
     the whole file moved to **defaultless** placeholders (D36, `2bd1913`). The api image in the
     local stack was rebuilt with tesseract and the live OCR drill passed; `web/dist` is current
     (served by Caddy).
-15. **Commit + push the DI/config/DB-recovery batch** — **In progress** (2026-10-26): committed
-    `8c6da4f` (DI Lombok), `75f1ccc` (spotless normalize), `2bd1913` (fail-fast config), plus this
-    `docs(agent)`; live stack re-verified healthy. Push pending user approval (the earlier
-    "jangan commit sebelum saya setuju" gate is lifted for this session — mode build).
+15. ~~**Commit + push the DI/config/DB-recovery batch**~~ — **Done** (2026-10-26): `8c6da4f`
+     (DI Lombok), `75f1ccc` (spotless normalize), `2bd1913` (fail-fast config + spring-dotenv),
+     `df7b976` (docs agent); `origin/main` = `df7b976` (pushed), live stack re-verified healthy.
+ 16. ~~**Commit the password-recovery batch**~~ — **Done** (2026-10-26): `7a72acd` (api) +
+     `5eec754` (web). V3 + `/auth/reset-password` + CLI `issue-reset-code` + rate-limiter per-aksi;
+     web `/reset-password` + link "Lupa password?".
+ 17. ~~**Commit the observability batch**~~ — **Done** (2026-10-26): `7a72acd` (api).
+     `next-action.md` (D38) — logback JSON prod, `observability/`, 24 tes baru (API **158/158**),
+     live drill JSON lolos. Termasuk update UI header-nama + editor "Nama tampilan" → `5eec754`.
+ 18. ~~**Commit the liquid tab bar batch**~~ — **Done** (2026-10-26): `5eec754` (web).
+     `tab-navigation-revisi.md` (D39) — `liquid-tab-bar.tsx` + retract + warna biru bawaan +
+     sensasi smooth; framer-motion dipasang-lalu-dihapus (tembus budget).
+ 19. ~~**Commit the settings-mobile fixes**~~ — **Done** (2026-10-26): `5eec754` (web).
+     Tutup periode pakai `DateRangeSheet`, tombol outbox sejajar, 2 tes visual baru.
+ 20. ~~**Commit the bead-retract fix**~~ — **Done** (2026-10-26): `5eec754` (web) + guard
+     `hasPreviewRange` ClosingSection.
+ 21. ~~**Commit the motion-system batch**~~ — **Done** (2026-10-26): `5eec754` (web).
+     `animation-smooth.md` — token `--motion-*`, entrance dialog/toast, frame pacing terukur.
+     Tervalidasi sebelum commit: API 158/158; web 46/46 unit + 20/20 visual + build 133.4 kB.
 
 ## Required task workflow
 

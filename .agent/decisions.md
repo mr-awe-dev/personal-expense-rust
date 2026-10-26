@@ -279,6 +279,100 @@ forked `spring-boot:run`/app JVM; an in-app PropertySource can, and it works ide
 *Trade-off:* `.env` is dev-only convenience — production still refuses to start on a missing
 variable (compose `${DB_PASSWORD:?…}`), which is the desired fail-fast behavior.
 
+### D37 — Password recovery: CLI-issued one-time code + in-app `/reset-password` page (2026-10-26)
+User request: a "Lupa password?" flow in the UI. Spec v5 §5 decision was "reset via CLI (no email
+server for 1 user)" and the stack genuinely has no SMTP, so a classic "email me a reset link" is
+impossible. Chosen shape keeps the spec principle (issuance stays server-side) but adds a secure
+self-service **consume** path: CLI `issue-reset-code` prints a 20-char hex code (SecureRandom,
+SHA-256 in new `password_resets` table via `V3`, TTL 30 min, single-use, replaced on re-issue);
+the public, CSRF-guarded `POST /auth/reset-password` accepts {email, code, newPassword}, answers
+unknown-email/wrong/expired/reused identically (400 `INVALID_RESET_CODE`, anti-enumeration), then
+Argon2id-rotates the password, marks the code used, and **deletes every Spring session of that
+principal**. Attempts reuse `LoginRateLimiter` via a new action-keyed API (`email#action` buckets,
+"login"/"reset" messages) so the two flows can't lock each other out. Web: `/reset-password` page
+built from the existing login-page primitives (max-w-sm, Label/Input/Button, zod, aria-live error
+banner, toast) plus a hint block with the CLI command; `/masuk` gained the link.
+*Rationale:* only someone with server access can start a reset (matches single-owner threat model,
+like the existing `reset-password` CLI), while the owner gets a phone-friendly flow; no email infra,
+no open password-change endpoint (CSRF + unguessable code + rate limit).
+*Trade-off:* requires a shell step to *begin* recovery (inherent without email/SMS); the old CLI
+`reset-password` remains for headless use. Validation order favors UX: bean-validation rejects short
+new passwords before consuming the code.
+
+### D38 — Observability batch: JSON logs, X-Request-Id correlation, service stop-watch (2026-10-26)
+Per `next-action.md`. Deliberately minimal additions in new package
+`api/src/main/java/com/fastwork/expense/observability/`:
+
+- **`logback-spring.xml`** — `springProfile` split: `prod` = `LoggingEventCompositeJsonEncoder`
+  (UTC `timestamp`, `level`, `logger_name`, `thread_name`, `message`, `mdc`, `logstashMarkers`,
+  `stackTrace`→`exception`, custom `monolith_module`, static `app` field) to stdout; `!prod` = text
+  pattern with `rid=`/`uid=`. No file appenders — Docker log driver owns retention. Boot's
+  `logging.level.*` still governs levels.
+- **`monolith_module`** derived from the **logger name** first segment under `com.fastwork.expense`
+  (`MonolithModules`: transaction/auth/…; root class → `app`; everything else → `platform`).
+  Chosen over MDC-set-per-call because it needs zero code at call sites and can never be poisoned
+  by user input. Emitted via a ~10-line `MonolithModuleJsonProvider`.
+- **No `traceId`/`spanId` fields** — no Micrometer Tracing in the stack; fabricating ids would lie.
+  `requestId` (below) is the correlation unit; decision recorded here because the prompt listed them.
+- **`RequestCorrelationFilter`** (registered via `FilterRegistrationBean`,
+  order `HIGHEST_PRECEDENCE+10`) — accepts inbound `X-Request-Id` only if it matches
+  `[A-Za-z0-9_-]{1,64}`, else generates 32-hex UUID; always echoes the effective id in the response;
+  removes only **its own** MDC key in `finally`.
+- **`UserContextMdcFilter`** added **after `SecurityContextHolderFilter`** in the security chain —
+  `userId` MDC comes only from the authenticated `PetPrincipal` id, never from headers; same-key
+  cleanup in `finally`. Virtual threads + synchronous MVC mean per-request ThreadLocal MDC is safe;
+  any future `@Async`/executor must copy MDC explicitly.
+- **`LoggingAspect`** (`spring-boot-starter-aop` added) around `execution(public * com.fastwork
+  .expense..*Service.*(..))` — the app's own naming convention *is* the module boundary; no
+  per-class wiring needed. `System.nanoTime()`, threshold
+  `app.observability.slow-threshold` (default **500 ms**, `ObservabilityProperties`, kill switch
+  `enabled`); success-fast → DEBUG, success-slow → **WARN**, exception path rethrows **without
+  logging** (stacktrace is owned by `GlobalExceptionHandler` → no duplicate logs). Logstash markers
+  carry `operation`/`durationMs`/`outcome`; no args or return values are ever logged. Documented
+  caveat: service duration ≠ SQL duration.
+- **Native queries**: the prompt's `Repository`-layer architecture conflicts with the established
+  convention (JdbcClient native SQL inside services across `transaction/today/summary/closing/
+  export` — decisions D-series). Least-disruptive safe solution chosen: **keep the convention**;
+  audited instead (§10–§12): every value is a named parameter, `ORDER BY`/keyset come from the
+  `TransactionSort` enum whitelist, `LIKE` is escaped with `ESCAPE '\'`, LIMIT clamped
+  `1..200` (`MAX_LIMIT`), count/totals share the same filter predicate. Lock the audit in with
+  `TransactionQuerySafetyTest` (injection strings in sort/q/cursor).
+- **Transactions**: read paths already `@Transactional(readOnly = true)` repo-wide — verified,
+  unchanged (no speculative edits).
+- **HikariCP**: **left untouched** — no workload measurements exist; current env-tunable
+  pool (`DB_POOL_MAX/MIN`, connection-timeout 10 s, single instance vs postgres `max_connections`
+  100, plus pg_dump/session overhead) is a sane starting point, explicitly labeled *not*
+  production-tuned. `keepaliveTime` etc. deferred until metrics justify them.
+- **Dependencies**: only `spring-boot-starter-aop` + `net.logstash.logback:logstash-logback-encoder`
+  **8.1** (latest stable, compatible with Boot 3.5's Logback 1.5.x, managed transitively — no
+  duplicate logging backend).
+
+*Validation:* API **158/158** (`mvnw clean install`, +24 tests), `spotless:check` clean; live prod
+drill: `X-Request-Id: slow-drill-1` echoed; JSON WARN line contained
+`userId`/`requestId`/`monolith_module":"receipt"`. See `task-history.md`.
+
+### D39 — Liquid tab bar tanpa Framer Motion: spring rAF mandiri (2026-10-26)
+`tab-navigation-revisi.md` meminta liquid/melting bottom bar ala referensi MENISCUS dengan arsitektur
+"Framer Motion + SVG". Bar baru `components/layout/liquid-tab-bar.tsx` menggantikan `BottomNav`
+(5 route nyata app, bukan 4 tab demo). Framer Motion sempat dipasang — **+48 kB gzip menembus budget
+150 kB** spesifikasi §8 (dipaksa `build:check`, gerbang CI) → dependency dihapus penuh
+(`package.json` + lockfile bersih). Pengganti: kelas `Spring` ~60 baris (titik awal spesifikasi
+300/30/1, lalu dilunakkan ke **170/21/1** atas permintaan user akan sensasi pindah yang lebih halus;
+ζ≈0.81 → overshoot ~1%) dengan semi-implicit Euler + substep, satu loop rAF yang
+SETIAP FRAME menulis `path.d`, `transform` bead, dan `transform` label dari SATU nilai posisi —
+bead & socket secara konstruktif tidak bisa drift. Warna (revisi user di hari yang sama) mengikuti
+biru bawaan aplikasi: surface `#092534`, bead `--primary-500 #0db1e8` + glow, label `#3cc4f0` —
+bukan multi-aksen per tab seperti referensi demo. Drag pointer → jump
+per-event, lepas → nearest tab + spring/navigate; `prefers-reduced-motion` → jump tanpa animasi.
+Socket = kubik Bézier dengan kontrol point sejajar tepi bar dan dasar mangkuk → tangen-horizontal
+(G1) di kedua sambungan; `EDGE_PAD` menjamin kawah tidak pernah memotong sudut membulat di tab
+pertama/terakhir.
+*Rationale:* task mengizinkan adaptasi ke project ("adapt to the existing project rather than
+forcing a migration"); budget bundle adalah constraint produk yang lebih tinggi dari preferensi
+library. Implementasi manual justru menghilangkan lapisan state library untuk kasus 1 DOF ini.
+*Trade-off:* tidak ada ecosystem motion (stagger, layout animation) — tidak dibutuhkan di sini;
+spring harus di-maintain sendiri (ter-cover 4 tes visual Playwright dengan stub API).
+
 ## Deferred
 
 ### D19 — 2FA / passkeys
@@ -292,4 +386,6 @@ Still undecided; `sslip.io` placeholder used so Let's Encrypt works.
 Explicitly out of scope now (spec §12 O7); would need a new migration.
 
 ### D22 — Error tracking (Sentry/GlitchTip) and JSON structured logging
-Optional in spec §8; the API currently logs plain text via SLF4J.
+Sentry/GlitchTip still optional in spec §8 — **not** implemented. The JSON structured-logging half
+of this decision was implemented 2026-10-26 (D38): prod profile logs one JSON object per event via
+logstash-logback-encoder; dev/CLI keep human-readable text.
