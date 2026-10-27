@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { ClipboardPen, Plus } from 'lucide-react'
 import goalsHero from '~/assets/goals-hero.svg'
+import { HeroClouds } from '~/components/layout/hero-header'
 import { Button } from '~/components/ui/button'
 import { HexagonIcon } from '~/components/ui/hexagon-icon'
 import { IconCircle } from '~/components/ui/icon-circle'
@@ -46,11 +47,7 @@ export default function GoalsPage() {
         data-qa="goals-hero"
         className="sky-gradient relative h-[calc(env(safe-area-inset-top)+276px)] overflow-hidden"
       >
-        <svg aria-hidden className="absolute inset-x-0 bottom-0 h-24 w-full" preserveAspectRatio="none" viewBox="0 0 390 96">
-          <ellipse cx="40" cy="96" rx="120" ry="46" style={{ fill: 'var(--bg-surface)' }} fillOpacity=".28" />
-          <ellipse cx="352" cy="100" rx="130" ry="52" style={{ fill: 'var(--bg-surface)' }} fillOpacity=".22" />
-          <ellipse cx="196" cy="112" rx="180" ry="56" style={{ fill: 'var(--bg-surface)' }} fillOpacity=".16" />
-        </svg>
+        <HeroClouds />
 
         <header className="relative mx-auto flex w-full max-w-[1120px] items-center justify-between gap-2 px-[var(--page-x)] pt-[calc(env(safe-area-inset-top)+22px)] sm:px-6">
           <h1 className="text-page-title font-medium text-white">{STRINGS.goals.title}</h1>

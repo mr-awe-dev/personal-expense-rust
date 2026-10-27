@@ -6,6 +6,7 @@ import { useAuth } from '~/features/auth/auth-provider'
 import BackupSection from '~/features/settings/backup-section'
 import ClosingSection from '~/features/settings/closing-section'
 import OutboxSection from '~/features/settings/outbox-section'
+import ThemeSection from '~/features/settings/theme-section'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import { Input } from '~/components/ui/input'
@@ -62,6 +63,8 @@ export default function SettingsPage() {
           </Link>
         </CardContent>
       </Card>
+
+      <ThemeSection />
 
       <Card radius="lg">
         <CardHeader>

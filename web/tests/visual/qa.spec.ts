@@ -199,7 +199,8 @@ test.describe('QA visual §13', () => {
     near(card.height, 310)
     near(card.x, 16)
     near(card.width, 358)
-    near(card.y, 96, 6)
+    // Revisi UI 2026-10-27: kartu featured melayang di tepi bawah hero biru (y lama 96 → 188).
+    near(card.y, 188, 8)
 
     const button = await box(page, 'view-details')
     near(button.height, 46)

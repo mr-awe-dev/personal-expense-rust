@@ -44,6 +44,8 @@
   );
   /* Hero langit Goals */
   --sky-gradient: linear-gradient(180deg, #1fb5ea 0%, #5cc8f0 55%, #c4e8f7 100%);
+  /* Hero Login — gradasi diagonal tetap saturasi biru (mockup: bawah tidak pucat) */
+  --login-hero-gradient: linear-gradient(165deg, #0db1e8 0%, #22b5ea 45%, #3cc4f0 100%);
 
   /* Radius */
   --r-xl: 30px;
@@ -98,11 +100,73 @@
   --motion-duration-standard: 200ms;
   --motion-duration-enter: 240ms;
   --motion-duration-emphasis: 400ms;
+  /* Riak air ganti tema — lebih lambat dari emphasis agar terasa "mengalir" */
+  --motion-duration-theme: 600ms;
 
   --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --motion-ease-enter: cubic-bezier(0, 0, 0.2, 1);
   --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --motion-ease-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  color-scheme: light;
+}
+
+/* Mode gelap — override SEMUA token warna; brand biru & 500-tone tetap.
+   Dipakai lewat kelas `.dark` di <html> (lihat lib/theme.ts + public/theme-init.js). */
+.dark {
+  /* Neutral */
+  --bg-app: #0b1120;
+  --bg-surface: #151d2e;
+  --bg-muted: #1c2536;
+  --text-strong: #e8edf5;
+  --text-muted: #94a0b3;
+  --text-faint: #66718a;
+  --icon-neutral-bg: #232e42;
+  --icon-neutral: #9aa5b8;
+
+  /* Kategori — chip 100 digelapkan, teks pink dinaikkan kontrasnya */
+  --pink-100: #3a1526;
+  --pink-text: #ef7fae;
+  --red-100: #3d1a1c;
+  --purple-100: #2a2145;
+  --orange-100: #3d2717;
+  --mint-100: #10352e;
+  --primary-100: #0e3145;
+  --chart-line: #e75f97;
+
+  /* Hero — ekor gradasi mengikuti bg gelap (stop tengah dibuat turun ke navy) */
+  --hero-gradient: linear-gradient(
+    180deg,
+    #0db1e8 0%,
+    #2dbdec 35%,
+    #155a78 60%,
+    #0e2f42 85%,
+    var(--bg-app) 100%
+  );
+  --sky-gradient: linear-gradient(180deg, #1fb5ea 0%, #2a7fa3 55%, #0e2436 100%);
+
+  /* Shadow — hitam pekat di atas permukaan gelap */
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.35);
+
+  /* Pemetaan shadcn */
+  --background: #0b1120;
+  --foreground: #e8edf5;
+  --card: #151d2e;
+  --card-foreground: #e8edf5;
+  --popover: #151d2e;
+  --popover-foreground: #e8edf5;
+  --secondary: #1c2536;
+  --secondary-foreground: #e8edf5;
+  --muted: #1c2536;
+  --muted-foreground: #94a0b3;
+  --accent: #0e3145;
+  --accent-foreground: #e8edf5;
+  --destructive: #f2555a;
+  --border: #26314a;
+  --input: #26314a;
+
+  color-scheme: dark;
 }
 
 @theme {
@@ -289,6 +353,10 @@
   background: var(--sky-gradient);
 }
 
+@utility login-hero-gradient {
+  background: var(--login-hero-gradient);
+}
+
 @layer components {
   /* §9.2 TickProgress — clip-path, bukan scaleX */
   .tick {
@@ -349,6 +417,44 @@
 
   .toast-enter {
     animation: motion-slide-up var(--motion-duration-standard) var(--motion-ease-enter);
+  }
+
+  /* Spinner 12 spoke ala sample/loading/loading81.gif — pil radial dengan ekor pudar.
+     Ukuran dikontrol lewat `--spoke-size`; tiap spoke menyalang-gilir (animation-delay
+     per indeks) sehingga kepala terang "berlari" searah jarum jam. Opacity inline di TSX
+     hanya dipakai saat reduced-motion (animasi overriding saat berjalan). */
+  .spoke-loader {
+    --spoke-size: 1.5rem;
+    position: relative;
+    display: inline-block;
+    width: var(--spoke-size);
+    height: var(--spoke-size);
+  }
+
+  .spoke-loader > i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(var(--spoke-size) / 9);
+    height: calc(var(--spoke-size) / 3);
+    border-radius: 9999px;
+    background: var(--primary-500);
+    animation: spoke-fade 1s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spoke-loader > i {
+      animation: none;
+    }
+  }
+
+  @keyframes spoke-fade {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.15;
+    }
   }
 
   @keyframes pet-fade-in {
@@ -419,5 +525,57 @@
     100% {
       transform: translateX(100%);
     }
+  }
+
+  /* Opsi tema di Pengaturan — warna DITULIS DI SINI (bukan utility background/text)
+     karena layer utilities mengalahkan components; state aktif via atribut data (bukan
+     kelas React) supaya perubahan tertangkap snapshot view-transition secara sinkron. */
+  .theme-option {
+    background: var(--bg-muted);
+    color: var(--text-strong);
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .theme-option[data-active='true'] {
+    background: var(--primary-500);
+    color: var(--primary-foreground);
+  }
+}
+
+/* ── Riak air ganti tema (View Transitions API) ─────────────────────────────
+   Kelas `.theme-anim` dipasang di <html> hanya selama transisi ganti tema.
+   Snapshot lama diam penuh di bawah; snapshot baru "dituang" dari titik klik
+   lewat clip-path circle yang membesar — terasa seperti air yang berjalan.
+   Tanpa fill-mode: setelah animasi, clip-path statis = lingkaran penuh. */
+.theme-anim::view-transition-old(root),
+.theme-anim::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.theme-anim::view-transition-old(root) {
+  z-index: 1;
+}
+
+.theme-anim::view-transition-new(root) {
+  z-index: 2;
+  clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%));
+  animation: theme-water var(--motion-duration-theme) var(--motion-ease-enter);
+}
+
+@keyframes theme-water {
+  from {
+    clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-anim::view-transition-new(root) {
+    animation: none;
   }
 }

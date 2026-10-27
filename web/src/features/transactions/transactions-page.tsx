@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, Camera, Check, ChevronDown, Pencil, Search, Trash2, X } from 'lucide-react'
+import { CalendarDays, Camera, Check, ChevronDown, Pencil, Search, Trash2, X, ArrowDown, ArrowUp } from 'lucide-react'
 import {
   upsert as upsertTransaction,
   _delete as deleteTransaction,
@@ -25,13 +25,16 @@ import {
 } from '~/lib/outbox'
 import { uuidV7 } from '~/lib/uuid-v7'
 import { OfflineBadge, OfflineCacheNotice } from '~/components/cache-notice'
+import { useThemeColor } from '~/lib/use-theme-color'
 import { DateRangeSheet } from '~/components/date-range-sheet'
-import { PageShell } from '~/components/layout/page'
+import { HeroClouds, HeroHeader, HeroTitle } from '~/components/layout/hero-header'
+import { PageContainer } from '~/components/layout/page'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent } from '~/components/ui/card'
-import { HexagonIcon } from '~/components/ui/hexagon-icon'
 import { IconButton } from '~/components/ui/icon-button'
 import { EmptyState, ErrorState } from '~/components/ui/states'
+import { IconCircle } from '~/components/ui/icon-circle'
+import { categoryIcon } from '~/lib/category-icon'
 import { Input } from '~/components/ui/input'
 import { Skeleton } from '~/components/ui/skeleton'
 import TransactionForm from '~/features/transactions/transaction-form'
@@ -83,6 +86,7 @@ function errorText(error: unknown): string {
 }
 
 export default function TransactionsPage() {
+  useThemeColor('#0DB1E8')
   const queryClient = useQueryClient()
   const { show } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -240,31 +244,38 @@ export default function TransactionsPage() {
       : headQuery.data?.nextCursor
   const items = useCombinedItems(headItems, extraPages)
   const hasFilter = Boolean(type || from || to || debouncedQ)
+  const rangeLabel =
+    from && to
+      ? formatRangeShort(from, to)
+      : from || to
+        ? `${from ? formatShortDate(from) : '…'} – ${to ? formatShortDate(to) : '…'}`
+        : STRINGS.transactions.rangeAll
 
   return (
-    <PageShell
-      title={STRINGS.transactions.title}
-      description={STRINGS.transactions.description}
-      action={
-        <div className="flex items-center gap-2">
-          <IconButton asChild label={STRINGS.receipt.openScan}>
-            <Link to="/scan">
-              <Camera aria-hidden strokeWidth={1.75} className="size-6" />
-            </Link>
-          </IconButton>
-          <IconButton asChild label={STRINGS.nav.settings}>
-            <Link to="/pengaturan">
-              <HexagonIcon size={24} />
-            </Link>
-          </IconButton>
-        </div>
-      }
-    >
-      <div className="flex flex-col gap-3">
+    <div className="min-h-dvh bg-bg-app">
+      <div className="sky-gradient relative overflow-hidden pb-8">
+        <HeroClouds />
         <div className="relative">
+          <HeroHeader
+            actions={
+              <IconButton asChild label={STRINGS.receipt.openScan} tone="onHero">
+                <Link to="/scan">
+                  <Camera aria-hidden strokeWidth={1.75} className="size-6" />
+                </Link>
+              </IconButton>
+            }
+          />
+          <HeroTitle
+            title={STRINGS.transactions.title}
+            subtitle={STRINGS.transactions.description}
+          />
+        </div>
+      </div>
+      <PageContainer className="-mt-8 flex flex-col gap-3 pb-6">
+        <div className="relative mt-3">
           <Search
             aria-hidden
-            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-text-faint"
+            className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-text-faint"
           />
           <Input
             id="tx-q"
@@ -272,7 +283,7 @@ export default function TransactionsPage() {
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder={STRINGS.transactions.searchPlaceholder}
             aria-label={STRINGS.transactions.searchLabel}
-            className="h-11 pl-10"
+            className="h-12 bg-bg-muted pl-11 text-text-strong"
           />
         </div>
 
@@ -306,13 +317,7 @@ export default function TransactionsPage() {
             className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-bg-muted px-4 text-sm font-medium text-text-strong transition duration-100 active:scale-[.98] outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <CalendarDays aria-hidden className="size-4 shrink-0 text-primary-500" />
-            <span className="min-w-0 flex-1 truncate text-left tabular-nums">
-              {from && to
-                ? formatRangeShort(from, to)
-                : from || to
-                  ? `${from ? formatShortDate(from) : '…'} – ${to ? formatShortDate(to) : '…'}`
-                  : STRINGS.transactions.rangeAll}
-            </span>
+            <span className="min-w-0 flex-1 truncate text-left tabular-nums">{rangeLabel}</span>
             <ChevronDown aria-hidden className="size-4 shrink-0 text-text-muted" />
           </button>
           {from || to ? (
@@ -341,24 +346,52 @@ export default function TransactionsPage() {
         </div>
 
         {totals ? (
-          <Card>
-            <CardContent className="flex flex-wrap gap-x-6 gap-y-1 px-4 py-3 text-sm">
-              <span className="font-semibold">{STRINGS.transactions.totalsLabel}</span>
-              <span>
-                {STRINGS.transactions.totalIncome}: {formatRupiah(totals.income ?? 0)}
-              </span>
-              <span>
-                {STRINGS.transactions.totalExpense}: {formatRupiah(totals.expense ?? 0)}
-              </span>
-              <span className={cn((totals.net ?? 0) < 0 ? 'text-destructive' : 'text-success')}>
-                {STRINGS.transactions.totalNet}: {formatRupiah(totals.net ?? 0)}
-              </span>
+          <Card radius="xl" shadow="card" data-qa="filter-summary">
+            <CardContent className="px-4 py-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-insight-label font-medium text-text-muted">
+                  {STRINGS.transactions.summaryFilter}
+                </h2>
+                <span className="truncate text-caption text-text-faint">{rangeLabel}</span>
+              </div>
+              <div className="mt-3 grid grid-cols-[1fr_1.1fr_1.25fr] items-start gap-2">
+                <div className="flex flex-col gap-1 border-r border-border/60 pr-2">
+                  <span className="flex items-center gap-1 text-caption text-text-muted">
+                    <ArrowUp aria-hidden strokeWidth={2} className="size-3.5 text-mint-500" />
+                    {STRINGS.transactions.totalIncome}
+                  </span>
+                  <span className="truncate text-row-title font-semibold text-mint-500 tabular-nums">
+                    {formatRupiah(totals.income ?? 0)}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1 border-r border-border/60 px-2">
+                  <span className="flex items-center gap-1 text-caption text-text-muted">
+                    <ArrowDown aria-hidden strokeWidth={2} className="size-3.5 text-red-500" />
+                    {STRINGS.transactions.totalExpense}
+                  </span>
+                  <span className="truncate text-row-title font-semibold text-text-strong tabular-nums">
+                    {formatRupiah(totals.expense ?? 0)}
+                  </span>
+                </div>
+                <div className="flex flex-col items-end gap-1 pl-2">
+                  <span className="text-caption text-text-muted">{STRINGS.transactions.totalNet}</span>
+                  <span
+                    className={cn(
+                      'max-w-full truncate rounded-full px-2.5 py-0.5 text-sm font-semibold tabular-nums',
+                      (totals.net ?? 0) < 0
+                        ? 'bg-red-100 text-red-500'
+                        : 'bg-mint-100 text-mint-500',
+                    )}
+                  >
+                    {formatRupiah(totals.net ?? 0)}
+                  </span>
+                </div>
+              </div>
             </CardContent>
           </Card>
         ) : null}
 
         <OfflineCacheNotice updatedAt={headQuery.dataUpdatedAt} />
-      </div>
 
       {headQuery.isError ? (
         <ErrorState
@@ -369,10 +402,10 @@ export default function TransactionsPage() {
       ) : null}
 
       {headQuery.isPending ? (
-        <div className="flex flex-col gap-2" aria-busy="true" aria-label={STRINGS.common.loading}>
-          <Skeleton className="h-[72px] rounded-[var(--r-md)]" />
-          <Skeleton className="h-[72px] rounded-[var(--r-md)]" />
-          <Skeleton className="h-[72px] rounded-[var(--r-md)]" />
+        <div className="flex flex-col gap-4" aria-busy="true" aria-label={STRINGS.common.loading}>
+          <Skeleton className="h-[68px] rounded-[var(--r-md)]" />
+          <Skeleton className="h-[68px] rounded-[var(--r-md)]" />
+          <Skeleton className="h-[68px] rounded-[var(--r-md)]" />
         </div>
       ) : null}
 
@@ -382,15 +415,16 @@ export default function TransactionsPage() {
         />
       ) : null}
 
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-4">
         {items.map((transaction) => (
           <li
             key={transaction.id}
-            className="flex items-center gap-2 rounded-[var(--r-md)] bg-bg-surface px-3.5 py-3 shadow-soft"
+            className="flex items-center gap-2.5 rounded-[var(--r-md)] bg-bg-surface px-3.5 py-3.5 shadow-soft"
           >
+            <IconCircle size={40} icon={categoryIcon(transaction.categoryName)} />
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5">
-                <span className="min-w-0 truncate text-row-title font-medium text-text-strong">
+                <span className="min-w-0 truncate text-row-title font-semibold text-text-strong">
                   {transaction.description && transaction.description.length > 0
                     ? transaction.description
                     : (transaction.categoryName ??
@@ -412,7 +446,7 @@ export default function TransactionsPage() {
             </span>
             <span
               className={cn(
-                'shrink-0 text-sm font-medium tabular-nums',
+                'shrink-0 text-row-title font-semibold tabular-nums',
                 transaction.type === 'INCOME' ? 'text-mint-500' : 'text-text-strong',
               )}
             >
@@ -485,7 +519,8 @@ export default function TransactionsPage() {
           }}
         />
       ) : null}
-    </PageShell>
+      </PageContainer>
+    </div>
   )
 }
 

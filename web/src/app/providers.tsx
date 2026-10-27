@@ -8,14 +8,16 @@ import { AuthProvider } from '~/features/auth/auth-provider'
 
 const persister = createCachePersister()
 
+// Identitas STABIL — object inline membuat PersistQueryClientProvider mengulang hydrate
+// cache IndexedDB setiap re-render, yang pasca-logout menghidupkan kembali sesi basi
+// (login page ter-bounce ke "/" dan aplikasi membeku dalam status "authenticated" hantu).
+const PERSIST_OPTIONS = { persister, maxAge: 24 * 60 * 60 * 1000 }
+
 export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(createQueryClient)
 
   return (
-    <PersistQueryClientProvider
-      client={queryClient}
-      persistOptions={{ persister, maxAge: 24 * 60 * 60 * 1000 }}
-    >
+    <PersistQueryClientProvider client={queryClient} persistOptions={PERSIST_OPTIONS}>
       <AuthProvider>
         <ToastProvider>
           <OutboxSyncProvider>{children}</OutboxSyncProvider>

@@ -29,11 +29,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const meQuery = useMe({ query: { staleTime: 5 * 60_000, retry: false } })
 
   const user = meQuery.data
+  /** 401 dari refetch adalah sinyal sesi berakhir — data lama sengaja disimpan react-query saat error. */
+  const sessionGone = meQuery.error instanceof ApiError && meQuery.error.status === 401
   const status: AuthStatus = meQuery.isPending
     ? 'loading'
-    : meQuery.data
-      ? 'authenticated'
-      : 'anonymous'
+    : sessionGone || !meQuery.data
+      ? 'anonymous'
+      : 'authenticated'
 
   const error = useMemo(() => {
     if (!meQuery.error) return null
@@ -57,7 +59,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await logoutRequest()
     } finally {
-      queryClient.clear()
+      // resetQueries (bukan clear()): clear() menghancurkan query yang sedang di-subscribe observer
+      // aktif tanpa notifikasi — observer AuthProvider membeku dengan data basi dan status tetap
+      // "authenticated" (bug logout 2026-10-27: LoginPage ter-bounce ke "/" dan UI membeku).
+      // reset membuat observer refetch → /me 401 → sessionGone → anonymous, deterministik
+      // karena Promise-nya menunggu refetch aktif selesai.
+      await queryClient.resetQueries().catch(() => undefined)
       await clearPersistedCache()
     }
   }, [queryClient])

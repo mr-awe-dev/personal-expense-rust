@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, X } from 'lucide-react'
+import { CalendarDays, ChevronDown, Plus, X } from 'lucide-react'
 import {
   create as createCategory,
   upsert as upsertTransaction,
@@ -23,9 +23,10 @@ import {
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
+import { DateWheelSheet } from '~/components/date-wheel-sheet'
 import { STRINGS } from '~/lib/strings'
 import { cn } from '~/lib/cn'
-import { formatRupiah } from '~/lib/format'
+import { formatRupiah, formatShortDate } from '~/lib/format'
 import { parseAmount } from '~/lib/parse-amount'
 import { uuidV7 } from '~/lib/uuid-v7'
 import { useToast } from '~/components/toast'
@@ -106,6 +107,7 @@ export default function TransactionForm({
   const { show } = useToast()
 
   const [state, setState] = useState<FormState>(() => formStateFor(editing))
+  const [dateSheetOpen, setDateSheetOpen] = useState(false)
   const amountRef = useRef<HTMLInputElement>(null)
 
   const focusAmount = () => window.setTimeout(() => amountRef.current?.focus(), 50)
@@ -421,17 +423,22 @@ export default function TransactionForm({
           </fieldset>
 
           <div className="flex items-end gap-2">
-            <fieldset className="flex flex-1 flex-col gap-1">
-              <Label htmlFor="quick-add-date">{STRINGS.quickAdd.dateLabel}</Label>
-              <Input
-                id="quick-add-date"
-                type="date"
-                value={state.date}
-                onChange={(event) =>
-                  setState((current) => ({ ...current, date: event.target.value }))
-                }
-              />
-            </fieldset>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <Label id="quick-add-date-label">{STRINGS.quickAdd.dateLabel}</Label>
+              <button
+                type="button"
+                data-qa="quick-add-date-trigger"
+                aria-labelledby="quick-add-date-label"
+                onClick={() => setDateSheetOpen(true)}
+                className="flex h-11 w-full min-w-0 items-center gap-2 rounded-full bg-bg-muted px-4 text-sm font-medium text-text-strong transition duration-100 active:scale-[.98] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <CalendarDays aria-hidden className="size-4 shrink-0 text-primary-500" />
+                <span className="min-w-0 flex-1 truncate text-left tabular-nums">
+                  {formatShortDate(state.date)}
+                </span>
+                <ChevronDown aria-hidden className="size-4 shrink-0 text-text-muted" />
+              </button>
+            </div>
             <Button
               type="button"
               variant="outline"
@@ -449,6 +456,15 @@ export default function TransactionForm({
               {STRINGS.quickAdd.dateYesterday}
             </Button>
           </div>
+
+          {dateSheetOpen ? (
+            <DateWheelSheet
+              title={STRINGS.quickAdd.dateSheetTitle}
+              value={state.date}
+              onClose={() => setDateSheetOpen(false)}
+              onApply={(iso) => setState((current) => ({ ...current, date: iso }))}
+            />
+          ) : null}
 
           <fieldset className="flex flex-col gap-1">
             <Label htmlFor="quick-add-description">{STRINGS.quickAdd.descriptionLabel}</Label>
