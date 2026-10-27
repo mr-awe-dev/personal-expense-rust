@@ -10,8 +10,10 @@ public class ReceiptProperties {
 
     private String binary = "tesseract";
     private String languages = "ind+eng";
+    private String psm = "6";
     private int timeoutSeconds = 25;
     private long maxImageBytes = 10L * 1024 * 1024;
+    private boolean debugReturnOcrText = false;
 
     public String getBinary() {
         return binary;
@@ -27,6 +29,22 @@ public class ReceiptProperties {
 
     public void setLanguages(String languages) {
         this.languages = languages;
+    }
+
+    public String getPsm() {
+        return psm;
+    }
+
+    public void setPsm(String psm) {
+        this.psm = psm;
+    }
+
+    public boolean isDebugReturnOcrText() {
+        return debugReturnOcrText;
+    }
+
+    public void setDebugReturnOcrText(boolean debugReturnOcrText) {
+        this.debugReturnOcrText = debugReturnOcrText;
     }
 
     public int getTimeoutSeconds() {

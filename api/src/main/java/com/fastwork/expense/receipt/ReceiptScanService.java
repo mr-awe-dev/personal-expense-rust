@@ -41,6 +41,7 @@ public class ReceiptScanService {
         }
 
         Path temp = null;
+        Path processed = null;
         try {
             temp = Files.createTempFile("pet-receipt-", extensionFor(contentType));
             file.transferTo(temp);
@@ -49,11 +50,28 @@ public class ReceiptScanService {
                 throw new ReceiptOcrException("teks OCR kosong");
             }
             ReceiptParser.Extracted parsed = ReceiptParser.parse(text);
+            String bestText = text;
+            try {
+                processed = Files.createTempFile("pet-receipt-proc-", ".png");
+                if (ReceiptImagePreprocessor.preprocess(temp, processed)) {
+                    String procText = tryExtract(processed);
+                    if (procText != null && !procText.isBlank()) {
+                        ReceiptParser.Extracted procParsed = ReceiptParser.parse(procText);
+                        if (procParsed.confidence() > parsed.confidence()) {
+                            parsed = procParsed;
+                            bestText = procText;
+                        }
+                    }
+                }
+            } catch (IOException ex) {
+                log.debug("temp pra-pemrosesan gagal dibuat", ex);
+            }
             return new ReceiptScanResponse(
                     parsed.amount(),
                     parsed.date() == null ? null : parsed.date().toString(),
                     parsed.merchant(),
-                    parsed.confidence());
+                    parsed.confidence(),
+                    props.isDebugReturnOcrText() ? bestText : null);
         } catch (ReceiptOcrException ex) {
             log.warn("OCR struk gagal: {}", ex.getMessage());
             throw new ApiException(
@@ -67,13 +85,28 @@ public class ReceiptScanService {
                     "OCR_UNAVAILABLE",
                     "Layanan pembacaan struk tidak tersedia");
         } finally {
-            if (temp != null) {
-                try {
-                    Files.deleteIfExists(temp);
-                } catch (IOException ex) {
-                    log.debug("gagal menghapus temp struk", ex);
-                }
-            }
+            deleteQuietly(temp);
+            deleteQuietly(processed);
+        }
+    }
+
+    private String tryExtract(Path image) {
+        try {
+            return extractor.extract(image);
+        } catch (ReceiptOcrException ex) {
+            log.debug("OCR hasil pra-pemrosesan gagal, coba gambar asli: {}", ex.getMessage());
+            return null;
+        }
+    }
+
+    private static void deleteQuietly(Path path) {
+        if (path == null) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException ex) {
+            log.debug("gagal menghapus temp struk", ex);
         }
     }
 

@@ -25,6 +25,17 @@
     <poi.version>5.4.1</poi.version>
     <testcontainers.version>1.21.3</testcontainers.version>
     <spotless.version>3.0.0</spotless.version>
+    <jacoco.version>0.8.13</jacoco.version>
+    <!--
+      Gerbang coverage = hasil aktual suite (line 2686/2696 = 99,63%, branch 1026/1047 = 97,99%).
+      Sisa yang sengaja tidak ditutup (tidak bisa dijangkau test tanpa/mock statis/refactor):
+      catch NoSuchAlgorithm (SHA-256 selalu ada), guard "total>0" dengan rows non-kosong,
+      tie-break komparator yang dicegah unique (user_id,type,name_key) di DB, cabang console
+      interaktif + terminate() = System.exit (sejam CLI), exhaust loop histogram, dan arm switch
+      sintetis enum. Angka di atas menjaga agar kode BARU tanpa tes membuat build gagal.
+    -->
+    <jacoco.line.minimum>0.996</jacoco.line.minimum>
+    <jacoco.branch.minimum>0.979</jacoco.branch.minimum>
   </properties>
 
   <dependencies>
@@ -206,6 +217,59 @@
             <goals>
               <goal>apply</goal>
             </goals>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <version>${jacoco.version}</version>
+        <configuration>
+          <excludes>
+            <!-- Bootstrap murni (SpringApplication.run); tidak punya logika bisnis. -->
+            <exclude>com/fastwork/expense/ExpenseApplication.class</exclude>
+          </excludes>
+        </configuration>
+        <executions>
+          <execution>
+            <id>jacoco-prepare-agent</id>
+            <goals>
+              <goal>prepare-agent</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>jacoco-report</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>report</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>jacoco-check</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <rule>
+                  <element>BUNDLE</element>
+                  <limits>
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>${jacoco.line.minimum}</minimum>
+                    </limit>
+                    <limit>
+                      <counter>BRANCH</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>${jacoco.branch.minimum}</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+              </rules>
+            </configuration>
           </execution>
         </executions>
       </plugin>

@@ -93,8 +93,10 @@ app:
   receipt:
     binary: ${TESSERACT_BIN}
     languages: ${TESSERACT_LANGS}
+    psm: "6"
     timeout-seconds: 25
     max-image-bytes: 10485760
+    debug-return-ocr-text: false
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED}
     ip-requests-per-minute: ${RATE_LIMIT_IP_PER_MINUTE}

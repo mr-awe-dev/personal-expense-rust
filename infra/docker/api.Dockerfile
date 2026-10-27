@@ -8,7 +8,7 @@ COPY api/src ./src
 RUN mvn -B -ntp -DskipTests package
 
 
-FROM eclipse-temurin:21-jre-jammy AS runtime
+FROM eclipse-temurin:21-jre-noble AS runtime
 
 RUN apt-get update \
  && apt-get install --no-install-recommends -y \

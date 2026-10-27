@@ -152,10 +152,10 @@ public class ImportService {
                 """;
 
         for (BackupFile.BackupCategory row : rows) {
-            UUID importedId =
-                    row.id() == null
-                            ? throwUnprocessable("Kategori backup tidak valid: id wajib ada")
-                            : row.id();
+            if (row.id() == null) {
+                throw ApiException.unprocessable("Kategori backup tidak valid: id wajib ada");
+            }
+            UUID importedId = row.id();
             String typeLabel = typeLabel(row.type(), "Kategori backup tidak valid: tipe");
             TxType type = parseTxType(typeLabel, "Kategori backup tidak valid: tipe");
             String name = row.name() == null ? "Kategori" : row.name().strip();
@@ -236,10 +236,10 @@ public class ImportService {
                                 .list());
 
         for (BackupFile.BackupClosing row : rows) {
-            UUID id =
-                    row.id() == null
-                            ? throwUnprocessable("Arsip backup tidak valid: id wajib ada")
-                            : row.id();
+            if (row.id() == null) {
+                throw ApiException.unprocessable("Arsip backup tidak valid: id wajib ada");
+            }
+            UUID id = row.id();
             if (row.periodStart() == null
                     || row.periodEnd() == null
                     || row.periodEnd().isBefore(row.periodStart())) {
@@ -443,10 +443,10 @@ public class ImportService {
                 """;
 
         for (BackupFile.BackupTransaction row : rows) {
-            UUID id =
-                    row.id() == null
-                            ? throwUnprocessable("Transaksi backup tidak valid: id wajib ada")
-                            : row.id();
+            if (row.id() == null) {
+                throw ApiException.unprocessable("Transaksi backup tidak valid: id wajib ada");
+            }
+            UUID id = row.id();
             if (row.date() == null) {
                 throw ApiException.unprocessable("Transaksi backup tidak valid: tanggal");
             }
@@ -467,13 +467,14 @@ public class ImportService {
                 }
                 categoryId = ref.id();
             }
-            UUID closingId =
-                    row.closingId() == null
-                            ? null
-                            : ((state.closingIds.containsKey(row.closingId())
-                                            || preexistingClosings.contains(row.closingId()))
-                                    ? row.closingId()
-                                    : throwUnprocessable("Transaksi merujuk arsip yang tidak ada"));
+            UUID closingId = null;
+            if (row.closingId() != null) {
+                if (!state.closingIds.containsKey(row.closingId())
+                        && !preexistingClosings.contains(row.closingId())) {
+                    throw ApiException.unprocessable("Transaksi merujuk arsip yang tidak ada");
+                }
+                closingId = row.closingId();
+            }
 
             MapSqlParameterSource params =
                     new MapSqlParameterSource()
@@ -546,9 +547,5 @@ public class ImportService {
 
     private static Instant instantOrNow(Instant value) {
         return value == null ? Instant.now() : value;
-    }
-
-    private static UUID throwUnprocessable(String message) {
-        throw ApiException.unprocessable(message);
     }
 }

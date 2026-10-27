@@ -1078,6 +1078,10 @@
             "format" : "int32",
             "description" : "Keyakinan heuristik 0–100",
             "example" : 80
+          },
+          "ocrText" : {
+            "type" : "string",
+            "description" : "Teks OCR mentah — HANYA saat app.receipt.debug-return-ocr-text=true (diagnostik non-prod)"
           }
         }
       },

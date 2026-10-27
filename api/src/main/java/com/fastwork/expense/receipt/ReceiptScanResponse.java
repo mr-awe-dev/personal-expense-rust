@@ -8,4 +8,9 @@ public record ReceiptScanResponse(
         @Schema(description = "Tanggal ISO terdeteksi", example = "2026-10-24") String date,
         @Schema(description = "Nama merchant/line pertama terdeteksi", example = "Warung Kopi")
                 String description,
-        @Schema(description = "Keyakinan heuristik 0–100", example = "80") int confidence) {}
+        @Schema(description = "Keyakinan heuristik 0–100", example = "80") int confidence,
+        @Schema(
+                        description =
+                                "Teks OCR mentah — HANYA saat app.receipt.debug-return-ocr-text=true"
+                                        + " (diagnostik non-prod)")
+                String ocrText) {}

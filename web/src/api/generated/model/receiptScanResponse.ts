@@ -15,4 +15,6 @@ export interface ReceiptScanResponse {
   description?: string;
   /** Keyakinan heuristik 0–100 */
   confidence?: number;
+  /** Teks OCR mentah — HANYA saat app.receipt.debug-return-ocr-text=true (diagnostik non-prod) */
+  ocrText?: string;
 }

@@ -144,21 +144,29 @@ class CliCommandRunner implements ApplicationRunner {
                 return argv.get(i + 1);
             }
         }
-        String fromEnv = System.getenv(ENV_PASSWORD);
+        String fromEnv = passwordFromEnvironment();
         if (fromEnv != null && !fromEnv.isBlank()) {
             return fromEnv;
         }
-        Console console = System.console();
-        if (console != null) {
-            char[] typed = console.readPassword("Password (minimal 12 karakter): ");
-            if (typed != null) {
-                return new String(typed);
-            }
+        char[] typed = readConsolePassword("Password (minimal 12 karakter): ");
+        if (typed != null) {
+            return new String(typed);
         }
         throw new IllegalArgumentException(
                 "Password belum diberikan. Gunakan --password <password> atau env "
                         + ENV_PASSWORD
                         + ".");
+    }
+
+    /** Sejam testabilitas: sumber password non-interaktif (dapat dioverride di tes). */
+    String passwordFromEnvironment() {
+        return System.getenv(ENV_PASSWORD);
+    }
+
+    /** Sejam testabilitas: baca password dari console interaktif bila ada. */
+    char[] readConsolePassword(String prompt) {
+        Console console = System.console();
+        return console == null ? null : console.readPassword(prompt);
     }
 
     private static void usage() {
@@ -172,8 +180,13 @@ class CliCommandRunner implements ApplicationRunner {
                         "  list-users"));
     }
 
-    private void exit(int code) {
+    /** Tutup konteks lalu akhiri proses; {@link #terminate} adalah seam agar tes tidak mematikan JVM. */
+    void exit(int code) {
         SpringApplication.exit(context, () -> code);
+        terminate(code);
+    }
+
+    void terminate(int code) {
         System.exit(code);
     }
 }
