@@ -36,6 +36,19 @@ This is the index and workflow for the persistent project knowledge base. OpenCo
     correlation, MDC user context, service slow-op aspect, native-query/transaction audit tests)
     was implemented and validated: API **158/158**, live prod-JSON drill passed (committed
     `7a72acd`+`5eec754` — lalu batch UI liquid tab bar/pengaturan/motion menyusul di `5eec754`).
+    Masih hari yang sama: **perbaikan parser struk** — koreksi silang aritmatika subtotal+fee+payment
+    vs grand total (kasus nyata misread OCR 69.900→69.300), API **164/164**, belum di-commit (item 22).
+    Lanjutan 2026-10-27 (masih item 22): akurasi end-to-end pada foto asli user — preprocessing
+    grayscale Java-murni, Tesseract 4.1.1→5.3.4 (base noble), toleransi label OCR, flag debug
+    `ocrText`; drill live → 69300/conf 100, API **166/166**. Koreksi hari itu juga (kasus BEEPOS
+    51.000 vs 191.475): mask-latar preprocessor merusak angka di bawah bayangan → preprocessor
+    disederhanakan + service best-of dua pass; API **167/167**, drill live BEEPOS → 191475.
+    Masih 27-10: tanggal add/edit transaksi kini pakai wheel picker (`DateWheelSheet`, item 23) dan
+    kasus "localhost refused" di HP = akses LAN (setup `DOMAIN`+cookie di `deployment.md`, bukan bug app).
+    Hari itu juga bug logout (UI membeku "authenticated" karena `queryClient.clear()` membekukan
+    observer) diperbaiki + tes e2e logout/relogin (item 24); e2e 4/4, visual 20/20.
+    Masih hari itu juga: **revisi UI 3 halaman per mockup `sample/UI/`** (login, transaksi, AI
+    Insights — item 25); unit 46/46, visual 20/20, e2e 4/4 live, build 133.6 kB.
     Every meaningful area of the repository has been read. No meaningful local gap remains (the
     Playwright e2e ran 3/3 against the live Compose stack on 2026-10-24).
 - **Verified root-level observations:** The root contains `api/` (Maven/Spring Boot, **not** a pnpm
@@ -273,6 +286,51 @@ Ordered; re-verify against source before acting on any item.
  21. ~~**Commit the motion-system batch**~~ — **Done** (2026-10-26): `5eec754` (web).
      `animation-smooth.md` — token `--motion-*`, entrance dialog/toast, frame pacing terukur.
      Tervalidasi sebelum commit: API 158/158; web 46/46 unit + 20/20 visual + build 133.4 kB.
+22. **Commit the receipt-parser fix** — **Pending user approval** (2026-10-26/27): koreksi silang
+     aritmatika total struk + (27-10) akurasi end-to-end: `ReceiptImagePreprocessor` (grayscale +
+     stretch; Sauvola & mask-latar dibuang — mask menghancurkan angka di bawah bayangan, kasus
+     BEEPOS), service **best-of dua pass** (asli vs preprocessed), Tesseract 4.1.1→5.3.4 (base
+     noble), label tolerance `PBI`/`Aris`/`Oris`, properti `app.receipt.psm` + flag debug
+     `ocrText`. API **167/167** (+9 tes, termasuk teks OCR foto asli CALF & BEEPOS), web 46/46 +
+     build 133.4 kB, drill live: CALF → 69300/conf100, BEEPOS → 191475/conf85. Belum di-commit.
+     (User juga menghapus file prompt di root — deletion `animation-smooth.md` belum di-stage.)
+23. **Commit the form date wheel sheet** — **Pending user approval** (2026-10-27): tanggal
+     add/edit transaksi memakai bottom-sheet wheel picker (komponen baru `DateWheelSheet`,
+     trigger pill gaya Transaksi; tombol Hari ini/Kemarin tetap). Tervalidasi: web 46/46 unit +
+     20/20 visual + build 133.4 kB + E2E sekali-pakai + screenshot diinspeksi. Belum di-commit.
+24. **Commit the logout fix** — **Pending user approval** (2026-10-27): `logout()` tidak lagi
+     `queryClient.clear()` (membekukan observer → UI nyangkut "authenticated" hantu) tapi
+     `resetQueries()` + status 401-anonymous; +tes e2e logout/relogin, urutan tes password-salah
+     dipindah (delay limiter). E2e 4/4, visual 20/20, unit 46/46, build 133.5 kB. Belum di-commit.
+25. **Commit the UI-revision batch** — **Pending user approval** (2026-10-27): 3 halaman sesuai
+     mockup `sample/UI/` — login (hero melengkung + field berikon + toggle mata + glow; TANPA link
+     daftar karena tak ada signup), transaksi (HeroHeader + search overlap + kartu "Ringkasan
+     Filter"), AI Insights (hero + kartu featured overlap + dekor chart + pill suggestion);
+     komponen baru `hero-header.tsx`; `qa.spec` y-card 96→188; e2e label `{ exact: true }`.
+     Susulan 28-10: background Transaksi diganti `sky-gradient` + `HeroClouds` ala Goals
+     (`hero-edge-gradient` dihapus) — lihat `task-history.md`.
+     Tervalidasi: unit 46/46, visual 20/20, e2e 4/4 live, build 133.6 kB. Belum di-commit.
+26. **Commit the backend-coverage batch** — **Pending user approval** (2026-10-28): JaCoCo
+     (`api/pom.xml`, gate 0.996/0.979) + `api/lombok.config` + suite API **167 → 402 tes**
+     (LINE 80,1% → 99,63%, BRANCH 66,0% → 97,99%; sisa 10 baris/21 branch terdokumentasi
+     tak terjangkau). Perubahan produksi perilaku-identik: seam `CliCommandRunner`, ternary →
+     if-throw      `ImportService`. Temuan: akun disabled → pesan generik (LockedException lebih
+     dulu; cabang "Akun dinonaktifkan" mati di HTTP — keputusan produk belum diputuskan, lihat
+     `task-history.md` "Backend coverage pass"). Belum di-commit (diri item 22–25).
+27. **Commit the spoke-loader batch** — **Pending user approval** (2026-10-28): efek loading ala
+     `sample/loading/loading81.gif` direproduksi CSS murni (bukan file gif) — `.spoke-loader` +
+     `@keyframes spoke-fade` di `index.css`, komponen baru `SpokeLoader` dipakai
+     `FullScreenLoader`/`InlineLoader` (`loader.tsx`). Tervalidasi: typecheck/lint bersih, unit
+     46/46, build 133.6 kB, screenshot + `getAnimations()` memastikan animasi jalan. Belum
+     di-commit (diri item 22–26).
+28. **Commit the theme-mode batch** — **Pending user approval** (2026-10-28): mode
+     dark/light/system (token `.dark` di `index.css`, store `lib/theme.ts` + localStorage
+     `pet.theme`, anti-FOUC `public/theme-init.js` karena CSP `script-src 'self'`, kartu
+     "Tampilan" di settings) dengan animasi riak air View Transitions API (`.theme-anim` +
+     `@keyframes theme-water` clip circle dari titik klik). Tervalidasi: typecheck/lint bersih,
+     unit 46/46, visual 20/20, build 133.7 kB, drill headless (riak tertangkap screenshot,
+     anti-FOUC di DOMContentLoaded). Jebakan `*/` dalam komentar CSS terdokumentasi di
+     `task-history.md`. Belum di-commit (diri item 22–27).
 
 ## Required task workflow
 

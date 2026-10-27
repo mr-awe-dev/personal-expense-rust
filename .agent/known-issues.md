@@ -111,6 +111,17 @@ in `task-history.md`. `docs/reference/*.png` remains absent; QA runs from the do
 
 ## Environment notes (updated 2026-10-26)
 
+- **Blank page after rebuild = dist basi/broken (2026-10-27).** A `pnpm build:check` run inside a
+  pipeline (`build:check | grep … | tail`) exits 0 even when the BUILD fails (pipeline status =
+  tail's), so a failed/interrupted vite build went unnoticed: Caddy served `web/dist/index.html`
+  referencing hashed assets that no longer existed (`dist/assets` empty, all 404) → white screen on
+  `http://localhost`, while ALL tests stayed green because the visual/e2e suites run against the
+  Vite DEV server (5173), not the built bundle. Detection: `curl http://localhost/` + check every
+  referenced `/assets/*` returns 200. Prevention: never pipe build output before checking exit
+  status; after any rebuild, smoke the production bundle via `http://localhost` (headless browser
+  or curl asset hashes). Suspected trigger: Windows bind-mount file locking while Caddy actively
+  served `web/dist` during `emptyOutDir`.
+
 - **Docker Desktop IPv6 proxy hang (2026-10-26).** Symptom: whole Compose stack healthy,
   `http://127.0.0.1/` → 200, but `http://localhost/` and `http://[::1]/` hang until timeout
   (Windows resolves `localhost` to `::1` first; `com.docker.proxy` still *listened* on `[::1]:80`

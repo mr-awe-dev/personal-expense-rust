@@ -1079,6 +1079,344 @@ hanya headless desktop; Lighthouse mobile belum dijalankan.
 
 **Committed:** `5eec754` (web) — 2026-10-26.
 
+## 2026-10-26 — ReceiptParser: koreksi silang aritmatika total struk
+
+Kasus nyata user: struk "Kopi Calf" (Subtotal 63.000 + PB1 6.300, Grand Total 69.300, QRIS 69.300)
+ter-scan jadi **69.900** — Tesseract confusi digit `3→9` pada baris Grand Total tebal; parser lama
+`max(baris keyword total)` mempercayainya (dan "Subtotal" ikut jadi kandidat).
+
+| File | Change |
+|---|---|
+| `api/.../receipt/ReceiptParser.java` | pola baru `SUBTOTAL`/`FEE`/`PAYMENT`/`DISCOUNT`; baris subtotal DIKECUALIKAN dari max kandidat total (fallback legacy bila tidak ada grand); `lineMax` per baris; koreksi silang: `sum=subtotal+Σfee` (skip bila ada diskon) → koreksi bila `payment==sum` ATAU `digitSimilar(amount,sum)`; tanpa sum valid → `payment` beda-satu-digit mengoreksi; `validated` → confidence +10; helper `digitSimilar` (sama panjang, Hamming 1) |
+| `api/.../receipt/ReceiptParserTest.java` | +6 tes: misread 69.900→69.300 (dengan/tanpa baris Qris), struk konsisten → 100 confidence, diskon → sum skip tapi payment tetap mengoreksi, mismatch besar (75.000) tak disentuh, receipt hanya-subtotal tetap jalan |
+
+**Validasi (aktual):** `mvn test -Dtest=ReceiptParserTest` **21/21**; `mvn install` **164/164**;
+rebuild image api + drill live (`/receipts/scan` PNG sintetis via user sekali-pakai) →
+`{"amount":69308,...,"confidence":100}` — 69308 BUKAN regresi: font sintetis saya sendiri kena
+misread `0→8` di SUBTOTAL dan GRAND sekaligus (63.008+6.300=69.308 self-consistent → mayoritas
+bukti mendukung, limitation terdokumentasi); teks OCR persis kasus user (grand 69.900 saja yang
+salah) tercover tes unit → 69300. Cleanup: user drill + sesi dihapus, `users` kembali 1.
+
+**Belum di-commit.** Catatan lingkungan: user menghapus file prompt `next-action.md`,
+`tab-navigation-revisi.md`, `animation-smooth.md` dari working tree (deletion `animation-smooth.md`
+sengaja TIDAK saya commit tanpa instruksi).
+
+## 2026-10-27 — Akurasi scan struk end-to-end (P3 diagnostik + P1 preprocessing + P2 Tesseract 5)
+
+User masih salah total pada foto asli; ditanya metodenya (Tess4J? — bukan: Tesseract CLI via
+ProcessBuilder). P3 lebih dulu: foto asli user ada di `~/Downloads/coffee-calf.jpeg` → disalin ke
+`Temp/opencode/calf-real.jpeg` → teks OCR NYATA (4.1.1): psm 6 `Grand Total; '69,900` + `PBI` +
+`Aris`; psm 4 `69.00` (terpotong). Diagnosis: LSTM salah digit pada thermal tebal + label rusak +
+psm 4 memotong kolom.
+
+| File | Change |
+|---|---|
+| `api/.../receipt/ReceiptImagePreprocessor.java` | BARU — Java murni (ImageIO/AWT, tanpa dep): scale (cap 1600 px/24 MP, upscale <900) → grayscale → contrast-stretch persentil 2–98 (netral bila rentang sudah lebar) → `maskBackground` (mean jendela 51px < 120 → putih; bunuh noise celana/meja) → `cropToPaper` (bbox teks + margin 16). **Sauvola binarization dievaluasi lalu dibuang**: terukur merusak digit tebal ("69.300"→"== 9.900") sementara grayscale+stretch mempertahankan label |
+| `api/.../receipt/ReceiptScanService.java` | chain: preprocess → OCR (tryExtract, catch ReceiptOcrException) → fallback OCR gambar asli → parse; `ocrText` di respons HANYA saat flag debug; dua temp file selalu dihapus `finally` |
+| `api/.../receipt/ReceiptProperties.java` + `application.yml` | `psm` (default "6", literal — dulu hardcoded 4 di extractor) + `debug-return-ocr-text` (default false) |
+| `api/.../receipt/TesseractTextExtractor.java` | `--psm` dari props |
+| `api/.../receipt/ReceiptScanResponse.java` | field nullable `ocrText` (openapi +6 baris; orval regen `receiptScanResponse.ts` +2) |
+| `api/.../receipt/ReceiptParser.java` | toleransi label OCR-noise: FEE += `pbl?i`; PAYMENT += `[aou]ris` (lookbehind `(?<![a-z])` tetap melindungi "baris") — dua-duanya dari teks foto asli |
+| `infra/docker/api.Dockerfile` | runtime base `21-jre-jammy` → `21-jre-noble` → **Tesseract 4.1.1 → 5.3.4** |
+| `ReceiptParserTest` | +2 tes regresi dari teks OCR asli (psm6 `69,900`+Aris; truncated `69.00`+Oris) → 69300 |
+
+**Validasi (aktual):** `mvn install` **166/166**; web typecheck/lint/46 unit/build 133.4 kB lolos;
+probe parser: 3 teks 4.1.1 + 2 teks 5.3 → SEMUA 69300 conf 100; image noble di-rebuild, container
+healthy, `tesseract --version` = 5.3.4; **drill HTTP live dengan foto asli user** (user sekali-pakai,
+login, `POST /receipts/scan`) → `{"amount":69300,"date":"2026-10-27","description":"Kopi Calf
+Jatiwarna","confidence":100}`. Cleanup: user+sesi drill dihapus (`users`=1); file `/tmp` dalam
+container tidak bisa dihapus sebagai user `pet` (akan hilang saat recreate).
+
+**Catatan:** Tesseract 5.3 TIDAK menghapus misread digit bold (raw 5.3 → `69400`) — yang
+menyelamatkan adalah koreksi silang parser + label-noise tolerance; preprocessing memperbaiki
+segmentasi + nama merchant ("Kopi Calf Jatiwarna" vs "Calf"). Untuk kasus foto lain: aktifkan
+diagnostik dengan menambah `APP_RECEIPT_DEBUG_RETURN_OCR_TEXT: "true"` pada environment api service
+di compose (relaxed binding) sementara waktu — respons scan lalu memuat `ocrText` mentah.
+
+**Koreksi di hari yang sama (kasus BEEPOS, `sample/test.jpg` — user: terdeteksi 51000, seharusnya
+191.475):** probe flag debug menunjukkan RAW OCR sudah benar-benar dipulihkan parser (191475
+conf 85) — yang merusak adalah PREPROCESSOR: `maskBackground` salah anggap bayangan gelap di atas
+kertas sebagai latar → menimpa putih angka Total/Pajak/TUNAI ("Total -¢"). Perbaikan:
+(1) preprocessor jadi scale+grayscale+stretch saja (mask+crop+sauvola dihapus);
+(2) `ReceiptScanService` jadi **best-of dua pass** — OCR asli (baseline; semantik error/timeout
+tetak sama) + OCR preprocessed, pilih confidence tertinggi; `ocrText` debug = teks pemenang.
++1 tes unit dari teks OCR asli BEEPOS. Validasi ulang aktual: `mvn install` **167/167**; rebuild
+image; drill HTTP live: BEEPOS → `{"amount":191475,"confidence":85}` dan CALF → `{"amount":69300,
+"confidence":100}` (regression check). User drill dibersihkan (`users`=1). `sample/` milik user,
+tidak di-commit.
+
+**Belum di-commit.**
+
+## 2026-10-27 — Tanggal form transaksi memakai wheel picker
+
+User: bagian EDIT (dan add) transaksi harus pakai scroll-wheel tanggal seperti di tampilan
+Transaksi, bukan input native.
+
+| File | Change |
+|---|---|
+| `web/src/components/date-wheel-sheet.tsx` | BARU — `DateWheelSheet`: bottom-sheet SATU tanggal (reuse `DateWheelPicker` 3 kolom), draft internal (Terapkan/Batal/Esc/backdrop), `z-[60]` (di atas sheet form `z-50`), kelas entrance `.overlay-enter/.panel-enter` |
+| `web/src/features/transactions/transaction-form.tsx` | `Input type="date"` → trigger pill (`[data-qa="quick-add-date-trigger"]`, CalendarDays + `formatShortDate` + ChevronDown, gaya = range-trigger halaman Transaksi) yang membuka sheet; tombol cepat "Hari ini"/"Kemarin" tetap; state `dateSheetOpen` |
+| `web/src/lib/strings.ts` | `quickAdd.dateSheetTitle: 'Pilih tanggal'` |
+
+**Validasi (aktual):** typecheck 0 error, lint bersih, unit **46/46**, `build:check` **133.4 kB
+< 150**, suite visual penuh **20/20**, + E2E sekali-pakai (form `?add=1` → trigger → dialog 3
+listbox → Terapkan → teks trigger terformat tanggal → Kemarin tetap jalan; screenshot sheet
+diinspeksi mata — identik gaya rentang tanggal). Berlaku untuk add DAN edit (satu komponen form).
+Belum di-commit (gabung working tree item 22/23).
+
+## 2026-10-27 — "localhost refused to connect" di HP = akses LAN, bukan bug app
+
+User melampirkan screenshot iPhone "localhost refused to connect" saat mengetes tambah pemasukan/buat
+kategori. Bukti: API log 2 jam terakhir TANPA satu pun `POST /categories` (permintaan tidak pernah
+sampai), stack semua healthy, `curl localhost` & `127.0.0.1` = 200. Penyebab: `localhost` di HP =
+HP itu sendiri.
+
+Perbaikan setup (bukan kode app): `infra/.env` → `DOMAIN=http://localhost, http://192.168.1.6`
+(spasi setelah koma wajib — tanpa spasi Caddy crash-loop "Site addresses cannot contain a comma";
+backup `infra/.env.bak-phone`) + `SESSION_COOKIE_SECURE=false` (cookie Secure tidak dikirim browser
+via http ke IP LAN; localhost dikecualikan) → recreate caddy+api. Verifikasi: Host localhost &
+192.168.1.6 → SPA 200; login+`/me` via host LAN → 200 dengan PET_SESSION tersimpan (user drill
+dibersihkan, `users`=1). Firewall inbound TCP 80 BELUM dibuat (butuh admin — perintah ada di
+`deployment.md`). HP harus satu Wi-Fi dan buka `http://192.168.1.6`.
+
+**Belum di-commit** (hanya `infra/.env` berubah — gitignored — + memori).
+
+## 2026-10-27 — Fix logout tidak kembali ke halaman login (bug latent, terungkap saat drill)
+
+User: "kenapa logout ga langsung ke halaman login". Reproduksi live (probe Playwright + instrument
+history API): `POST /auth/logout` 200 → `replace /masuk` (t=54ms) → **`replace /`** (t=74ms) → UI
+membeku di `/` dengan kartu error 401 TodayPage; /me 401 baru tiba belakangan.
+
+**Akar masalah:** `queryClient.clear()` pada `auth-provider.logout()` MENGHANCURKAN query yang
+sedang di-subscribe observer aktif tanpa notifikasi — observer AuthProvider membeku dengan data
+`/me` lama → status tetap `authenticated` saat LoginPage ter-render → cabang `<Navigate to={from ??
+'/'}>` melempar balik ke `/`. Bug latent (e2e lama tidak pernah menguji logout; tes "password salah"
+punya jebakan sendiri: delay-progresif limiter-nya dulu membuat tes berikutnya 429 — lihat
+perubahan urutan di bawah). Hipotesis awal "persistOptions inline" DIBANTAH dari source provider
+(`didRestoreRef` menjaga restore sekali) — dicatat agar tidak dikejar ulang.
+
+| File | Change |
+|---|---|
+| `web/src/features/auth/auth-provider.tsx` | logout: `queryClient.clear()` → `await queryClient.resetQueries()` (observer di-reset + refetch aktif; Promise resolve setelah /me 401 → status `anonymous` deterministik sebelum navigate) + status kini `sessionGone` (401 error) → anonymous meski data lama tersimpan react-query saat error |
+| `web/src/app/providers.tsx` | `persistOptions` dijadikan konstanta modul (bukan penyebab bug, tapi identitas stabil tetap benar) |
+| `web/e2e/auth.spec.ts` | +tes regresi "logout langsung ke login + login lagi tanpa reload"; assertion heading 'Hari Ini' → `exact: true` (sebelumnya longgar — "Transaksi hari ini" ikut match, flaky); **tes "password salah" dipindah ke akhir** + komentar (delay-progresif limiter men-429 login tes setelahnya) |
+
+**Validasi (aktual):** typecheck/lint bersih, unit 46/46, `build:check` 133.5 kB < 150; probe live:
+logout → form login muncul seketika di `/masuk` dan RELOGIN tanpa reload bekerja; **e2e 4/4**
+(mobile-chrome, user sekali-pakai); suite visual 20/20. Semua user drill `@invalid.local` + sesi
+dihapus (`users` = 1 pemilik).
+
+**Belum di-commit.**
+
+## 2026-10-27 — Revisi UI 3 halaman per mockup `sample/UI/`
+
+User: implementasikan tampilan login, transaksi, dan AI Insights sesuai 3 gambar mockup.
+
+| Halaman | Perubahan |
+|---|---|
+| **Login** (`login-page.tsx`) | Hero `sky-gradient` + lingkaran putih ikon Wallet + judul + tagline + **kurva SVG** tepi bawah (fill `bg-app`); field rounded-full putih (`bg-bg-surface shadow-soft`) dengan ikon prefix Mail/Lock + placeholder "Masukkan …Anda" + **toggle mata** (Eye/EyeOff); tombol `size="full"` + glow; "Lupa password?" tetap. **DEVIASI disengaja:** "Belum punya akun? Daftar sekarang" DILEWATKAN — tidak ada fitur signup (single-owner) → akan jadi link mati. `useThemeColor('#0DB1E8')` |
+| **Transaksi** (`transactions-page.tsx`) | `PageShell` → hero `hero-gradient h-[212px]` + komponen baru `HeroHeader` (nama + Kamera + avatar) + `HeroTitle`; search putih overlap tepi hero; kartu totals lama → **"Ringkasan Filter"** (`[data-qa="filter-summary"]`): grid `1fr/1.1fr/1.25fr` ber-sekat — ↑Pemasukan (mint), ↓Pengeluaran (panah merah), Selisih **pill** (red-100/mint-100); `rangeLabel` di-extract (trigger + kartu); theme-color biru |
+| **AI Insights** (`insights-page.tsx`) | Header kecil → hero `h-[300px]` + `HeroHeader` (sparkle onHero tetap `data-qa="header-icon"`, self-link) + `HeroTitle` + subtitle baru `insights.heroSubtitle`; kartu Smart Money **melayang overlap hero** + badge Sparkles + **ilustrasi chart SVG dekoratif** (aria-hidden); subtitle suggestion → **pill berwarna per-tone** (`PILL_TONES`); theme-color biru |
+| Baru | `web/src/components/layout/hero-header.tsx` (`HeroHeader` + `HeroTitle`; Hari Ini tidak disentuh) |
+
+**Bug render ditemukan via screenshot (diperbaiki):** (1) form login `-mt-10` tertutup kurva (hero `relative` melukis di atas sibling non-positioned) → `relative z-10`; (2) subtitle Transaksi terpotong search (`-mt-9`→`mt-2`) & pill Selisih terpotong (kolom 3 dilebarkan + `text-sm`); (3) e2e `getByLabel('Password')` (substring) menabrak aria-label tombol mata → `{ exact: true }` di 13 tempat pada `auth.spec.ts`.
+
+**Validasi (aktual):** typecheck 0 error, lint bersih, unit **46/46**, `build:check` **133.6 kB < 150**, suite visual **20/20** (assertion `insight-card.y` 96→**188**±8 — diukur dari desain baru), **e2e 4/4** stack live user sekali-pakai (login form baru → home → pengaturan → logout → relogin). Screenshot ketiga halaman dibaca & dicocokkan ke mockup. `web/dist` segar. User drill dihapus (`users`=1).
+
+**Belum di-commit.**
+
+**Susulan (27-10):** hero login diganti gradasi diagonal — token baru `--login-hero-gradient`
+(165deg #0db1e8→#a9e0f6; bagian bawah sengaja tetap biru terang agar kurva `fill-bg-app` terbaca)
++ utilitas `login-hero-gradient` di `index.css`; `sky-gradient` tetap dipakai Goals.
+Typecheck/lint bersih, visual 20/20, screenshot login diinspeksi ulang.
+
+**Susulan 2 (27-10, transaksi vs mockup):** dua selisih diperbaiki — (1) hero jadi alur normal
+(`hero-gradient pb-8` + PageContainer `-mt-8`): search bar kini memotong tepi hero (setengah di
+atas biru) seperti mockup, bukan melayang di bawahnya; (2) setiap baris transaksi diberi
+`IconCircle size 40` (tone neutral) dengan `categoryIcon(categoryName)` (fallback CircleDollarSign —
+persis lingkaran $ di mockup). Screenshot diinspeksi: cocok; visual 20/20 (termasuk overflow
+320–1440), unit 46/46, build 133.5 kB. Deviasi tersisa disengaja: subtitle wrap 2 baris pada 390px
+(token tipografi normatif) dan baris ke-3 mockup tanpa ikon (inkonsistensi mockup — kami konsisten
+berikon).
+
+**Susulan 3 (27-10, "harus sama persis"):** disamakan penuh ke mockup — (a) token + utilitas baru
+`--hero-edge-gradient` / `hero-edge-gradient` (biru nyaris solid dengan TEPI BAWAH TEGAS, tanpa
+fade ke bg-app) dipakai hero Transaksi sehingga tepi memotong search bar persis mockup; (b) search
+pill jadi `bg-bg-muted` abu (bukan putih shadow) + `mt-3` jarak dari subtitle; (c) baris transaksi
+`py-3.5`, judul `font-semibold`, nominal `text-row-title font-semibold`, gap list `gap-4`, skeleton
+`h-[68px]` — ritme & tipografi sama. Capture 430×932 (device mockup) diinspeksi mata: cocok.
+Typecheck/lint bersih, unit 46/46, visual 20/20, build 133.5 kB.
+
+**Insiden terkait (27-10, user: "tampilan blank"):** salah satu `build:check` pada batch ini gagal
+tanpa terdeteksi (output di-pipe ke grep → exit code pipeline selalu 0) meninggalkan
+`web/dist/index.html` menunjuk hash aset yang sudah hilang (`dist/assets` kosong, semua 404 via
+Caddy) → layar putih di `http://localhost`, padahal suite visual/e2e hijau karena memakai DEV
+server 5173. Diagnosa: curl index + status tiap `/assets/*`. Perbaikan: `pnpm build:check` ulang
+(exit 0, 133.5 kB) — semua aset 200; verifikasi end-to-end terhadap BUNDLE PRODUKSI via headless
+(login → home → transaksi, user drill lalu dihapus, `users`=1; hanya 401 /me pre-login yang
+diharapkan). Jebakan terdokumentasi di `known-issues.md` (Environment notes).
+
+**Susulan 4 (27-10, "login harus sama persis"):** lima selisih ditutup — (1) judul satu baris via
+`text-[clamp(22px,7.3vw,34px)] whitespace-nowrap` (token display 38px memaksa wrap; deviasi sadar
+dari token demi fidelitas mockup — tetap satu baris di 320/390/430); (2) `--login-hero-gradient`
+tetap saturasi (stop pucat #6ecbf0/#a9e0f6 dibuang → #0db1e8→#22b5ea→#3cc4f0); (3) ikon mata
+default = EyeOff (silang) sesuai mockup; (4) form tidak lagi `-mt-10` menimpa kurva → `pt-6`
+berjarak di bawah kurva; (5) "Masuk" & "Lupa password?" `font-semibold`. Diverifikasi pada BUNDLE
+PRODUKSI via Caddy: screenshot 430 & 390 diinspeksi mata (cocok mockup), semua aset 200, build
+exit 0 dicek langsung, unit 46/46, visual 20/20, e2e 4/4 (login→home→pengaturan→logout→relogin
+live), user drill dihapus (`users`=1). "Daftar sekarang" tetap sengaja tidak dibuat (tanpa signup).
+
+## Backend coverage pass (2026-10-28) — "unit test sampai maksimal 100%"
+
+Permintaan: lengkapi tes backend sampai coverage maksimal. Hasil terukur (bukan klaim):
+
+- **JaCoCo 0.8.13 dipasang di `api/pom.xml`** (`prepare-agent` + `report` + `check` pada fase
+  verify). Baseline sebelum: **LINE 2186/2728 = 80,1%; BRANCH 691/1047 = 66,0%**. Sesudah:
+  **LINE 2686/2696 = 99,63%; BRANCH 1026/1047 = 97,99%** — `mvn verify` kini GAGAL bila kode baru
+  tanpa tes menurunkan rasio di bawah gate `jacoco.line.minimum=0.996` / `jacoco.branch.minimum=0.979`.
+- `api/lombok.config` baru: `lombok.addLombokGeneratedAnnotation = true` → accessor Lombok
+  tersaring otomatis dari laporan (entitas di sini ditulis manual, jadi sisanya tetap dites).
+- Suite API **167 → 402 tes** (`cd api && mvn -B -ntp clean verify`, BUILD SUCCESS, Docker
+  Desktop 29.6.1 + JDK 21.0.9). Kelas baru (`*UnitTest` = murni tanpa Spring context):
+  `cli/CliCommandRunnerTest` (20, via seam baru), `common/GlobalExceptionHandlerTest` (14) +
+  `ConvertersTest` (7) + `WebConfigTest` (4), `user/UserUnitTest` (9), `auth/AuthUnitTest` (3) +
+  `LoginRateLimiterUnitTest` (9) + `PasswordResetServiceUnitTest` (4),
+  `config/ConfigJdbcAndCsrfUnitTest` (6) + `HstsEnabledFlowTest` (1, context kedua hsts=true),
+  `receipt/ReceiptParserBranchTest` (52, matriks cabang), `ReceiptImagePreprocessorTest` (14),
+  `TesseractTextExtractorTest` (8), `ReceiptScanServiceUnitTest` (14, best-of dua pass dgn PNG asli),
+  `observability/ObservabilityUnitTest` (5), `export/ExportImportUnitTest` (9) +
+  `ImportScenariosFlowTest` (26 skema import via HTTP), `closing/ClosingExcelWriterTest` (2) +
+  `ClosingEdgeFlowTest` (4), `category/CategoryEdgeFlowTest` (5),
+  `transaction/TransactionCursorFlowTest` (7: keyset 6 sort + cursor rusak),
+  `summary/SummaryEdgeFlowTest` (2), `today/TodayEdgeFlowTest` (1), `budget/BudgetUnitTest`,
+  `category/CategoryUnitTest`, `transaction/TransactionUnitTest`, + basis `WebFlowTestBase`
+  (helper login/CSRF untuk alir web).
+- **Perubahan produksi kecil, perilaku identik:** (1) `CliCommandRunner` seam
+  `terminate()`/`passwordFromEnvironment()`/`readConsolePassword()` + `exit()` package-private agar
+  CLI dapat dites tanpa mematikan JVM; (2) `ImportService` tiga ternary
+  `? throwUnprocessable(...)` → `if (...) throw ...` — **temuan teknis**: cabang ternary yang
+  memanggil method always-throw tidak pernah tercatat JaCoCo (probe setelah invoke statis tidak
+  sempat tereksekusi); helper `throwUnprocessable` dihapus. Kontrak tidak berubah
+  (`docs/openapi.json` hanya membawa diff ocrText dari item queue 22 yang memang belum di-commit).
+- **Bug perilaku terkuak (TIDAK diubah):** akun `disabled_at` saat login menerima
+  "Email atau password salah", bukan "Akun dinonaktifkan" — `PetPrincipal.isAccountNonLocked()`
+  memakai flag enabled yang sama sehingga `DaoAuthenticationProvider` melempar `LockedException`
+  lebih dulu; cabang `DisabledException` di `AuthService` hanya hidup via mock. Tes flow
+  (`AuthEdgeFlowTest.disabledAccountCannotLogin`) mengunci perilaku AKTUAL; keputusan produk
+  (biarkan generik / pisahkan flag) masuk daftar antrean README.
+- **Sisa uncovered yang disengaja (10 baris / 21 branch — semua defensif, tak terjangkau tanpa
+  mock statis atau refactor):** catch `NoSuchAlgorithmException` SHA-256 (PasswordResetService
+  109-110); `ReceiptParser` 187 (blank-check mendahului), 548 (ekor `confusable` setelah
+  digitSimilar), 608 (ambiguitas `taxDerived` — dua tarif tak mungkin jatuh dalam rentang
+  parsial ≤100); `ClosingService` 260 (tie-break komparator dicegah `unique (user_id,type,name_key)`);
+  `CliCommandRunner` 190-191 (`terminate()` = System.exit) + cabang console interaktif;
+  `ReceiptScanService` 66-67 (createTempFile kedua gagal IO); guard `total>0` SummaryService (3
+  branch); exhaust loop histogram Preprocessor (3); switch sintetis TransactionService (1);
+  aggregate SQL tak pernah kosong (TodayService 94); `ApiError.of(3-arg, null)` (1).
+- Tes timeout/interupsi Tesseract lintas-OS memakai sumber `Hold.java` satu-file (menutup
+  stdout/stderr lalu sleep) — deterministik di Windows dan Linux tanpa biner tesseract; skrip
+  echo/exit memakai pembungkus `.bat`/`.sh` sesuai OS.
+
+## Efek loading ala `sample/loading/loading81.gif` (2026-10-28)
+
+Permintaan: efek loading dengan animasi seperti gif (spinner 12 spoke pil dengan ekor pudar).
+Dipilih **reproduksi CSS murni, bukan file gif** — themable via token (`--primary-500`), tajam di
+semua DPI, tanpa aset biner, dan patuh aturan "design tokens only".
+
+- `web/src/styles/index.css`: komponen `.spoke-loader` (var `--spoke-size` mengontrol ukuran;
+  spoke = pil `1/9` lebar, `1/3` tinggi, radius 9999px, `background: var(--primary-500)`) +
+  `@keyframes spoke-fade` (opacity 1 → 0.15, 1s linear infinite) + override
+  `prefers-reduced-motion: animation: none` (menampilkan gradien opacity statis inline).
+- `web/src/components/ui/loader.tsx`: komponen baru `SpokeLoader` (12 `<i>` dengan transform
+  radial + `animation-delay` bergilir → kepala terang berlari searah jarum jam);
+  `FullScreenLoader` (spinner 2.5rem) dan `InlineLoader` (1.25rem) kini memakainya, menggantikan
+  `LoaderCircle animate-spin`. Pemakai `FullScreenLoader` (require-auth, redirect-if-authenticated)
+  otomatis ikut; spinner kecil inline di `scan-page.tsx` dan `RefreshCw` outbox TIDAK diubah
+  (scope sempit).
+
+**Validasi (aktual):** typecheck 0 error, lint bersih, unit **46/46**, `build:check` **133.6 kB
+< 150** (exit 0 dicek langsung). Verifikasi visual: screenshot headless dari CSS hasil build —
+bentuk cocok dengan gif (12 pil + ekor); animasi dipastikan berjalan lewat
+`el.getAnimations()[0].currentTime` (+200 ms per 200 ms) dan opacity fade nyata — dua screenshot
+Playwright pertama tampak identik karena frame deterministik, bukan animasi mati.
+
+**Belum di-commit.**
+
+## Mode tema dark/light/system + riak air (2026-10-28)
+
+Permintaan: mode gelap/terang/sistem dengan animasi pindah mode "seperti air yang berjalan".
+
+- **Token gelap** (`index.css`): blok `.dark` override SEMUA token warna (neutral, chip 100
+  kategori, shadcn mapping, shadow) — brand biru & 500-tone tetap; `color-scheme` light/dark;
+  `--hero-gradient`/`--sky-gradient` versi gelap (stop tengah turun ke navy agar ekor menyatu
+  `--bg-app`). `--motion-duration-theme: 600ms` baru.
+- **Riak air**: View Transitions API — kelas `.theme-anim` dipasang hanya selama transisi;
+  CSS top-level `::view-transition-old/new(root)` (animation none + `mix-blend-mode: normal`,
+  baru di-clip `circle()` yang membesar dari titik klik via `--vt-x/y/r` dipasang imperatif di
+  `<html>`; TANPA fill-mode — clip statis = lingkaran penuh). Fallback: tanpa API / reduced-motion
+  → ganti instan.
+- **Store** `web/src/lib/theme.ts`: mode di localStorage `pet.theme` (default `system`),
+  `useThemeMode()` (useSyncExternalStore), listener `matchMedia` saat system. State tombol ditulis
+  imperatif (`data-active`/`aria-pressed`) DI DALAM callback `startViewTransition` supaya tertangkap
+  snapshot sinkron (render React baru tiba setelahnya) — karena itu warna opsi TIDAK memakai
+  utility `bg-*`/`text-*` (layer utilities mengalahkan components → tidak akan tertimpa aturan
+  `.theme-option[data-active]`).
+- **Anti-FOUC**: `web/public/theme-init.js` (skrip EKSTERNAL — CSP `script-src 'self'` melarang
+  inline) dipasang di `index.html` sebelum `</head>`.
+- **UI**: `features/settings/theme-section.tsx` (kartu "Tampilan", 3 opsi Sun/Moon/Monitor)
+  dirender di settings sebelum kartu Akun; strings `settings.theme` (Indonesian).
+
+**Jebakan ditemukan (aktual):** (1) komentar CSS memuat `bg-*/` → `*/` menutup komentar lebih
+awal → Tailwind 500 "Missing opening (" dan app blank (hanya ketahuan lewat respons dev server,
+lint/typecheck tetap hijau); (2) `Invoke-WebRequest localhost:5173` menggantung + `127.0.0.1`
+DITOLAK — vite dev listen IPv6-only, pakai `http://localhost:5173` di skrip Playwright.
+
+**Validasi (aktual):** typecheck/lint bersih, unit **46/46**, `build:check` **133.7 kB < 150**
+(theme-init.js ikut precache, 59 entri), suite visual **20/20** tanpa asersi diubah. Drill
+headless (dev server + stub `/api/v1` — stub catch-all harus mengembalikan ARRAY untuk endpoint
+list, objek merusak `ClosingSection` → error boundary): klik Gelap → `theme-anim` aktif lalu
+tercabut, `.dark` + persist `pet.theme=dark`, screenshot tengah transisi menangkap riak lingkaran
+dari titik klik; reload → `.dark` sudah terpasang saat DOMContentLoaded (anti-FOUC); Sistem dengan
+sistem terang → resolusi terang. Screenshot settings & Hari Ini mode gelap diinspeksi mata.
+
+## Background Transaksi → sky-gradient ala Goals (2026-10-28)
+
+Permintaan: background halaman Transaksi disamakan dengan background Goals. Menggantikan keputusan
+"TEPI BAWAH TEGAS" (`hero-edge-gradient`) pada susulan 3 revisi UI 27-10.
+
+- `transactions-page.tsx`: hero `hero-edge-gradient pb-8` → `sky-gradient relative overflow-hidden
+  pb-8` + `<HeroClouds />` di dasar hero; header+judul dibungkus `relative` agar di atas SVG awan
+  (SVG absolute melukis di atas sibling non-positioned).
+- `hero-header.tsx`: komponen baru `HeroClouds` (SVG elips `var(--bg-surface)` opacity .16–.28 —
+  DEDUPLIKASI dari goals-page yang sebelumnya menulis SVG yang sama inline; goals kini memakai
+  komponen ini, hasil render identik).
+- `index.css`: token + utilitas `--hero-edge-gradient`/`hero-edge-gradient` DIHAPUS (tidak ada
+  pemakai lagi). `sky-gradient` sudah punya varian `.dark` (batch tema hari ini) → hero Transaksi
+  otomatis menyesuaikan di mode gelap.
+
+**Validasi (aktual):** typecheck/lint bersih, unit **46/46**, `build:check` **133.3 kB < 150**
+(turun dari 133.7), suite visual **20/20** (termasuk QA §13 Goals — dedup `HeroClouds` tanpa
+perubahan). Screenshot `smoke-transactions.png` 390px diinspeksi: gradasi langit + awan + search
+overlap terbaca seperti Goals. Catatan: Start-Process cmd untuk dev server background gagal senyap
+di sesi ini (tanpa log) — screenshot diambil dari server milik suite visual (webServer config);
+vite dev listen IPv6-only.
+
+## Re-sync IP LAN untuk akses HP (2026-10-28) — tanpa perubahan kode
+
+User tanya URL HP; IP PC berubah `192.168.1.6` → `192.168.1.19` (DHCP) sejak setup 27-10.
+Gejala host tak terdaftar di `DOMAIN`: **200 dengan body KOSONG** (bukan error) — terdeteksi lewat
+`curl -H "Host: …"` (`.6` = 1237 char, `.19` = 0). Perbaikan: `infra/.env` `DOMAIN` →
+`http://localhost, http://192.168.1.19` (replace regex tanpa menampilkan isi; hanya baris DOMAIN
+yang memuat IP lama), `docker compose up -d caddy`. Verifikasi via `http://192.168.1.19/`:
+SPA 200 (1237 char), `/api/v1/health` 200, `/api/v1/me` 401 + Set-Cookie `XSRF-TOKEN` (mekanisme
+login LAN sudah dibuktikan 27-10 dengan config identik). `deployment.md` diperbarui + saran
+DHCP reservation.
+
+
+
+
+
+
 
 
 

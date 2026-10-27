@@ -16,6 +16,9 @@ Indonesian. Code identifiers are English.
 - Package-by-feature (`auth`, `user`, ...), not layer-by-layer.
 - Domain errors go through `ApiException` factory methods (`notFound`, `conflict`, `unauthorized`,
   `badRequest`, `unprocessable`) — never raw `ResponseStatusException` for business cases.
+  Validation guards use plain `if (x == null) throw ...`, NOT a ternary calling an always-throw
+  helper — JaCoCo can never record the throw arm of `cond ? alwaysThrows() : value` (probe sits
+  after the static invoke), which would break the coverage gate in `api/pom.xml`.
 - Validation: Jakarta annotations on the request record; service-level invariants use explicit
   `throw ApiException...` (e.g. `UserService.validatePassword`, `validateTimezone`).
 - `SecurityContextHolder` is only touched through `CurrentUserService.principal()`.

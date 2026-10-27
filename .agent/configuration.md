@@ -54,6 +54,11 @@ placeholders — fail-fast when unset). The values come from:
 | `CORS_ALLOWED_ORIGINS` | *(empty)* | comma-separated origins; empty = no CORS mapping at all (same-origin via Caddy) |
 | `TESSERACT_BIN` | `tesseract` | `app.receipt.binary` (Scan Struk OCR binary) |
 | `TESSERACT_LANGS` | `ind+eng` | `app.receipt.languages` |
+
+`app.receipt` juga punya literal non-rahasia (bukan env): `psm: "6"` (page-segmentation mode
+Tesseract) dan `debug-return-ocr-text: false` — bila true, respons scan menyertakan `ocrText`
+mentah untuk diagnostik parser (non-prod only; override via
+`APP_RECEIPT_DEBUG_RETURN_OCR_TEXT=true`).
 | `RATE_LIMIT_ENABLED` | `true` | `app.rate-limit.enabled` (M5) |
 | `RATE_LIMIT_IP_PER_MINUTE` | `20` | per-IP login-attempt bucket (M5) |
 | `RATE_LIMIT_EMAIL_PER_WINDOW` | `5` | per-email attempts per fixed 15-minute window (M5) |

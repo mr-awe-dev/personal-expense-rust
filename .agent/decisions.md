@@ -263,6 +263,39 @@ go to a temp file and are deleted in `finally`; nothing is persisted (privacy + 
 *Trade-off:* heuristics beat a real ML receipt API on messy photos; confidence gating keeps bad
 reads from auto-saving. A future paid OCR service can replace `TextExtractor` only.
 
+**Follow-up 2026-10-26 (misread total):** user's real receipt scanned 69.900 instead of 69.300 —
+Tesseract confused `3→9` in the bold "Grand Total" line and `strictAmount = max(...)` blindly
+trusted it (and "Subtotal" also counted as a total candidate). `ReceiptParser` now performs an
+arithmetic cross-check: subtotal (excluded from the max) + fee lines vs the selected total vs
+non-cash payment lines, with a one-digit-confusion rule (`digitSimilar`). Corrects only when
+corroborated (payment agrees with the sum, or exactly one digit differs); never touches larger
+mismatches; skips the sum rule on discount lines. Unit-tested with the exact failing text; the
+limitation of self-consistent multi-line misreads (e.g. synthetic drill 63.008+6.300=69.308) is
+documented. See `api-reference.md` "Receipt parsing".
+
+**Follow-up 2026-10-27 (akurasi end-to-end, user masih salah total di foto asli):** diagnosis
+berbasis teks OCR NYATA (fitur baru `app.receipt.debug-return-ocr-text` + probe terhadap
+`coffee-calf.jpeg`): Tesseract 4.1.1 di jammy membaca bold-thermal "69.300" sebagai 69,900 (psm 6)
+/ "69.00" (psm 4) / 69400 (5.3 raw), label rusak jadi `PBI`/`Aris`/`Oris`. Tiga perbaikan:
+(1) **pra-pemrosesan gambar Java-murni** `ReceiptImagePreprocessor` (scale → grayscale →
+contrast-stretch persentil → mask latar gelap jendela 51px → crop kertas; Sauvola binarization
+DIEVALUASI lalu DIBUANG — terukur merusak digit tebal "== 9.900"; fallback ke asli bila OCR
+preprocessed gagal); (2) runtime image **jammy → noble (Tesseract 5.3.4)**; (3) parser toleran
+label-noise (`pbl?i`, `[aou]ris` — lookbehind `(?<![a-z])` tetap melindungi kata "baris").
+Hasil drill HTTP live dengan foto asli user: `{"amount":69300,"confidence":100,"description":
+"Kopi Calf Jatiwarna"}`. Kedua teks 5.3 (raw & preprocessed) dan ketiga teks 4.1.1 (psm 4/6, proc)
+terkunci sebagai tes unit.
+
+**Koreksi desain 2026-10-27 (kasus BEEPOS `sample/test.jpg`: terdeteksi 51.000, Total sebenarnya
+191.475):** mask-latar-gelap + crop pada preprocessor terbukti MENGHANCURKAN angka di bawah bayangan
+gelap di atas kertas (baris Total foto BEEPOS jadi "-¢" — padahal raw OCR sudah benar dan parser
+sudah memulihkan 191475). Keputusan: preprocessor disederhanakan jadi scale+grayscale+stretch SAJA
+(mask/crop/sauvola dihapus permanen), dan `ReceiptScanService` memakai strategi **best-of**: OCR
+gambar asli (baseline, semantik error tetap) DAN gambar preprocessed, parser memilih hasil
+ber-confidence lebih tinggi — pra-pemrosesan tidak pernah bisa merugikan. Live drill: BEEPOS →
+191475 conf 85 (tanggal "2093" hasil misread ditolak validasi future-date — benar), CALF tetap
+69300 conf 100. Teks OCR asli BEEPOS terkunci sebagai tes unit (API 167/167).
+
 ### D36 — Env config: no inline defaults + `spring-dotenv` reads `api/.env` (2026-10-26)
 `application.yml` placeholders are now **required** (`${DB_HOST}` without `:default`) — fail-fast
 when a value is missing. Local dev gets values from **`api/.env`** (gitignored) via the runtime

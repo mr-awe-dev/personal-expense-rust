@@ -35,7 +35,7 @@ this page documents the currently implemented subset.
 | `DELETE` | `/api/v1/closings/{id}/data` | session | `confirm` query (`HAPUS`, required) | 204; wrong/missing confirm → 400 `CONFIRM_MISMATCH` (missing param → `MALFORMED_REQUEST`); log row kept | `closing/ClosingController.java:59` |
 | `GET` | `/api/v1/export/backup.json` | session | – | 200 `BackupFile` (v1 JSON, `Content-Disposition: attachment; filename=backup_YYYYMMDD.json`) | `export/ExportController.java` |
 | `POST` | `/api/v1/import` | session | `BackupFile` body (same version 1 shape; >10 MiB → 413) | 200 `ImportResult` { categories, transactions, budgets, closings }; malformed JSON → 400 `MALFORMED_REQUEST` | `export/ExportController.java` |
-| `POST` | `/api/v1/receipts/scan` | session | multipart `file` (image ≤10 MB; `app.receipt.max-image-bytes`) | 200 `ReceiptScanResponse` { amount?, date?, description?, confidence } — OCR via Tesseract CLI, image NOT persisted; empty/non-image → 400 `INVALID_IMAGE`; OCR fail/blank text → 422 `RECEIPT_UNREADABLE`; extractor down → 503 `OCR_UNAVAILABLE`; >12 MB part → 413 `PAYLOAD_TOO_LARGE` | `receipt/ReceiptScanController.java` |
+| `POST` | `/api/v1/receipts/scan` | session | multipart `file` (image ≤10 MB; `app.receipt.max-image-bytes`) | 200 `ReceiptScanResponse` { amount?, date?, description?, confidence, ocrText? (hanya saat `app.receipt.debug-return-ocr-text=true`) } — OCR via Tesseract CLI (5.3.4 di image noble); **best-of dua pass**: teks asli vs teks hasil pra-pemrosesan (scale+grayscale+stretch), parser memilih confidence tertinggi — pra-pemrosesan tidak pernah bisa merugikan; image NOT persisted; empty/non-image → 400 `INVALID_IMAGE`; OCR fail/blank text → 422 `RECEIPT_UNREADABLE`; extractor down → 503 `OCR_UNAVAILABLE`; >12 MB part → 413 `PAYLOAD_TOO_LARGE` | `receipt/ReceiptScanController.java` |
 | `GET` | `/api/v1/health` | public | – | 200 `{"status":"UP"}` | `ops/OpsController.java:17` |
 
 \* `/auth/logout` is not in the `permitAll` list, so it requires a session in practice; an
@@ -242,6 +242,23 @@ login and vice versa; the per-IP 20/min bucket is shared. Over-limit messages re
   for slow ops, `monolith_module` from the logger-name segment, `exception` stacktrace).
   `userId` is populated only from the authenticated session. Other profiles log plain text.
 - No trace headers (`traceparent`) are consumed or produced — no Micrometer Tracing in the stack.
+
+## Receipt parsing — koreksi silang aritmatika (2026-10-26)
+
+`ReceiptParser` memvalidasi total terhadap aritmetika internal struk (kasus nyata: Tesseract
+membaca "Grand Total : 69.300" sebagai 69.900 — confusi digit 3↔9 pada font thermal tebal):
+
+- Baris dikumpulkan berlabel: **subtotal** (`sub\s*total` — tidak lagi ikut max kandidat total),
+  **fee** (`pb1|pb2|ppn|pajak|service|charge|tax|vat|administrasi`), **payment non-tunai**
+  (`qris|debit|credit|ovo|gopay|go-pay|shopeepay|dana|linkaja`), dan flag **diskon**.
+- Setelah `amount` terpilih: `sum = subtotal + Σfee` (hanya bila tidak ada baris diskon).
+  `amount` dikoreksi ke `sum` bila sum terkoroborasi baris payment ATAU berbeda tepat satu digit
+  dengan amount (`digitSimilar`); jika tidak ada korelasi sum, baris payment yang beda-satu-digit
+  dari amount tetap bisa mengoreksi. `validated` (sum==amount / payment==amount) menaikkan
+  confidence +10.
+- Mismatch >1 digit tidak pernah disentuh (bisa jadi memang tip/layanan sungguhan).
+- Keterbatasan yang diterima: misread sistematis pada ≥2 baris yang saling konsisten
+  (mis. subtotal & grand total sama-sama "…008") lolos dari koreksi — mayoritas bukti mendukung.
 
 ## Authentication & CSRF
 

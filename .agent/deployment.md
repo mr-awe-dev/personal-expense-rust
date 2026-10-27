@@ -20,7 +20,8 @@ Template: `infra/.env.example` → copy to `infra/.env` (gitignored, never commi
 
 - Stage 1: `maven:3.9-eclipse-temurin-21`; dependency layer cached with `dependency:go-offline`;
   `mvn -B -ntp -DskipTests package`.
-- Stage 2: `eclipse-temurin:21-jre-jammy`, non-root user `pet` (uid/gid 1001), app at `/app/app.jar`.
+- Stage 2: `eclipse-temurin:21-jre-noble` (sejak 2026-10-27 — jammy hanya punya Tesseract 4.1.1;
+  noble memberi **Tesseract 5.3.4**), non-root user `pet` (uid/gid 1001), app at `/app/app.jar`.
 - Runtime env: `SPRING_PROFILES_ACTIVE=prod`,
   `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom`.
 - Healthcheck: `curl -fsS http://127.0.0.1:8080/actuator/health` every 30 s (timeout 5 s,
@@ -100,3 +101,22 @@ the Playwright e2e drill with a disposable user.
 - Web: `pnpm dev` → Vite dev server on `http://localhost:5173`, proxying `/api` to
   `PET_API_TARGET` (default `http://localhost:8080`).
 - Compose brings up db + api + caddy (+ backup) for a closer-to-production local stack.
+
+### Accessing the local stack from a phone (same Wi-Fi) — set up 2026-10-27, IP re-synced 2026-10-28
+`localhost` on a phone = the phone itself → "connection refused" (this was the user's actual issue).
+To open the app from a phone use the PC LAN IP (currently `http://192.168.1.19`; the PC had
+`192.168.1.6` when first set up — DHCP moved it, and a stale `DOMAIN` shows as **HTTP 200 with an
+EMPTY body**, not an error) — requires:
+1. `infra/.env`: `DOMAIN=http://localhost, http://192.168.1.19` (Caddy site addresses are
+   comma-separated **with a space** — without the space Caddy crash-loops: "Site addresses cannot
+   contain a comma"); `SESSION_COOKIE_SECURE=false` (Secure cookies are not sent over plain http to
+   a LAN IP; localhost is exempt as a trustworthy origin).
+2. Windows Defender Firewall inbound rule for TCP 80 (needs admin):
+   `netsh advfirewall firewall add rule name="personal-expense-http-80" dir=in action=allow protocol=TCP localport=80`
+3. `docker compose up -d caddy api` after editing `.env`.
+Verified 2026-10-28: `http://192.168.1.19/` serves the SPA (1237-char body), `/api/v1/health` 200,
+`/api/v1/me` 401 + `XSRF-TOKEN` issued via the LAN host (login + `/me` 200 with the session cookie
+was proven on 2026-10-27 on the identical config). **Before real (sslip.io) deployment, revert
+`SESSION_COOKIE_SECURE=true`** and set `DOMAIN` back to the public name. Backup of the pre-change
+env exists at `infra/.env.bak-phone` (gitignored). Consider a DHCP reservation for the PC so the
+phone URL stops changing.

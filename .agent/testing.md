@@ -15,6 +15,7 @@
 | API format | `mvn spotless:apply` | google-java-format AOSP |
 | OpenAPI export | `mvn verify` inside `api/` (profile `openapi`) | Writes `docs/openapi.json` |
 | Client regeneration | `pnpm --filter @pet/web api:generate` | Orval, reads `docs/openapi.json` |
+| API coverage | included in `mvn verify` | JaCoCo 0.8.13: `prepare-agent` + `report` + `check` (gate 0.996 line / 0.979 branch, `api/target/site/jacoco/`) |
 
 ## Test inventory
 
@@ -127,6 +128,47 @@ sekali bila browser belum terpasang).
   absent from JSON (`non_null`).
 
 Suite total as of 2026-10-25: **125 tests** (`mvn -B -ntp verify` inside `api/`, BUILD SUCCESS).
+
+### API coverage batch (2026-10-28) — suite now **402 tests**
+
+JaCoCo added to `api/pom.xml` (`prepare-agent` + `report` + `check`, gate properties
+`jacoco.line.minimum=0.996` / `jacoco.branch.minimum=0.979` — set to the ACTUAL achieved
+ratios LINE 2686/2696 = 99.63%, BRANCH 1026/1047 = 97.99%, so new untested code fails the
+build). Baseline before the batch: 80.1% line / 66.0% branch. `api/lombok.config`
+(`lombok.addLombokGeneratedAnnotation = true`) filters Lombok accessors from the report.
+
+New pure-unit classes (no Spring context): `cli/CliCommandRunnerTest` (20; production gained
+testability seams `terminate`/`passwordFromEnvironment`/`readConsolePassword` — behavior kept),
+`common/GlobalExceptionHandlerTest` (14, direct handler calls + standalone MockMvc),
+`common/ConvertersTest` (7), `common/WebConfigTest` (4), `user/UserUnitTest` (9),
+`auth/AuthUnitTest` (3), `auth/LoginRateLimiterUnitTest` (9),
+`auth/PasswordResetServiceUnitTest` (4), `config/ConfigJdbcAndCsrfUnitTest` (6, includes
+reflection into the private `SecurityConfig$CsrfCookieFilter`),
+`receipt/ReceiptParserBranchTest` (52 branch matrix incl. reflection on `parseInt`/`confusable`),
+`receipt/ReceiptImagePreprocessorTest` (14), `receipt/TesseractTextExtractorTest` (8 — fake
+"tesseract" via OS `.bat`/`.sh` echo/exit scripts and a single-file `Hold.java` that closes
+stdout then sleeps: deterministic timeout/interrupt on Windows AND Linux, no tesseract needed),
+`receipt/ReceiptScanServiceUnitTest` (14, best-of two-pass with a real synthesized PNG),
+`observability/ObservabilityUnitTest` (5), `export/ExportImportUnitTest` (9),
+`export/ImportScenariosFlowTest` (26 validation/merge scenarios incl. cross-user ID clashes),
+`closing/ClosingExcelWriterTest` (2, POI-reopen), `closing/ClosingEdgeFlowTest` (4),
+`category/CategoryEdgeFlowTest` (5), `transaction/TransactionCursorFlowTest` (7 — keyset walk
+for all 6 sorts + malformed cursors), `summary/SummaryEdgeFlowTest` (2), `today/TodayEdgeFlowTest`
+(1), `budget/BudgetUnitTest` (2), `category/CategoryUnitTest` (1), `transaction/TransactionUnitTest`
+(3), `auth/AuthEdgeFlowTest` (3), `config/HstsEnabledFlowTest` (1, second context with
+`app.security.hsts-enabled=true`); shared web helper base `com.fastwork.expense.WebFlowTestBase`.
+
+ImportService lost its `throwUnprocessable` ternary helper (rewritten to plain `if (x == null)
+throw ...`): JaCoCo can never record a ternary arm whose method always throws (the probe sits
+after the static invoke). `CliCommandRunner.terminate()` body (`System.exit`) and other listed
+defensive lines are intentionally NOT covered — see pom comment + `task-history.md` "Backend
+coverage pass" for the full justified residual (10 lines / 21 branches).
+
+Behavior locked by `AuthEdgeFlowTest.disabledAccountCannotLogin`: a disabled account gets the
+GENERIC "Email or wrong password" message, because `PetPrincipal.isAccountNonLocked()` shares the
+enabled flag → Spring throws `LockedException` before `DisabledException` can surface; the
+"Akun dinonaktifkan" branch of `AuthService` only lives under mocks (product decision pending —
+see README queue).
 
 ## CI (`.github/workflows/ci.yml`)
 

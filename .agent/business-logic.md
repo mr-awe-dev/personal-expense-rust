@@ -48,6 +48,12 @@ Two sources are distinguished below: **Implemented** (verified in source) and **
   path `/`, 30-day timeout, stored server-side in PostgreSQL (`SPRING_SESSION`).
 - Session fixation protection changes the session id on login.
 - Logout invalidates the session server-side; the old cookie then yields 401 on `/api/v1/me`.
+- Client-side logout (`auth-provider.tsx`): after `POST /auth/logout`, uses
+  `queryClient.resetQueries()` (refetches active queries → `/me` 401) + `clearPersistedCache()` —
+  **never `queryClient.clear()`**, which destroys queries under mounted observers without
+  notification and froze `AuthProvider` on stale "authenticated" data (2026-10-27 bug: login page
+  bounced to `/` and the UI stuck showing TodayPage's 401 card). `status` also treats a 401
+  `meQuery.error` as anonymous even when stale data is retained by react-query on error.
 - CSRF: the `XSRF-TOKEN` cookie (readable by JS) must be echoed in the `X-XSRF-TOKEN` header for
   every unsafe method. The server accepts the raw cookie value (custom
   `SpaCsrfTokenRequestHandler`), not Spring's XOR-masked token.
