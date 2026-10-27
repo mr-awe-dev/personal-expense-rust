@@ -286,51 +286,54 @@ Ordered; re-verify against source before acting on any item.
  21. ~~**Commit the motion-system batch**~~ — **Done** (2026-10-26): `5eec754` (web).
      `animation-smooth.md` — token `--motion-*`, entrance dialog/toast, frame pacing terukur.
      Tervalidasi sebelum commit: API 158/158; web 46/46 unit + 20/20 visual + build 133.4 kB.
-22. **Commit the receipt-parser fix** — **Pending user approval** (2026-10-26/27): koreksi silang
+22. ~~**Commit the receipt-parser fix**~~ — **Done** (2026-10-28, `3800584` api + `59d1913` web +
+     `b9fb8c1` docs, pushed): koreksi silang
      aritmatika total struk + (27-10) akurasi end-to-end: `ReceiptImagePreprocessor` (grayscale +
      stretch; Sauvola & mask-latar dibuang — mask menghancurkan angka di bawah bayangan, kasus
      BEEPOS), service **best-of dua pass** (asli vs preprocessed), Tesseract 4.1.1→5.3.4 (base
      noble), label tolerance `PBI`/`Aris`/`Oris`, properti `app.receipt.psm` + flag debug
      `ocrText`. API **167/167** (+9 tes, termasuk teks OCR foto asli CALF & BEEPOS), web 46/46 +
-     build 133.4 kB, drill live: CALF → 69300/conf100, BEEPOS → 191475/conf85. Belum di-commit.
-     (User juga menghapus file prompt di root — deletion `animation-smooth.md` belum di-stage.)
-23. **Commit the form date wheel sheet** — **Pending user approval** (2026-10-27): tanggal
+     build 133.4 kB, drill live: CALF → 69300/conf100, BEEPOS → 191475/conf85.
+23. ~~**Commit the form date wheel sheet**~~ — **Done** (`59d1913`, 2026-10-28): tanggal
      add/edit transaksi memakai bottom-sheet wheel picker (komponen baru `DateWheelSheet`,
      trigger pill gaya Transaksi; tombol Hari ini/Kemarin tetap). Tervalidasi: web 46/46 unit +
-     20/20 visual + build 133.4 kB + E2E sekali-pakai + screenshot diinspeksi. Belum di-commit.
-24. **Commit the logout fix** — **Pending user approval** (2026-10-27): `logout()` tidak lagi
+     20/20 visual + build 133.4 kB + E2E sekali-pakai + screenshot diinspeksi.
+24. ~~**Commit the logout fix**~~ — **Done** (`59d1913`, 2026-10-28): `logout()` tidak lagi
      `queryClient.clear()` (membekukan observer → UI nyangkut "authenticated" hantu) tapi
      `resetQueries()` + status 401-anonymous; +tes e2e logout/relogin, urutan tes password-salah
-     dipindah (delay limiter). E2e 4/4, visual 20/20, unit 46/46, build 133.5 kB. Belum di-commit.
-25. **Commit the UI-revision batch** — **Pending user approval** (2026-10-27): 3 halaman sesuai
+     dipindah (delay limiter). E2e 4/4, visual 20/20, unit 46/46, build 133.5 kB.
+25. ~~**Commit the UI-revision batch**~~ — **Done** (`59d1913`, 2026-10-28): 3 halaman sesuai
      mockup `sample/UI/` — login (hero melengkung + field berikon + toggle mata + glow; TANPA link
      daftar karena tak ada signup), transaksi (HeroHeader + search overlap + kartu "Ringkasan
      Filter"), AI Insights (hero + kartu featured overlap + dekor chart + pill suggestion);
      komponen baru `hero-header.tsx`; `qa.spec` y-card 96→188; e2e label `{ exact: true }`.
      Susulan 28-10: background Transaksi diganti `sky-gradient` + `HeroClouds` ala Goals
      (`hero-edge-gradient` dihapus) — lihat `task-history.md`.
-     Tervalidasi: unit 46/46, visual 20/20, e2e 4/4 live, build 133.6 kB. Belum di-commit.
-26. **Commit the backend-coverage batch** — **Pending user approval** (2026-10-28): JaCoCo
+     Tervalidasi: unit 46/46, visual 20/20, e2e 4/4 live, build 133.6 kB.
+26. ~~**Commit the backend-coverage batch**~~ — **Done** (`3800584`, 2026-10-28): JaCoCo
      (`api/pom.xml`, gate 0.996/0.979) + `api/lombok.config` + suite API **167 → 402 tes**
      (LINE 80,1% → 99,63%, BRANCH 66,0% → 97,99%; sisa 10 baris/21 branch terdokumentasi
      tak terjangkau). Perubahan produksi perilaku-identik: seam `CliCommandRunner`, ternary →
      if-throw      `ImportService`. Temuan: akun disabled → pesan generik (LockedException lebih
      dulu; cabang "Akun dinonaktifkan" mati di HTTP — keputusan produk belum diputuskan, lihat
-     `task-history.md` "Backend coverage pass"). Belum di-commit (diri item 22–25).
-27. **Commit the spoke-loader batch** — **Pending user approval** (2026-10-28): efek loading ala
+     `task-history.md` "Backend coverage pass").
+27. ~~**Commit the spoke-loader batch**~~ — **Done** (`59d1913`, 2026-10-28): efek loading ala
      `sample/loading/loading81.gif` direproduksi CSS murni (bukan file gif) — `.spoke-loader` +
      `@keyframes spoke-fade` di `index.css`, komponen baru `SpokeLoader` dipakai
      `FullScreenLoader`/`InlineLoader` (`loader.tsx`). Tervalidasi: typecheck/lint bersih, unit
-     46/46, build 133.6 kB, screenshot + `getAnimations()` memastikan animasi jalan. Belum
-     di-commit (diri item 22–26).
-28. **Commit the theme-mode batch** — **Pending user approval** (2026-10-28): mode
+     46/46, build 133.6 kB, screenshot + `getAnimations()` memastikan animasi jalan.
+28. ~~**Commit the theme-mode batch**~~ — **Done** (`59d1913`, 2026-10-28): mode
      dark/light/system (token `.dark` di `index.css`, store `lib/theme.ts` + localStorage
      `pet.theme`, anti-FOUC `public/theme-init.js` karena CSP `script-src 'self'`, kartu
      "Tampilan" di settings) dengan animasi riak air View Transitions API (`.theme-anim` +
      `@keyframes theme-water` clip circle dari titik klik). Tervalidasi: typecheck/lint bersih,
      unit 46/46, visual 20/20, build 133.7 kB, drill headless (riak tertangkap screenshot,
      anti-FOUC di DOMContentLoaded). Jebakan `*/` dalam komentar CSS terdokumentasi di
-     `task-history.md`. Belum di-commit (diri item 22–27).
+     `task-history.md`.
+29. ~~**Re-sync IP LAN akses HP**~~ — **Done** (2026-10-28, config-only): IP PC `192.168.1.6` →
+     `192.168.1.19` (DHCP); `DOMAIN` di `infra/.env` disinkronkan + caddy recreate; terverifikasi
+     via `http://192.168.1.19` (SPA + health + cookie CSRF). Gejala host lama: 200 body KOSONG.
+     `deployment.md` diperbarui; saran DHCP reservation.
 
 ## Required task workflow
 

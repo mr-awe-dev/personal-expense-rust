@@ -84,8 +84,8 @@ Memory is a guide, not a substitute for verifying the current source.
 ## Mandatory workflow
 
 1. Read `.agent/README.md` and the memory docs relevant to the task; verify any memory claim that
-   affects the work against current source/config. Record queue items 22–25 there are uncommitted
-   working-tree changes — do not revert them by accident.
+   affects the work against current source/config. Queue items 22–29 are committed and pushed
+   (2026-10-28: `3800584` api, `59d1913` web, `b9fb8c1` docs); nothing is pending in the tree.
 2. Scope the request; implement narrowly; no unrelated refactors or speculative abstractions.
 3. Validate with the real commands above; report only what was actually run, with real results.
 4. After meaningful changes, update the affected `.agent/*.md` so memory matches the final source
