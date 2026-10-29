@@ -39,6 +39,14 @@ serves it with nginx. Local `docker build` and runtime `/`, `/transaksi`, `/favi
 `/api/v1/health` all returned 200 on 2026-10-30. Remember: SnapDeploy builds the **pushed** repo,
 so the Dockerfile and lockfile must be committed/pushed.
 
+### SnapDeploy web container crashed with `java: not found`
+A custom Start Command `java -jar target/*.jar` was set on the **web** container. The root
+Dockerfile is an nginx image for the Vite SPA: no JDK and no Maven jar. The image now declares
+`CMD ["nginx", "-g", "daemon off;"]`; leave SnapDeploy's Start Command empty (or use that nginx
+command). Java belongs to a **separate API container**, not the web container. The existing
+`infra/docker/api.Dockerfile` is built with the repo root as context for Compose; a SnapDeploy API
+container with root directory `api/` would need a dedicated `api/Dockerfile`.
+
 ## Resolved during the M2 implementation pass (2026-10-24)
 
 Calibration fixes confined to **test code** (the shipped implementation tests passed after them):

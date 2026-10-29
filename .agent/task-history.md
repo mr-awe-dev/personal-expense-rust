@@ -1440,9 +1440,12 @@ started Neon-backed API. No application behavior changed.
 | container `-e API_ORIGIN=http://host.docker.internal:8080` | `/` 200, `/transaksi` 200 (SPA fallback), `/favicon.svg` 200, `/api/v1/health` 200 |
 | `curl http://localhost:8080/actuator/health` | `{"status":"UP"}` (API started against the Neon `api/.env`) |
 
-**Committed/pushed:** `eab2c3c fix(deploy): add SnapDeploy web Dockerfile` and
-`d110c22 fix(deploy): honor platform PORT in web image` (2026-10-30). **Not done:** the SnapDeploy
-build/deploy itself from the dashboard; Neon Realtime wiring/test. Local Neon
+**Committed/pushed:** `eab2c3c fix(deploy): add SnapDeploy web Dockerfile`,
+`d110c22 fix(deploy): honor platform PORT in web image`, and
+`f680e74 fix(deploy): set explicit nginx start command` (2026-10-30). The last commit was prompted
+by a live SnapDeploy crash: a custom Start Command `java -jar target/*.jar` was set on the **web**
+container, whose image is nginx (no JDK). **Not done:** the SnapDeploy API container itself (the
+existing API Dockerfile is Compose-specific); Neon Realtime wiring/test. Local Neon
 `package.json`/lockfile changes remain uncommitted.
 
 

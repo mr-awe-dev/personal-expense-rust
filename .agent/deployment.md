@@ -74,6 +74,10 @@ root `Dockerfile` fixes this:
   set to a different origin, the nginx CSP `connect-src 'self'` also needs widening.
 - `.dockerignore` excludes local `node_modules`, `dist`, `api/target`, Playwright output, and
   `infra/.env*`/backups. It **keeps** `infra/docker/web.nginx.conf.template`.
+- **Do not set a custom Start Command on the web container.** It is an nginx image, not Java; the
+  Dockerfile declares `CMD ["nginx", "-g", "daemon off;"]`. A `java -jar target/*.jar` start
+  command crashes with `java: not found`. Java/Spring Boot is a separate container (root directory
+  `api/`), and the existing `infra/docker/api.Dockerfile` is Compose-specific (repo-root context).
 - Local verification (2026-10-30): `docker build -t pet-web-snapdeploy-test .` passed; runtime
   checks `/` 200, `/transaksi` 200, `/favicon.svg` 200, `/api/v1/health` 200 through the proxy.
 - SnapDeploy builds the pushed branch, not this working tree: commit `Dockerfile`,
