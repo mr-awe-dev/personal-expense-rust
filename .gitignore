@@ -48,3 +48,4 @@ docs/openapi.json.tmp
 # web/src/api/generated/ sengaja ikut di-commit: CI membandingkan hasil
 # `pnpm api:generate` dengan hasil yang tersimpan dan gagal bila ada drift.
 web/tests/visual/out/
+.neon
