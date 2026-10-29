@@ -21,7 +21,8 @@ RUN pnpm --filter @pet/web build
 FROM nginx:1.27-alpine AS runtime
 
 ENV API_ORIGIN=http://127.0.0.1:8080 \
-    NGINX_ENVSUBST_FILTER=API_ORIGIN
+    PORT=80 \
+    NGINX_ENVSUBST_FILTER=API_ORIGIN|PORT
 
 COPY infra/docker/web.nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/web/dist /usr/share/nginx/html
