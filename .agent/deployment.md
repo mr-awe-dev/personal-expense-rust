@@ -47,6 +47,39 @@ Template: `infra/.env.example` → copy to `infra/.env` (gitignored, never commi
 - Everything else: `Cache-Control: no-cache`, `X-Content-Type-Options`, `X-Frame-Options: DENY`,
   `Referrer-Policy: no-referrer`, a strict CSP, and `try_files {path} /index.html` (SPA fallback).
 
+## SnapDeploy web image (root `Dockerfile`, added 2026-10-30)
+
+SnapDeploy builds the repository from its root. Without a root Dockerfile it generates one, but
+that generated build ran `pnpm run build` before `web/package.json` reached the install layer:
+`web/node_modules` was empty and `tsc` was missing
+(`ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL @pet/web@0.0.1 build: tsc -b && vite build`). The committed
+root `Dockerfile` fixes this:
+
+- Build stage `node:22-alpine`: `corepack prepare pnpm@10.15.0`; copy `package.json`,
+  `pnpm-lock.yaml`, `pnpm-workspace.yaml`, and **`web/package.json` before** `pnpm install
+  --frozen-lockfile` (dev deps included for `tsc`); then copy `web/` and run
+  `pnpm --filter @pet/web build`.
+- Runtime `nginx:1.27-alpine`: serves `/usr/share/nginx/html` from `web/dist`; SPA fallback to
+  `index.html`; immutable caching for `/assets/*` and `/icons/*`; no-cache for `sw.js` and
+  `manifest.webmanifest`.
+- `infra/docker/web.nginx.conf.template` proxies `/api/*` and `/actuator/*` to `API_ORIGIN`
+  (runtime env, default `http://127.0.0.1:8080`), sets `Host` to the API origin (so a PaaS edge
+  routes to the API), and forwards `X-Forwarded-*` (an incoming `X-Forwarded-Proto: https` from
+  the platform is preserved). Set `API_ORIGIN` to the reachable API origin
+  (scheme + host + optional port, **no path**, for example `https://api.example.com`); keep it
+  unset/empty only if the API is not deployed yet. The browser still sees one origin; if the API
+  sets `CORS_ALLOWED_ORIGINS`, include the web origin. The proxy is preferred over setting
+  `VITE_API_BASE_URL`, because session/CSRF cookies stay on the web origin.
+- `VITE_API_BASE_URL` is declared as a build arg and forwarded to Vite (empty by default). If it is
+  set to a different origin, the nginx CSP `connect-src 'self'` also needs widening.
+- `.dockerignore` excludes local `node_modules`, `dist`, `api/target`, Playwright output, and
+  `infra/.env*`/backups. It **keeps** `infra/docker/web.nginx.conf.template`.
+- Local verification (2026-10-30): `docker build -t pet-web-snapdeploy-test .` passed; runtime
+  checks `/` 200, `/transaksi` 200, `/favicon.svg` 200, `/api/v1/health` 200 through the proxy.
+- SnapDeploy builds the pushed branch, not this working tree: commit `Dockerfile`,
+  `.dockerignore`, and the nginx template together. Keep `package.json` and `pnpm-lock.yaml` in
+  sync for `--frozen-lockfile`.
+
 ## TLS / domain
 
 No real domain yet (spec §12). The placeholder is an `sslip.io` hostname (e.g.

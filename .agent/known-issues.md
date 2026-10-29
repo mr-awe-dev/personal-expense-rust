@@ -27,6 +27,18 @@ every endpoint returned the correct 200/401. **Prevention:** keep the foreign pr
 database name; the published 5433 port is the likely ingress — remove it (`infra/docker-compose.yml`
 `db.ports`) if GUI access to this DB is not needed.
 
+## Resolved on 2026-10-30
+
+### SnapDeploy generated Dockerfile failed with `tsc: not found`
+SnapDeploy auto-generated a Dockerfile that ran the root `build` script (`pnpm --filter @pet/web
+build`) before `web/package.json` was copied, so `web/node_modules` was empty and `tsc` was
+missing (`ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL @pet/web@0.0.1`). The generated install also excluded
+dev dependencies. *Fix:* a committed root `Dockerfile` copies all pnpm workspace manifests
+(including `web/package.json`) before `pnpm install --frozen-lockfile`, builds `web/dist`, and
+serves it with nginx. Local `docker build` and runtime `/`, `/transaksi`, `/favicon.svg`, and
+`/api/v1/health` all returned 200 on 2026-10-30. Remember: SnapDeploy builds the **pushed** repo,
+so the Dockerfile and lockfile must be committed/pushed.
+
 ## Resolved during the M2 implementation pass (2026-10-24)
 
 Calibration fixes confined to **test code** (the shipped implementation tests passed after them):

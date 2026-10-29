@@ -1412,6 +1412,38 @@ SPA 200 (1237 char), `/api/v1/health` 200, `/api/v1/me` 401 + Set-Cookie `XSRF-T
 login LAN sudah dibuktikan 27-10 dengan config identik). `deployment.md` diperbarui + saran
 DHCP reservation.
 
+## SnapDeploy web build + Neon local wiring (2026-10-30)
+
+**Scope:** fix the SnapDeploy production build failure for the Vite SPA and verify the separately
+started Neon-backed API. No application behavior changed.
+
+- **SnapDeploy failure:** generated Dockerfile ran `pnpm run build` at the repo root before
+  `web/package.json` was present in the install layer → `web/node_modules` empty, `tsc: not found`
+  (`ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL @pet/web@0.0.1`). Root scripts/build chain:
+  `pnpm --filter @pet/web build` → `tsc -b && vite build`.
+- **Fix:** new root `Dockerfile` (node:22-alpine + corepack/pnpm 10.15.0, copy root manifests +
+  `web/package.json`, `pnpm install --frozen-lockfile` with dev deps, build `web/dist`, runtime
+  nginx:1.27-alpine), new `.dockerignore`, and `infra/docker/web.nginx.conf.template` with SPA
+  fallback + `/api/*`/`/actuator/*` proxy via runtime `API_ORIGIN` (default
+  `http://127.0.0.1:8080`). `VITE_API_BASE_URL` is accepted as a build arg (empty by default so the
+  same-origin nginx proxy is used).
+- **Neon local wiring (uncommitted, gitignored config):** `api/.env` now uses the Neon project
+  host `ep-curly-hill-a1zh0u43.ap-southeast-1.aws.neon.tech`, db `neondb`, user `neondb_owner`
+  (password not stored in memory). Direct psql check returned `neondb|neondb_owner`. Root
+  `package.json`/`pnpm-lock.yaml` gained `@neon/config` + `@neon/env` from `neon init`; `.neon` is
+  gitignored. `neon deploy` remains blocked by missing CLI auth (no `.env.local`).
+
+**Validation (actual)**
+| Command / check | Result |
+|---|---|
+| `docker build -t pet-web-snapdeploy-test .` | passed; inside image `pnpm --filter @pet/web build` → `✓ built in 747ms`, PWA 58 entries |
+| container `-e API_ORIGIN=http://host.docker.internal:8080` | `/` 200, `/transaksi` 200 (SPA fallback), `/favicon.svg` 200, `/api/v1/health` 200 |
+| `curl http://localhost:8080/actuator/health` | `{"status":"UP"}` (API started against the Neon `api/.env`) |
+
+**Committed/pushed:** `eab2c3c fix(deploy): add SnapDeploy web Dockerfile` (2026-10-30,
+`f3080aa..eab2c3c`). **Not done:** the SnapDeploy build/deploy itself from the dashboard; Neon
+Realtime wiring/test. Local Neon `package.json`/lockfile changes remain uncommitted.
+
 
 
 
