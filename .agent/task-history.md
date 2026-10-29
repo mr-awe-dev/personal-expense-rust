@@ -1440,9 +1440,10 @@ started Neon-backed API. No application behavior changed.
 | container `-e API_ORIGIN=http://host.docker.internal:8080` | `/` 200, `/transaksi` 200 (SPA fallback), `/favicon.svg` 200, `/api/v1/health` 200 |
 | `curl http://localhost:8080/actuator/health` | `{"status":"UP"}` (API started against the Neon `api/.env`) |
 
-**Committed/pushed:** `eab2c3c fix(deploy): add SnapDeploy web Dockerfile` (2026-10-30,
-`f3080aa..eab2c3c`). **Not done:** the SnapDeploy build/deploy itself from the dashboard; Neon
-Realtime wiring/test. Local Neon `package.json`/lockfile changes remain uncommitted.
+**Committed/pushed:** `eab2c3c fix(deploy): add SnapDeploy web Dockerfile` and
+`d110c22 fix(deploy): honor platform PORT in web image` (2026-10-30). **Not done:** the SnapDeploy
+build/deploy itself from the dashboard; Neon Realtime wiring/test. Local Neon
+`package.json`/lockfile changes remain uncommitted.
 
 
 

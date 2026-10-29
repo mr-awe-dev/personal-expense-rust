@@ -59,9 +59,9 @@ root `Dockerfile` fixes this:
   `pnpm-lock.yaml`, `pnpm-workspace.yaml`, and **`web/package.json` before** `pnpm install
   --frozen-lockfile` (dev deps included for `tsc`); then copy `web/` and run
   `pnpm --filter @pet/web build`.
-- Runtime `nginx:1.27-alpine`: serves `/usr/share/nginx/html` from `web/dist`; SPA fallback to
-  `index.html`; immutable caching for `/assets/*` and `/icons/*`; no-cache for `sw.js` and
-  `manifest.webmanifest`.
+- Runtime `nginx:1.27-alpine`: listens on `$PORT` (default `80`, overridable by SnapDeploy);
+  serves `/usr/share/nginx/html` from `web/dist`; SPA fallback to `index.html`; immutable caching
+  for `/assets/*` and `/icons/*`; no-cache for `sw.js` and `manifest.webmanifest`.
 - `infra/docker/web.nginx.conf.template` proxies `/api/*` and `/actuator/*` to `API_ORIGIN`
   (runtime env, default `http://127.0.0.1:8080`), sets `Host` to the API origin (so a PaaS edge
   routes to the API), and forwards `X-Forwarded-*` (an incoming `X-Forwarded-Proto: https` from
