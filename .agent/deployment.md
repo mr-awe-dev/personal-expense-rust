@@ -84,6 +84,29 @@ root `Dockerfile` fixes this:
   `.dockerignore`, and the nginx template together. Keep `package.json` and `pnpm-lock.yaml` in
   sync for `--frozen-lockfile`.
 
+## SnapDeploy API container (`api/Dockerfile`, added 2026-10-30)
+
+SnapDeploy's GitHub deploy builds **relative to the container's Root Directory**. A repo-root
+deploy detects the pnpm `package.json` and asks for a Node start command; it does not enter `api/`
+automatically. The API is therefore a **second SnapDeploy container**:
+
+- Root Directory: `api`
+- Dockerfile: `api/Dockerfile` (used as-is; do not set a custom Start Command)
+- Port: `8080`, health check `/actuator/health`
+- Build stage `maven:3.9-eclipse-temurin-21`; runtime `eclipse-temurin:21-jre-noble` with
+  `curl`, Tesseract (`tesseract-ocr`, `-ind`, `-eng`), non-root user `pet`, jar at `/app/app.jar`
+- Env required by `application.yml`: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`,
+  `DB_POOL_MAX`, `DB_POOL_MIN`, `SERVER_PORT=8080`, `SESSION_COOKIE_SECURE=true`,
+  `HSTS_ENABLED=true`, `CORS_ALLOWED_ORIGINS=`, `TESSERACT_BIN=tesseract`,
+  `TESSERACT_LANGS=ind+eng`, and the `RATE_LIMIT_*` values. Use the Neon **direct** host (port
+  5432, no `postgresql://`); do not put a connection string in `DB_HOST`.
+- After the API is healthy, copy its public URL and set it as `API_ORIGIN` on the **web** container.
+- Local validation (2026-10-30): `docker build -t pet-api-snapdeploy-test ./api` passed; container
+  started with `--env-file api/.env` and `GET /actuator/health` returned 200 `{"status":"UP"}`.
+- `infra/docker/api.Dockerfile` remains the Compose build (repo-root context); `api/Dockerfile` is
+  the SnapDeploy/monorepo variant (context `api`). Keep the two in sync when changing Java/runtime
+  dependencies.
+
 ## TLS / domain
 
 No real domain yet (spec §12). The placeholder is an `sslip.io` hostname (e.g.

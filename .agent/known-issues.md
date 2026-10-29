@@ -39,6 +39,13 @@ serves it with nginx. Local `docker build` and runtime `/`, `/transaksi`, `/favi
 `/api/v1/health` all returned 200 on 2026-10-30. Remember: SnapDeploy builds the **pushed** repo,
 so the Dockerfile and lockfile must be committed/pushed.
 
+### SnapDeploy asked for a Node start command when deploying the API
+Cause: the container's Root Directory was the repo root, so SnapDeploy detected the pnpm
+`package.json` (Node workspace) instead of the Spring Boot app. *Fix:* set Root Directory to `api`
+for the API container (the web container keeps the repo root). `api/Dockerfile` now exists so the
+build uses Java 21 + Tesseract directly; leave Start Command empty. Do not select `node index.js`
+or `npm start`.
+
 ### SnapDeploy web container crashed with `java: not found`
 A custom Start Command `java -jar target/*.jar` was set on the **web** container. The root
 Dockerfile is an nginx image for the Vite SPA: no JDK and no Maven jar. The image now declares

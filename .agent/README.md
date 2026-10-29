@@ -334,14 +334,15 @@ Ordered; re-verify against source before acting on any item.
      `192.168.1.19` (DHCP); `DOMAIN` di `infra/.env` disinkronkan + caddy recreate; terverifikasi
      via `http://192.168.1.19` (SPA + health + cookie CSRF). Gejala host lama: 200 body KOSONG.
      `deployment.md` diperbarui; saran DHCP reservation.
-30. ~~**Commit the SnapDeploy web Dockerfile**~~ — **Done** (`eab2c3c` + `d110c22` + `f680e74`,
-     2026-10-30, pushed): root `Dockerfile`, `.dockerignore`,
-     `infra/docker/web.nginx.conf.template`; local `docker build` + runtime checks passed (SPA +
-     `/api/v1/health` 200, including injected `PORT`). The image explicitly runs nginx; do **not**
-     set a `java -jar` Start Command on the web container. The SnapDeploy API container and the
-     dashboard deploy itself were not set up from this machine. Uncommitted local Neon wiring
-     (`@neon/config`, `@neon/env`, `api/.env` → Neon) is tracked separately; `neon deploy` still
-     needs CLI auth.
+30. ~~**Commit the SnapDeploy web Dockerfile**~~ — **Done** (`eab2c3c` + `d110c22` + `f680e74` +
+     `1258ee3`, 2026-10-30, pushed): root `Dockerfile`, `.dockerignore`,
+     `infra/docker/web.nginx.conf.template`, and `api/Dockerfile` for the monorepo API container.
+     Local builds passed: web SPA `/` + `/api/v1/health` 200 (including injected `PORT`), API
+     `/actuator/health` 200. The web image explicitly runs nginx; do **not** set a `java -jar`
+     Start Command on the web container. For the API, set Root Directory `api` and leave Start
+     Command empty. The dashboard deploys themselves were not triggered from this machine.
+     Uncommitted local Neon wiring (`@neon/config`, `@neon/env`, `api/.env` → Neon) is tracked
+     separately; `neon deploy` still needs CLI auth.
 
 ## Required task workflow
 
