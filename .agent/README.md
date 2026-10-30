@@ -342,7 +342,10 @@ Ordered; re-verify against source before acting on any item.
      Start Command on the web container. For the API, set Root Directory `api` and leave Start
      Command empty. The dashboard deploys themselves were not triggered from this machine.
      Uncommitted local Neon wiring (`@neon/config`, `@neon/env`, `api/.env` → Neon) is tracked
-     separately; `neon deploy` still needs CLI auth.
+     separately; `neon deploy` still needs CLI auth. ↴ **Koreksi 30-10 (AGENTS.md pass):** kabelan
+     Neon sudah ter-commit (`f97da12` "[MAIN] - REDEPLOY FRONTEND", package.json/lockfile + root
+     `neon.ts`); yang masih uncommitted hanyalah batch audit-log auth API (AuthService/SecurityConfig
+     + tes). `neon deploy` tetap menunggu CLI auth.
 
 ## Required task workflow
 

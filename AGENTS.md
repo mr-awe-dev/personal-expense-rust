@@ -13,7 +13,12 @@ Memory is a guide, not a substitute for verifying the current source.
 - `docs/` — `Functional_Specification_..._v5_SpringBoot.md` (normative spec),
   `ui-ux-finance-mobile-first.md` (normative visual spec), `openapi.json` (generated — see flow).
 - `infra/` — manual Docker Compose deploy (db + api + caddy + backup); no automated deploy in CI.
+  Root `Dockerfile` (web SPA, nginx runtime) and `api/Dockerfile` are the **SnapDeploy** variants —
+  see Deployment below; they duplicate the Compose `infra/docker/*.Dockerfile` builds.
 - `sample/` — UI mockups driving current page redesigns (untracked).
+- Root `neon.ts` + gitignored `.neon/` + `@neon/config`/`@neon/env` deps come from `neon init`
+  (2026-10-30, CLI auth pending) — they are **not** app runtime wiring; the API still connects via
+  `api/.env` `DB_*` vars.
 - `.agent/` — memory: `testing.md` (validation tables + commands), `known-issues.md` (environment
   gotchas), `configuration.md` (env var names only), `deployment.md`, `coding-conventions.md`,
   `decisions.md`, `task-history.md`.
@@ -63,6 +68,22 @@ Memory is a guide, not a substitute for verifying the current source.
 - Server state via TanStack Query only; no `useEffect` fetching. No `animation-fill-mode:
   both/forwards` on in-page wrappers (breaks dialog stacking under the fixed nav).
 
+## Deployment (SnapDeploy, verified 2026-10-30)
+
+- The web container is an **nginx image** (`Dockerfile` → `nginx -g daemon off;`, serves on `$PORT`):
+  never set a custom Start Command on it — a `java -jar …` start command crashes (`java: not found`).
+- The API is a **second container**: Root Directory `api`, Dockerfile `api/Dockerfile`, leave Start
+  Command empty; health check `/actuator/health`. `DB_*` env comes from the Neon **direct** host
+  (port 5432, no `postgresql://` in `DB_HOST`). After the API is healthy, set its public URL as
+  `API_ORIGIN` on the web container (nginx proxies `/api/*` there — prefer the proxy over
+  `VITE_API_BASE_URL`; cookies stay same-origin).
+- **Two API Dockerfiles:** `infra/docker/api.Dockerfile` (Compose, repo-root context) vs
+  `api/Dockerfile` (SnapDeploy, `api` context). Keep them in sync when changing Java/runtime deps.
+- SnapDeploy builds the **pushed branch**, not this tree: commit `Dockerfile`, `.dockerignore`,
+  and `infra/docker/web.nginx.conf.template` together, and keep `package.json`/`pnpm-lock.yaml`
+  in sync for `pnpm install --frozen-lockfile`.
+- `neon login`/`neon deploy` need human browser auth — do not attempt unattended.
+
 ## Conventions (repo-specific)
 
 - Comments, Javadoc, UI copy and error messages are **Indonesian**; identifiers are English. All
@@ -84,8 +105,9 @@ Memory is a guide, not a substitute for verifying the current source.
 ## Mandatory workflow
 
 1. Read `.agent/README.md` and the memory docs relevant to the task; verify any memory claim that
-   affects the work against current source/config. Queue items 22–29 are committed and pushed
-   (2026-10-28: `3800584` api, `59d1913` web, `b9fb8c1` docs); nothing is pending in the tree.
+   affects the work against current source/config. Check `git status` first — dated queue claims
+   go stale fast (as of 2026-10-30: queue items 22–30 done and pushed, but an API auth
+   audit-logging batch is uncommitted in the tree; the Neon wiring is committed, `f97da12`).
 2. Scope the request; implement narrowly; no unrelated refactors or speculative abstractions.
 3. Validate with the real commands above; report only what was actually run, with real results.
 4. After meaningful changes, update the affected `.agent/*.md` so memory matches the final source

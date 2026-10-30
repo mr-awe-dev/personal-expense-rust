@@ -1462,3 +1462,36 @@ wiring/test. Local Neon `package.json`/lockfile changes remain uncommitted.
 
 
 
+## SecurityConfig logout-ganda + CSP/default vendor (2026-10-30, belum komit)
+
+Masih bagian batch uncommitted audit-log auth. "Error" pada `SecurityConfig.java` bukan compile
+(`mvn test-compile` BUILD SUCCESS) melainkan logika: (1) LogoutFilter Spring aktif untuk URL yang
+sama dengan `POST /api/v1/auth/logout` --> mencegat request sebelum AuthController/
+`AuthService.logout` (audit log + `MDC.remove` tidak pernah jalan); kembali ke
+`.logout(logout -> logout.disable())` -- controller-lah pemilik logout. (2) Default
+`app.security.backend-url` hardcode URL SnapDeploy pribadi --> default kosong + `connect-src`
+hanya diperluas bila non-empty (D36). (3) entri `/api/v1/auth/register` dihapus dari permitAll +
+CSRF-ignore (endpoint tidak ada, tak ada signup). (4) HSTS dibersihkan (disable-lebih-dulu).
+Tervalidasi: `spotless:apply`, `test-compile` BUILD SUCCESS, tes fokus
+`-Dtest=AuthUnitTest,ExpenseApplicationTest` = 18/18 (contextLoads --> filter chain baru sehat).
+Dangling (pre-existing, belum diintervensi): `app.cors.allowed-origins: ${CORS_ALLOWED_ORIGINS}`
+di yml tak dipakai Java siapa pun -- redesign CORS di luar scope "perbaiki error".
+
+## Gerbang JaCoCo pasca-batch audit-log auth (2026-10-30, belum komit)
+
+User lapor `mvn clean install` gagal: BRANCH 0.977 < gate 0.979 (tes 427 hijau semua).
+Akar: batch uncommitted menambah 3 cabang tak-tutup: (1) arm "none" ternary sessionId
+di `AuthService.login` -- DEAD CODE karena `getSession(true)` di atasnya memaksa session ada
+(diangkat langsung, langsung `.getId()`); (2) arm X-Real-IP-kosong di
+`AuthService.resolveClientIp` -- +tes `emptyRealIpHeaderFallsBackToRemoteAddr`;
+(3) arm `true` ternary CSP backend-url di `SecurityConfig.filterChain` -- ternary diekstrak
+ke helper statis `SecurityConfig.cspDirectives` + tes unit
+`cspDirectivesExpandConnectSrcOnlyWhenBackendUrlIsSet` (ConfigJdbcAndCsrfUnitTest);
++tes `loginSuccessWithFreshRequestLogsPlaceholderSessionId` (login sukses SELALU buat
+session -- perilaku terkunci).
+Tervalidasi `mvn clean install` (perintah user): BUILD SUCCESS, tes 430/430, BRANCH
+0.98028 (21/1065) >= 0.979, LINE 0.99645 >= 0.996 -- sisa 21 branch = persis daftar
+21 defensif terdokumentasi (Backend coverage pass). JaCoCo exec per-run: agent
+TRUNCATE destfile tiap build -- analisis coverage harus dibaca dari report build
+terakhir, jangan campur.
+
