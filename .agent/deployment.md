@@ -107,6 +107,35 @@ automatically. The API is therefore a **second SnapDeploy container**:
   the SnapDeploy/monorepo variant (context `api`). Keep the two in sync when changing Java/runtime
   dependencies.
 
+## Cloudflare Pages frontend (Git integration, verified 2026-10-30)
+
+Live: `https://personal-expense-4zg.pages.dev/` (Git integration — push `main` = deploy).
+Backend live: `https://personal-expense-api-44835.containers.snapdeploy.app` (SnapDeploy API
+container, `/actuator/health` = UP, CORS `allowedOriginPatterns` sudah mengizinkan origin Pages
+termasuk subdomain preview `*.personal-expense-4zg.pages.dev` dengan `allowCredentials=true`).
+
+- **Root directory di dashboard = `web`**, build command/output Vite default (`dist`).
+- Koneksi FE→BE memakai **Pages Function reverse-proxy**: `web/functions/api/[[path]].ts`
+  meneruskan semua request `/api/*` (method, headers berisi `Cookie`/`X-XSRF-TOKEN`, body
+  streaming, `redirect: 'manual'`) ke backend. Origin URL default hardcode di situ; override lewat
+  Pages env var `API_ORIGIN` bila backend pindah.
+- `web/public/_routes.json` = `include: ["/api/*"]` supaya hanya rute API yang memanggil Function
+  (request statis gratis, tidak kena kuota Functions). `_redirects` SPA fallback tetap berlaku
+  untuk rute non-API — Cloudflare: `_redirects` TIDAK diterapkan pada rute yang dilayani Functions.
+- **Jangan set `VITE_API_BASE_URL` ke URL backend lintas-origin**: session cookie `PET_SESSION` +
+  CSRF `XSRF-TOKEN` adalah `SameSite=Lax`, tidak dikirim browser pada fetch cross-site
+  `pages.dev` → `snapdeploy.app`, sehingga login tidak akan persist. Lewat proxy, browser
+  menganggap semua request same-origin → cookie first-party jalan normal, CORS di sisi browser
+  tidak relevan, dan CSP `connect-src 'self'` di `web/public/_headers` cukup.
+- `web/tsconfig.app.json` `include` = `["src", "functions"]` agar file Function ikut
+  typecheck+lint (lint memakai `parserOptions.project` tsconfig.app).
+- Validasi 2026-10-30: `typecheck`, `lint`, `test` 46/46, `build:check` 134,3 kB; drill node
+  replikasi logika proxy ke backend live → `GET /api/v1/health` 200 `{"status":"UP"}`,
+  `GET /api/v1/me` tanpa cookie 401 JSON (error body ter-forward utuh).
+- Jika deploy pernah dipindah ke metode lain: drag&drop TIDAK mendukung folder `functions`
+  (pakai `_worker.js` di output dir sebagai gantinya); direct-upload wrangler memindai `functions/`
+  relatif direktori kerja perintah.
+
 ## TLS / domain
 
 No real domain yet (spec §12). The placeholder is an `sslip.io` hostname (e.g.
