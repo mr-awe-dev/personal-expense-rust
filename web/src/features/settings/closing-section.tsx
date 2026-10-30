@@ -133,7 +133,9 @@ export default function ClosingSection() {
   const preview = previewQuery.data
 
   const listQuery = useList()
-  const records = listQuery.data ?? []
+  // Array.isArray: data hasil restore cache persist bisa berupa non-array (pernah tercemar
+  // HTML) — `?? []` saja tidak cukup karena string punya .length dan .map tidak ada.
+  const records = Array.isArray(listQuery.data) ? listQuery.data : []
 
   const fromInput = typedFrom !== '' ? typedFrom : (preview?.from ?? '')
   const toInput = typedTo !== '' ? typedTo : (preview?.to ?? '')

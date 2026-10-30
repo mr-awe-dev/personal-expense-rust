@@ -1495,3 +1495,36 @@ Tervalidasi `mvn clean install` (perintah user): BUILD SUCCESS, tes 430/430, BRA
 TRUNCATE destfile tiap build -- analisis coverage harus dibaca dari report build
 terakhir, jangan campur.
 
+## Integrasi frontend Cloudflare Pages ↔ backend SnapDeploy (2026-10-30)
+
+User lapor: frontend live di `https://personal-expense-4zg.pages.dev/` (deploy Git integration,
+Root directory `web`), backend di `https://personal-expense-api-44835.containers.snapdeploy.app`.
+"Make sure sudah terhubung."
+
+**Diagnosis (live):** backend UP; CORS backend sudah mengizinkan origin Pages (preflight OPTIONS
+sukses + `allowCredentials`). Tapi frontend **tidak terhubung**: bundle JS yang live tidak memuat
+URL API absolut (`VITE_API_BASE_URL` kosong → `API_BASE_URL=''` → request same-origin), dan
+`https://…pages.dev/api/v1/health` mengembalikan **index.html** bukan JSON — kena SPA fallback
+`_redirects` (`/* /index.html 200`). Semua call API (login/dst) jatuh ke halaman kosong.
+
+**Perbaikan (tidak cukup dengan env var saja):** set `VITE_API_BASE_URL` lintas-origin tidak akan
+persist login karena cookie session/CSRF `SameSite=Lax` (diblokir pada fetch cross-site). Solusi:
+**Pages Function reverse-proxy** same-origin:
+
+- `web/functions/api/[[path]].ts` — proxy `/api/*` → backend (method/headers Cookie+CSRF/body
+  stream diteruskan, `redirect:'manual'`, override env `API_ORIGIN`).
+- `web/public/_routes.json` — hanya `/api/*` yang memanggil Function (statis gratis).
+- `web/tsconfig.app.json` — `include: ["src", "functions"]` supaya Function ikut typecheck+lint.
+- `web/public/_headers` (staged dari batch sebelumnya) sudah benar: `connect-src 'self'` cukup
+  untuk pola proxy.
+
+**Validasi:** `typecheck`/`lint` bersih; `test` 46/46; `build:check` 134,3 kB < 150; drill node
+replikasi logika proxy → live: health 200 `{"status":"UP"}`, `/api/v1/me` tanpa cookie 401 JSON
+utuh. Commit `2715691` (feat) + `d99422a` (docs) — push ke `main` memicu rebuild Cloudflare
+Pages; setelah live, verifikasi `curl https://personal-expense-4zg.pages.dev/api/v1/health`
+harus mengembalikan JSON, bukan HTML.
+
+Catatan lingkungan: `node_modules` root sempat rusak (store pnpm hilang, `package-lock.json` npm
+ter-stage dari init Neon) → dipulihkan `corepack pnpm install --no-frozen-lockfile` (lockfile
+ikut menyesuaikan `vite-plugin-html` yang sudah ada di package.json working tree).
+

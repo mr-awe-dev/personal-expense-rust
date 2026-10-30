@@ -42,6 +42,13 @@ export class NetworkError extends Error {
   }
 }
 
+export class UnexpectedResponseError extends Error {
+  constructor() {
+    super('Respons server tidak sesuai format.')
+    this.name = 'UnexpectedResponseError'
+  }
+}
+
 export interface PetRequestOptions extends Omit<RequestInit, 'headers' | 'body' | 'method'> {
   method?: string
   headers?: HeadersInit
@@ -131,7 +138,11 @@ export async function request<T>(url: string, options: PetRequestOptions = {}): 
 
   const contentType = response.headers.get('Content-Type') ?? ''
   if (!contentType.includes('application/json')) {
-    return (await response.text()) as T
+    const text = await response.text()
+    if (text.trim() === '') return undefined as T
+    // Body non-JSON (mis. halaman HTML dari SPA fallback) bukan data API — jangan
+    // dikembalikan sebagai sukses karena meracuni cache persist (insiden 2026-10-30).
+    throw new UnexpectedResponseError()
   }
   return (await response.json()) as T
 }
