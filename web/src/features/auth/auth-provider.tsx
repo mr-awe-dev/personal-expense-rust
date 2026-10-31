@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { login as loginRequest, logout as logoutRequest } from '~/api/generated/pet'
+import { login1 as loginRequest, logout as logoutRequest } from '~/api/generated/pet'
 import type { Me } from '~/api/generated/model'
 import { ApiError, NetworkError } from '~/api/mutator'
 import { getMeQueryKey, useMe } from '~/api/generated/pet'
 import { clearPersistedCache } from '~/lib/persist'
+import { performPasskeyLogin } from '~/lib/webauthn'
 
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous'
 
@@ -18,6 +19,8 @@ export interface AuthContextValue {
   user: Me | undefined
   error: string | null
   login: (credentials: LoginCredentials) => Promise<void>
+  /** Ceromoni WebAuthn sekali-tap — sesi baru dikonfirmasi lewat /me seperti login biasa. */
+  loginWithPasskey: () => Promise<void>
   logout: () => Promise<void>
   refresh: () => Promise<void>
 }
@@ -55,6 +58,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   )
 
+  const loginWithPasskey = useCallback(async () => {
+    await performPasskeyLogin()
+    await queryClient.invalidateQueries({ queryKey: getMeQueryKey() })
+  }, [queryClient])
+
   const logout = useCallback(async () => {
     try {
       await logoutRequest()
@@ -74,8 +82,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient])
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, error, login, logout, refresh }),
-    [status, user, error, login, logout, refresh],
+    () => ({ status, user, error, login, loginWithPasskey, logout, refresh }),
+    [status, user, error, login, loginWithPasskey, logout, refresh],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

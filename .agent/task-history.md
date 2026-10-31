@@ -1528,3 +1528,57 @@ Catatan lingkungan: `node_modules` root sempat rusak (store pnpm hilang, `packag
 ter-stage dari init Neon) → dipulihkan `corepack pnpm install --no-frozen-lockfile` (lockfile
 ikut menyesuaikan `vite-plugin-html` yang sudah ada di package.json working tree).
 
+## Perbaikan unit test passkey + build API (2026-10-31)
+
+- `mvn install package` gagal di `testCompile`: tiga berkas placeholder `passkey/unit/*UnitTest.java`
+  mengimpor `PasskeyUuidUtils` yang tidak ada, memanggil `algFromCose` (package-private) dari
+  sub-paket lain, memakai assertion tanpa import, dan `assert true`. Diganti unit test nyata di
+  paket `com.fastwork.expense.passkey`: `PasskeyCredentialRepositoryTest` (14), `PasskeyServiceTest`
+  (17), `WebAuthnServerTest` (5), `PasskeyTest` (3).
+- Bug produksi ditemukan saat menulis test: `PasskeyCredentialRepository.parseTransports` memakai
+  `AuthenticatorTransport.valueOf(id huruf kecil)` padahal `valueOf` menuntut nama konstanta
+  (`USB`), sehingga transport tersimpan (id WebAuthn dari `transportsToString`) selalu dibuang.
+  Diperbaiki dengan `name.trim().toUpperCase(Locale.ROOT)`; nama asing tetap diabaikan.
+- `maskEmail` di `PasskeyService` dibuat package-private (pola sama dengan `algFromCose`) agar
+  cabang null/tanpa-@/lokal pendek dapat diuji langsung; perilaku tidak berubah.
+- Validasi: `cd api && mvn -B -ntp verify` -> **BUILD SUCCESS**, **488 tests**, 0 gagal; JaCoCo
+  **line 3163/3173 = 99,69%**, **branch 1134/1157 = 98,01%** (gate 0,996/0,979); sisa 2 cabang
+  passkey adalah guard defensif. `docs/openapi.json` ikut teregenerasi (batch passkey belum commit).
+- Belum di-commit: seluruh batch passkey + perbaikan ini masih di working tree.
+
+## Passkey di frontend (2026-10-31, belum komit)
+
+Konsumsi fitur passkey di `web/` mengikuti pola yang ada (Orval client, TanStack Query,
+`useAuth()`, `strings.ts`, token desain, `data-qa`); backend sudah 488 test hijau (entri di atas).
+
+**Baru:**
+- `web/src/lib/webauthn.ts` — util + ceromoni: `isWebAuthnAvailable`, `bufferToB64url`/
+  `b64urlToBuffer`, `parseCreationOptions`/`parseRequestOptions` (runtime berbentuk
+  `{"publicKey": ...}` padahal tipe generated `Promise<string>` — diterima keduanya, bidang biner
+  di-decode), `toRegistrationJson`/`toAssertionJson` (format webauthn-json persis; `userHandle`
+  selalu ikut, null bila absen), `createPasskey`, `performPasskeyLogin`, `isPasskeyCancelled`,
+  `passkeyErrorText`.
+- `web/src/lib/webauthn.test.ts` — 14 tes (roundtrip b64url, parse string+object, payload rusak,
+  serialisasi, WebAuthn di jsdom = false, mapping error).
+- `web/src/features/settings/passkey-section.tsx` — kartu Passkey di Pengaturan: daftar
+  (`useList3` + `delete3`, guard `Array.isArray`), `EmptyState`, Badge `backedUp`, dialog hapus
+  (`passkey-delete-confirm`), toast `info` bila ceromoni dibatalkan; disembunyikan bila
+  `WEBAUTHN_ENABLED` false / 404 / peramban tanpa WebAuthn API.
+
+**Diedit:** `strings.ts` (blok `auth.passkey`, `settings.passkey`, global `passkey`),
+`auth-provider.tsx` (`loginWithPasskey` di context, invalidate `getMeQueryKey`), `login-page.tsx`
+(divider "atau" + tombol Fingerprint `data-qa="passkey-login"`; 404 → tombol disembunyikan
+permanen, cancel didiamkan), `settings-page.tsx` (`<PasskeySection/>` setelah kartu Akun), client
+generated di-regen (ordinal shift: auth `login1`, budgets `list4`; konsumen disesuaikan).
+
+**Kontrak (kritis, terdokumentasi di komentar `webauthn.ts`):** generated `register`/`login`
+`JSON.stringify` string → body dobel-encode (server `@RequestBody String` baca raw) → POST lewat
+`request()` + `getRegisterUrl()`/`getLoginUrl()` dengan objek; fixtures `FakeAuthenticator` adalah
+acuan format body.
+
+**Validasi (dijalankan via binary `node` karena shim `pnpm` rusak):** typecheck OK, lint bersih,
+vitest **9 file, 67/67**, `build:check` initial JS **135,6 kB gzip** (budget 150), visual
+Playwright **20/20** (spawn `vite.cmd` manual + `reuseExistingServer`; screenshot settings
+memastikan kartu Passkey rapi). Dev server 5173 dimatikan; e2e live tidak dijalankan (butuh stack
++ kredensial). Belum commit.
+

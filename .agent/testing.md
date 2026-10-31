@@ -19,7 +19,11 @@
 
 ## Test inventory
 
-### Web unit tests (Vitest) — 7 files, 43 tests
+### Web unit tests (Vitest) — 9 files, 67 tests (run 2026-10-31)
+- `web/src/api/mutator.test.ts` — `request`: JSON utuh, `ApiError` dari body error, 204 / 200
+  tanpa Content-Type → `undefined`, 200 ber-HTML → `UnexpectedResponseError` (bukan sukses —
+  insiden cache persist 2026-10-30), kelas error tak saling tumpang tindih, `AbortError`
+  diteruskan apa adanya.
 - `web/src/lib/format.test.ts` — `formatRupiah`, `formatNumber`, date formatting (and that a
   `YYYY-MM-DD` string is not shifted across time zones).
 - `web/src/lib/parse-amount.test.ts` — `parseAmount` (`25k`, `1,5jt`, `2JT`, `1.5m`, `25 000`,
@@ -30,6 +34,11 @@
   min–max/flat/kosong, `downsample` (120 max + titik terakhir).
 - `web/src/lib/goals-store.test.ts` — CRUD localStorage `pet.goals.v1` + `goalPercent`
   (28%/32% mock, clamp 0–100, target 0).
+- `web/src/lib/webauthn.test.ts` — 14 tes (2026-10-31): roundtrip base64url tanpa padding,
+  `parseCreationOptions`/`parseRequestOptions` (bungkus `publicKey`, input object maupun string
+  JSON, bidang biner ter-decode, payload rusak → `UnexpectedResponseError`), serialisasi
+  `toRegistrationJson`/`toAssertionJson` (format webauthn-json, `userHandle` null), deteksi
+  peramban di jsdom, pemetaan `isPasskeyCancelled`/`passkeyErrorText`.
 - `web/src/features/insights/rules.test.ts` — `deriveInsight` (rise/fall/none, ambang 5%),
   `insightHeadline`/`insightDetail`, `deriveSuggestions` (maks 4, over-budget, tanpa limit,
   fallback).
@@ -45,7 +54,7 @@ Config: `web/playwright.config.ts` — `testDir: ./e2e`, device `Pixel 7`, `base
 `PET_BASE_URL` (default `http://localhost`), credentials from `PET_EMAIL` / `PET_PASSWORD`,
 `workers: 1`, `retries: 1` in CI.
 
-### Web visual QA (Playwright) — `web/tests/visual/`, 6 specs (2026-10-24)
+### Web visual QA (Playwright) — `web/tests/visual/`, 5 specs / 20 tests (run 2026-10-31: 20/20)
 Config terpisah `web/playwright.visual.config.ts`: viewport **390×844**, `deviceScaleFactor: 2`,
 `reducedMotion: reduce`, `webServer` menjalankan `pnpm dev` (reuse jika sudah jalan). Tidak butuh
 API/stack — semua respons di-stub via `page.route` (`/api/v1/me`, `/summary**`, `/receipts/scan`,
@@ -169,6 +178,22 @@ GENERIC "Email or wrong password" message, because `PetPrincipal.isAccountNonLoc
 enabled flag → Spring throws `LockedException` before `DisabledException` can surface; the
 "Akun dinonaktifkan" branch of `AuthService` only lives under mocks (product decision pending —
 see README queue).
+
+### Passkey API batch (2026-10-31) — suite now **488 tests**
+
+`mvn -B -ntp verify` → BUILD SUCCESS; JaCoCo **line 3163/3173 = 99,69%**, **branch 1134/1157 =
+98,01%** (gate 0,996/0,979) — lolos dengan margin kecil; sisa cabang passkey = guard defensif.
+Unit test placeholder `passkey/unit/*UnitTest.java` (rusak: impor tak ada, akses package-private
+dari sub-paket, `assert true`) diganti unit test nyata — 58 @Test di paket passkey:
+- `passkey/PasskeyFlowTest.java` — 19 integrasi (MockMvc + `FakeAuthenticator` buatan sendiri,
+  CBOR/ES256 mini): register options → complete → list → delete, assertion login (discoverable),
+  counter anti-replay (`frozenCounterAssertion`), CSRF.
+- `passkey/PasskeyCredentialRepositoryTest.java` — 14 (parsing transports, algFromCose, dst).
+- `passkey/PasskeyServiceTest.java` — 17 (opsi, maskEmail, guard `requireEnabled`).
+- `passkey/WebAuthnServerTest.java` — 5; `passkey/PasskeyTest.java` — 3 (DTO/enum).
+- `passkey/FakeAuthenticator.java` — bukan test: pembuat response WebAuthn-nya (pola
+  Yubico TestAuthenticator) — format body di fixtures = format webauthn-json yang diharapkan
+  server, dan menjadi acuan serialisasi frontend (`web/src/lib/webauthn.ts`).
 
 ## CI (`.github/workflows/ci.yml`)
 
@@ -353,10 +378,31 @@ against the disposable email only. The password never entered memory or the repo
 buckets were irrelevant (4 attempts total, in-memory). Browser binaries were already installed
 (`chromium-1248`).
 
+## Passkey frontend validation (2026-10-31, Windows, local machine)
+
+Batch konsumsi passkey di `web/` (lihat `task-history.md` "Passkey di frontend"). Dijalankan
+langsung via binary `node node_modules/...` dari `web/` karena shim `pnpm` di mesin ini rusak
+(authority `nvm\.shim\pnpm.exe` tak dikenal shell, `corepack pnpm` hang):
+
+| Langkah | Perintah | Hasil |
+|---|---|---|
+| Typecheck | `node .\node_modules\typescript\bin\tsc -b --noEmit` | OK, 0 error |
+| Lint | `node .\node_modules\eslint\bin\eslint.js .` | bersih |
+| Unit | `node .\node_modules\vitest\vitest.mjs run` | **9 file, 67/67 tes** |
+| Build + budget | `tsc -b` + `node .\node_modules\vite\bin\vite.js build` + `node scripts\check-bundle-size.mjs` | **initial JS 135,6 kB gzip** (budget 150) |
+| Visual QA | spawn `vite.cmd` manual lalu `node .\node_modules\@playwright\test\cli.js test --config playwright.visual.config.ts` (`reuseExistingServer`) | **20/20** — settings & smoke login lulus; screenshot `tests/visual/out/settings-closing.png` memastikan kartu Passkey rapi di antara Akun dan Keluar |
+
+E2E live (`web/e2e`) tidak dijalankan di sesi ini (butuh stack Compose + kredensial
+`PET_EMAIL`/`PET_PASSWORD`); API suite passkey tervalidasi sesi sebelumnya (488, bagian di atas).
+
 ## Known gaps in coverage
 
-- No unit tests for React components, the auth provider, the mutator, or the router (DOM flows
-  covered only by Playwright specs for auth).
+- No unit tests for React components, the auth provider, or the router (DOM flows
+  covered only by Playwright specs for auth). The mutator has `mutator.test.ts` since 2026-10-31.
+- Passkey UI: `passkey-section.tsx` dan tombol login passkey hanya ter-render pada visual smoke
+  (tanpa asersi `data-qa` khusus); ceromoni `navigator.credentials` tidak teruji di jsdom —
+  yang teruji adalah lapisan murni `webauthn.test.ts` (encode/parse/serialisasi/error).
+  Drill live end-to-end (daftar passkey di HP + login) belum perlu dilakukan.
 - Closing/export is covered by the API suite (14 tests, **including POI-based export parsing**),
   but the web `ClosingSection` (close/reopen/delete-data/download) still has no Vitest/Playwright
   coverage. The Summary page and budget dialog likewise.

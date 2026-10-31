@@ -38,6 +38,7 @@ export * from './loginRequest';
 export * from './loginResponse';
 export * from './me';
 export * from './meRole';
+export * from './passkey';
 export * from './previewParams';
 export * from './receiptScanResponse';
 export * from './resetPasswordRequest';
