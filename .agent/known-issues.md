@@ -252,3 +252,16 @@ in `task-history.md`. `docs/reference/*.png` remains absent; QA runs from the do
 - No README at the repository root; `SETUP.md` covers the agent kit, not the app.
 - No runbook for "first user creation" outside `infra/` and the CLI code.
 - No documented local Postgres bootstrap other than `infra/docker-compose.yml`.
+
+## Resolved on 2026-10-31
+
+### Swagger UI blank + CSP backend malformed (`form-action` tanpa `;`)
+Dua temuan terpisah dari satu laporan "Swagger UI blank" di `http://localhost/swagger-ui/`:
+(1) **CSP bug nyata** di `SecurityConfig.CSP`: `form-action 'self'` tanpa `;` berujung pada
+header `form-action 'self' connect-src 'self'` — directive `connect-src` tidak pernah terpasang
+(ekstensi `app.security.backend-url` senyap rusak). *Fixed 2026-10-31* (tambah `;`, tes
+diperkuat). (2) **Blank-nya** sendiri bukan server: `swagger-initializer.js` gagal di browser
+karena `localhost` resolve ke `[::1]` (wslrelay) yang intermittent — jalur IPv4 selalu sehat
+(0/40 gagal vs 19/40 di IPv6). Untuk diagnostik curl di mesin ini gunakan
+`curl -4 -H "Host: localhost" http://127.0.0.1/...`; jangan simpulkan server rusak dari
+gagalnya request ke `localhost`/`[::1]`.

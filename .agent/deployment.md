@@ -7,7 +7,7 @@ Manual Docker Compose deployment on a VPS. There is **no** automated deploy job 
 | Service | Image / build | Ports | Notes |
 |---|---|---|---|
 | `db` | `postgres:17-alpine` | host-only: `127.0.0.1:${DB_EXPOSE_PORT:-5433}:5432` (added 2026-10-24 for local GUI tools like DBeaver; never `0.0.0.0` in a real VPS `infra/.env`) | volume `pgdata`; healthcheck `pg_isready`; DB must never be publicly reachable |
-| `api` | built from `infra/docker/api.Dockerfile` | `expose 8080` | waits for `db` healthy; env `DB_*`, `SERVER_PORT`, `SESSION_COOKIE_SECURE`, `HSTS_ENABLED`, `CORS_ALLOWED_ORIGINS` |
+| `api` | built from `infra/docker/api.Dockerfile` | `expose 8080` (never published to host) | waits for `db` healthy; env `SPRING_PROFILES_ACTIVE` (compose default `dev`, override via `infra/.env` for prod), `DB_*`, `SERVER_PORT`, `SESSION_COOKIE_SECURE`, `HSTS_ENABLED`, `CORS_ALLOWED_ORIGINS` |
 | `caddy` | `caddy:2-alpine` | `80`, `443`, `443/udp` | mounts `infra/caddy/Caddyfile` and `../web/dist` → `/srv`; volumes `caddydata`, `caddyconfig` |
 | `backup` | built from `infra/docker/backup.Dockerfile` | none | mounts `./backups`; env `AGE_RECIPIENT`, `RETENTION_DAYS`, `BACKUP_INTERVAL_SECONDS`, `RCLONE_REMOTE` |
 
@@ -22,7 +22,10 @@ Template: `infra/.env.example` → copy to `infra/.env` (gitignored, never commi
   `mvn -B -ntp -DskipTests package`.
 - Stage 2: `eclipse-temurin:21-jre-noble` (sejak 2026-10-27 — jammy hanya punya Tesseract 4.1.1;
   noble memberi **Tesseract 5.3.4**), non-root user `pet` (uid/gid 1001), app at `/app/app.jar`.
-- Runtime env: `SPRING_PROFILES_ACTIVE=prod`,
+- Runtime env: `SPRING_PROFILES_ACTIVE=prod` (image default — Compose overrides it to `dev` via
+  `SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}` in `infra/docker-compose.yml`, added
+  2026-10-31 so Swagger UI works behind Caddy; the compose env always wins over the Dockerfile
+  `ENV`),
   `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom`.
 - Healthcheck: `curl -fsS http://127.0.0.1:8080/actuator/health` every 30 s (timeout 5 s,
   start period 40 s, 3 retries).
@@ -42,6 +45,9 @@ Template: `infra/.env.example` → copy to `infra/.env` (gitignored, never commi
 - `/api/*` → `reverse_proxy api:8080` with `header_up X-Forwarded-Proto {scheme}`
   (`server.forward-headers-strategy: framework` on the API side).
 - `/actuator/*` → `reverse_proxy api:8080`.
+- `/swagger-ui*` and `/v3/api-docs*` → `reverse_proxy api:8080` (added 2026-10-31; only works
+  because the compose API runs the `dev` profile — in `prod` springdoc is disabled). Swagger UI:
+  `{$DOMAIN}/swagger-ui.html`, spec: `{$DOMAIN}/v3/api-docs`.
 - Immutable assets (`/assets/*`, `/sw.js`, `/workbox-*.js`, `/manifest.webmanifest`, `/favicon.svg`,
   `/icons/*`): `Cache-Control: public, max-age=31536000, immutable` + `X-Content-Type-Options: nosniff`.
 - Everything else: `Cache-Control: no-cache`, `X-Content-Type-Options`, `X-Frame-Options: DENY`,

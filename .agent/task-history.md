@@ -1528,3 +1528,22 @@ Catatan lingkungan: `node_modules` root sempat rusak (store pnpm hilang, `packag
 ter-stage dari init Neon) → dipulihkan `corepack pnpm install --no-frozen-lockfile` (lockfile
 ikut menyesuaikan `vite-plugin-html` yang sudah ada di package.json working tree).
 
+
+## CSP backend malformed: `form-action` tanpa `;` (2026-10-31, fix backend)
+
+User lapor Swagger UI blank + `swagger-initializer.js` gagal (net::ERR_* setelah 30.01 s).
+Diagnosis: server sehat (CDP headless: semua request 200, `window.ui` object, `#swagger-ui`
+114 kB; stress test gagal hanya di IPv6 loopback `localhost`/`[::1]` lewat wslrelay — jalur
+IPv4 `127.0.0.1` 0/40 gagal). Terpisah, ditemukan bug CSP nyata:
+`SecurityConfig.CSP` diakhiri `form-action 'self'` tanpa `;`, lalu `cspDirectives()` menyambung
+`" connect-src 'self';"` → header jadi `form-action 'self' connect-src 'self'` — directive
+`form-action` malformed, `connect-src` tidak pernah terpasang (Chrome log CSP error; ekstensi
+`backend-url` senyap rusak, tertutup `default-src 'self'`). *Fix:* tambah `;` di ujung
+`form-action 'self';` + perkuat tes `cspDirectivesExpandConnectSrcOnlyWhenBackendUrlIsSet`
+(assert `form-action 'self'; connect-src` + `doesNotContain` bentuk malformed). Tervalidasi:
+`mvn -B -ntp verify` (Spotless apply, 430/430 tes, JaCoCo gate LINE/BRANCH lolos,
+`docs/openapi.json` regenerated), image api di-rebuild + `up -d api`, header CSP live via
+Caddy kini `form-action 'self'; connect-src 'self';`, CDP: `window.ui` READY tanpa log CSP
+error. Catatan: akses `localhost` di mesin ini resolve ke `::1` (wslrelay) yang intermittent —
+untuk curl diagnostik pakai `curl -4`/`127.0.0.1` dengan `-H "Host: localhost"`; Chrome bisa
+dipaksa IPv4 via `--host-resolver-rules=MAP localhost 127.0.0.1`.

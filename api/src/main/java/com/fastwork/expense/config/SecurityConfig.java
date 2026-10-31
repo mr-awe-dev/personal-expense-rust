@@ -67,7 +67,7 @@ public class SecurityConfig {
                         + "img-src 'self' data: blob:; "
                         + "style-src 'self' 'unsafe-inline'; "
                         + "script-src 'self'; "
-                        + "form-action 'self'";
+                        + "form-action 'self';";
 
         @Bean
         public PasswordEncoder passwordEncoder() {

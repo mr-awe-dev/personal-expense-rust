@@ -25,6 +25,14 @@
 		reverse_proxy api:8080
 	}
 
+	handle /swagger-ui* {
+		reverse_proxy api:8080
+	}
+
+	handle /v3/api-docs* {
+		reverse_proxy api:8080
+	}
+
 	# Aset hasil build: cache immutable
 	@immutable path /assets/* /sw.js /workbox-*.js /manifest.webmanifest /favicon.svg /icons/*
 	handle @immutable {
