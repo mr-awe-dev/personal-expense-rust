@@ -24,6 +24,9 @@
     "name" : "Auth",
     "description" : "Login, logout, ganti/reset password"
   }, {
+    "name" : "Passkey",
+    "description" : "Login passkey (fingerprint/Face ID) dan kelola kredensialnya"
+  }, {
     "name" : "Export",
     "description" : "Backup JSON seluruh data dan import kembali"
   }, {
@@ -220,6 +223,102 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ReceiptScanResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/passkey/register" : {
+      "post" : {
+        "tags" : [ "Passkey" ],
+        "summary" : "Selesaikan pendaftaran passkey (body = hasil navigator.credentials.create)",
+        "operationId" : "register",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Passkey"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/passkey/register/options" : {
+      "post" : {
+        "tags" : [ "Passkey" ],
+        "summary" : "Mulai pendaftaran passkey baru (opsi navigator.credentials.create)",
+        "operationId" : "registerOptions",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/passkey/login" : {
+      "post" : {
+        "tags" : [ "Passkey" ],
+        "summary" : "Verifikasi assertion passkey dan buat sesi login",
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/passkey/login/options" : {
+      "post" : {
+        "tags" : [ "Passkey" ],
+        "summary" : "Mulai login passkey sekali-tap (opsi navigator.credentials.get)",
+        "operationId" : "loginOptions",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
                 }
               }
             }
@@ -431,7 +530,7 @@
       "post" : {
         "tags" : [ "Auth" ],
         "summary" : "Masuk dengan email + password",
-        "operationId" : "login",
+        "operationId" : "login_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -772,6 +871,28 @@
         }
       }
     },
+    "/api/v1/passkey" : {
+      "get" : {
+        "tags" : [ "Passkey" ],
+        "summary" : "Daftar passkey milik pengguna",
+        "operationId" : "list_3",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Passkey"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health" : {
       "get" : {
         "tags" : [ "Ops" ],
@@ -882,7 +1003,7 @@
       "get" : {
         "tags" : [ "Budgets" ],
         "summary" : "Daftar budget milik user (ikut kategorinya, termasuk yang diarsipkan)",
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -896,6 +1017,27 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/passkey/{id}" : {
+      "delete" : {
+        "tags" : [ "Passkey" ],
+        "summary" : "Hapus satu passkey",
+        "operationId" : "delete_3",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -1082,6 +1224,69 @@
           "ocrText" : {
             "type" : "string",
             "description" : "Teks OCR mentah — HANYA saat app.receipt.debug-return-ocr-text=true (diagnostik non-prod)"
+          }
+        }
+      },
+      "Passkey" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "backedUp" : {
+            "type" : "boolean",
+            "example" : true
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastUsedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "LoginResponse" : {
+        "type" : "object",
+        "properties" : {
+          "user" : {
+            "$ref" : "#/components/schemas/Me"
+          }
+        }
+      },
+      "Me" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "timezone" : {
+            "type" : "string",
+            "example" : "Asia/Jakarta"
+          },
+          "dailyLimit" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "OWNER" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -1427,45 +1632,6 @@
           }
         },
         "required" : [ "email", "password" ]
-      },
-      "LoginResponse" : {
-        "type" : "object",
-        "properties" : {
-          "user" : {
-            "$ref" : "#/components/schemas/Me"
-          }
-        }
-      },
-      "Me" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "email" : {
-            "type" : "string"
-          },
-          "displayName" : {
-            "type" : "string"
-          },
-          "timezone" : {
-            "type" : "string",
-            "example" : "Asia/Jakarta"
-          },
-          "dailyLimit" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "role" : {
-            "type" : "string",
-            "enum" : [ "OWNER" ]
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          }
-        }
       },
       "ChangePasswordRequest" : {
         "type" : "object",

@@ -10,7 +10,7 @@ import {
   getListQueryKey,
   getPreviewQueryKey,
   getList2QueryKey,
-  getList3QueryKey,
+  getList4QueryKey,
   getSummaryQueryKey,
   getTableQueryKey,
 } from '~/api/generated/pet'
@@ -144,7 +144,7 @@ export default function ClosingSection() {
     void queryClient.invalidateQueries({ queryKey: getListQueryKey() })
     void queryClient.invalidateQueries({ queryKey: getPreviewQueryKey() })
     void queryClient.invalidateQueries({ queryKey: getList2QueryKey() })
-    void queryClient.invalidateQueries({ queryKey: getList3QueryKey() })
+    void queryClient.invalidateQueries({ queryKey: getList4QueryKey() })
     void queryClient.invalidateQueries({ queryKey: ['/api/v1/today'] })
     void queryClient.invalidateQueries({ queryKey: getSummaryQueryKey() })
     void queryClient.invalidateQueries({ queryKey: getTableQueryKey() })

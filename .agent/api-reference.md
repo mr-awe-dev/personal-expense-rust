@@ -37,6 +37,12 @@ this page documents the currently implemented subset.
 | `POST` | `/api/v1/import` | session | `BackupFile` body (same version 1 shape; >10 MiB → 413) | 200 `ImportResult` { categories, transactions, budgets, closings }; malformed JSON → 400 `MALFORMED_REQUEST` | `export/ExportController.java` |
 | `POST` | `/api/v1/receipts/scan` | session | multipart `file` (image ≤10 MB; `app.receipt.max-image-bytes`) | 200 `ReceiptScanResponse` { amount?, date?, description?, confidence, ocrText? (hanya saat `app.receipt.debug-return-ocr-text=true`) } — OCR via Tesseract CLI (5.3.4 di image noble); **best-of dua pass**: teks asli vs teks hasil pra-pemrosesan (scale+grayscale+stretch), parser memilih confidence tertinggi — pra-pemrosesan tidak pernah bisa merugikan; image NOT persisted; empty/non-image → 400 `INVALID_IMAGE`; OCR fail/blank text → 422 `RECEIPT_UNREADABLE`; extractor down → 503 `OCR_UNAVAILABLE`; >12 MB part → 413 `PAYLOAD_TOO_LARGE` | `receipt/ReceiptScanController.java` |
 | `GET` | `/api/v1/health` | public | – | 200 `{"status":"UP"}` | `ops/OpsController.java:17` |
+| `POST` | `/api/v1/passkey/register/options` | session + CSRF | – | 200 JSON mentah `{"publicKey": PublicKeyCredentialCreationOptions}` (challenge disimpan di sesi server) | `passkey/PasskeyController.java:42` |
+| `POST` | `/api/v1/passkey/register` | session + CSRF | JSON mentah hasil `navigator.credentials.create` (format webauthn-json — **bukan string**; `@RequestBody String` dibaca StringHttpMessageConverter apa adanya) | 201 `Passkey`; 400 `PASSKEY_INCOMPLETE` / `PASSKEY_VERIFY_FAILED`; 409 bila credentialId sudah terdaftar | `passkey/PasskeyController.java:50` |
+| `GET` | `/api/v1/passkey` | session | – | 200 `Passkey[]` (createdAt asc) | `passkey/PasskeyController.java:59` |
+| `DELETE` | `/api/v1/passkey/{id}` | session | – | 204; passkey asing/tak dikenal → 404 | `passkey/PasskeyController.java:65` |
+| `POST` | `/api/v1/passkey/login/options` | public + CSRF | – | 200 JSON mentah `{"publicKey": PublicKeyCredentialRequestOptions}` (discoverable — tanpa email) | `passkey/PasskeyController.java:72` |
+| `POST` | `/api/v1/passkey/login` | public, **CSRF-exempt**, rate limit per-IP `passkey-login` | JSON mentah hasil `navigator.credentials.get` (webauthn-json) | 200 `LoginResponse` — buat sesi + cookie seperti login biasa | `passkey/PasskeyController.java:79` |
 
 \* `/auth/logout` is not in the `permitAll` list, so it requires a session in practice; an
 unauthenticated call returns 401.
@@ -260,6 +266,29 @@ membaca "Grand Total : 69.300" sebagai 69.900 — confusi digit 3↔9 pada font 
 - Keterbatasan yang diterima: misread sistematis pada ≥2 baris yang saling konsisten
   (mis. subtotal & grand total sama-sama "…008") lolos dari koreksi — mayoritas bukti mendukung.
 
+## Passkey (WebAuthn) — 2026-10-31
+
+- **Flag:** `app.webauthn.enabled` ← env `WEBAUTHN_ENABLED`, **default `false`**; `requireEnabled()`
+  di `PasskeyService` melempar 404 `NOT_FOUND` "Fitur passkey tidak aktif" untuk semua endpoint di
+  atas (frontend menyembunyikan kartu/tombol pada 404).
+- Yubico `webauthn-server-core` 2.10.1 (`WebAuthnServer.java`): challenge/registration/assertion
+  request disimpan sebagai JSON di HTTP session (kunci `SESSION_KEY_REGISTRATION` /
+  `SESSION_KEY_ASSERTION`), stateless di luar itu.
+- Opsi: `party.startRegistration(...)` memakai `residentKey=REQUIRED` + `userVerification=PREFERRED`
+  → passkey discoverable, login sekali-tap tanpa email; respons = `toCredentialsCreateJson()` /
+  `toCredentialsGetJson()` (bungkus `{"publicKey": ...}`).
+- Verifikasi: `PublicKeyCredential.parseRegistrationResponseJson` / `parseAssertionResponseJson`
+  (format webauthn-json persis — lihat `api/src/test/.../passkey/FakeAuthenticator.java` sebagai
+  fixture); gagal → 400 `PASSKEY_VERIFY_FAILED`; `finishAssertion` menaikkan counter (anti-replay).
+- `/passkey/login` dibebaskan dari CSRF (`SecurityConfig` `ignoringRequestMatchers`, alasan sama
+  dengan `/auth/login`: assertion datang dari konteks browser yang belum punya token di header);
+  endpoint options tetap butuh CSRF (anonim aman — cookie `XSRF-TOKEN` sudah diterbitkan
+  `CsrfCookieFilter` pada request pertama seperti `GET /me`).
+- Rate limit login passkey: bucket per-IP, aksi `passkey-login` (`LoginRateLimiter`).
+- Kontrak OpenAPI untuk body register/login berupa `type: string` (akibat `@RequestBody String`) —
+  **tidak boleh** di-`JSON.stringify` dua kali; `web/src/lib/webauthn.ts` mengirim objek lewat
+  `request()` langsung (lihat "Client consumption").
+
 ## Authentication & CSRF
 
 - Cookie session `PET_SESSION` (HttpOnly, SameSite=Lax, Secure by default, 30-day timeout).
@@ -299,10 +328,17 @@ Handler: `api/src/main/java/com/fastwork/expense/common/GlobalExceptionHandler.j
   - transactions: `list2`, `upsert`, `update`, `_delete` — `useList2(params)`,
     models `List2Params`/`List2Sort`/`List2Type`, key `getList2QueryKey`
   - budgets: `list3`, `upsert1`, `delete1` — `useList3()`, key `getList3QueryKey`
+    (**sejak regen passkey 2026-10-31: `list4` / `useList4` / `getList4QueryKey`**)
   - today: `today` (GET only); summary: `summary`, `table` (unchanged)
   - **M5 additions (2026-10-24):** `exportBackupJson()` and `importData(payload)` (models
     `BackupFile`/`BackupProfile`/`BackupCategory`/`BackupTransaction`/`BackupBudget`/`BackupClosing`/
     `ImportResult`) — no existing `list*` name shifted this time.
+  - **Passkey regen (2026-10-31):** endpoint `/passkey*` menyeret ordinal — auth login →
+    `login1` (+`useLogin1`, URL `getLogin1Url`), budgets `list3` → `list4`; fungsi passkey =
+    `register`, `registerOptions`, `login` (passkey — bukan auth!), `loginOptions`,
+    `list3`/`useList3`/`getList3QueryKey` (list passkey), `delete3`/`useDelete3`, model `Passkey`.
+    Konsumen yang digeser (`auth-provider.tsx`, `categories-page.tsx`, `budget-dialog.tsx`,
+    `closing-section.tsx`) sudah disesuaikan sebelum commit.
   The M2→M3→M4 regens renumbered `list`/`list1`/`list2`/`list3` three times (the M2-era mapping
   was categories = `list`, transactions = `list1`, budgets = `list2`). Orval also leaves stray
   exports (`listParams`, `listType`, stale `list1Sort`) in `web/src/api/generated/` — harmless,
@@ -318,9 +354,16 @@ satisfied by the export/import merge + web outbox instead).
 
 ## Client consumption
 
-- Generated functions: `web/src/api/generated/pet.ts` (`login`, `logout`, `changePassword`, `me`,
+- Generated functions: `web/src/api/generated/pet.ts` (`login1` (auth), `logout`, `changePassword`, `me`,
   `updateMe`, `health`, the category/budget/transaction/today/summary functions above, plus `use*` hooks
   and `get*QueryKey` helpers).
+- Passkey (2026-10-31): ceromoni & serialisasi ada di `web/src/lib/webauthn.ts`; ops
+  `registerOptions()`/`loginOptions()` dipakai apa adanya (tipe `string`, runtime object
+  `{"publicKey": ...}` — dinormalisasi `parseCreationOptions`/`parseRequestOptions`), tetapi body
+  POST register/login **tidak** lewat generated `register`/`login` (mereka `JSON.stringify(string)`
+  = encode dobel, server membaca raw → 400) melainkan `request()` + `getRegisterUrl()`/`getLoginUrl()`.
+  Alur UI: `AuthContext.loginWithPasskey()` (auth-provider), tombol di `login-page.tsx`,
+  `settings/passkey-section.tsx` (daftar/tambah/hapus).
 - Binary downloads are not routed through `petMutator`: the XLSX export is fetched with a plain
   `fetch` (`credentials: 'include'`) in `web/src/lib/download-closing.ts`, because the generated
   `exportXlsx` helper does not return a usable blob under the JSON mutator.

@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
-import { Eye, EyeOff, Lock, Mail, Wallet } from 'lucide-react'
+import { Eye, EyeOff, Fingerprint, Lock, Mail, Wallet } from 'lucide-react'
 import { useAuth } from '~/features/auth/auth-provider'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
@@ -11,6 +11,7 @@ import { Label } from '~/components/ui/label'
 import { ApiError, NetworkError } from '~/api/mutator'
 import { STRINGS } from '~/lib/strings'
 import { useThemeColor } from '~/lib/use-theme-color'
+import { isPasskeyCancelled, isWebAuthnAvailable, passkeyErrorText } from '~/lib/webauthn'
 
 const loginSchema = z.object({
   email: z.email('Email tidak valid'),
@@ -23,11 +24,14 @@ type LocationState = { from?: string } | null
 
 export default function LoginPage() {
   useThemeColor('#0DB1E8')
-  const { status, login } = useAuth()
+  const { status, login, loginWithPasskey } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [formError, setFormError] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
+  const [passkeyBusy, setPasskeyBusy] = useState(false)
+  // 404 dari endpoint passkey berarti fitur nonaktif di server — tombol disembunyikan permanen.
+  const [passkeyDisabled, setPasskeyDisabled] = useState(false)
 
   const {
     register,
@@ -53,6 +57,24 @@ export default function LoginPage() {
       else setFormError(STRINGS.errors.unknown)
     }
   })
+
+  const passkeyAvailable = isWebAuthnAvailable() && !passkeyDisabled
+
+  const handlePasskey = async () => {
+    setFormError(null)
+    setPasskeyBusy(true)
+    try {
+      await loginWithPasskey()
+      void navigate((location.state as LocationState)?.from ?? '/', { replace: true })
+    } catch (error) {
+      // Pembatalan prompt (Escape/tutup) bukan kesalahan — diam saja.
+      if (isPasskeyCancelled(error)) return
+      if (error instanceof ApiError && error.status === 404) setPasskeyDisabled(true)
+      setFormError(passkeyErrorText(error))
+    } finally {
+      setPasskeyBusy(false)
+    }
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg-app">
@@ -165,6 +187,27 @@ export default function LoginPage() {
         >
           {isSubmitting ? STRINGS.auth.submitting : STRINGS.auth.submit}
         </Button>
+
+        {passkeyAvailable ? (
+          <div className="flex flex-col gap-3" data-qa="passkey-login">
+            <div className="flex items-center gap-3 text-xs text-text-muted">
+              <span aria-hidden className="h-px flex-1 bg-border" />
+              <span>{STRINGS.auth.or}</span>
+              <span aria-hidden className="h-px flex-1 bg-border" />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="full"
+              data-qa="passkey-login-button"
+              disabled={passkeyBusy || isSubmitting}
+              onClick={() => void handlePasskey()}
+            >
+              <Fingerprint aria-hidden strokeWidth={1.75} />
+              {passkeyBusy ? STRINGS.auth.passkey.pending : STRINGS.auth.passkey.login}
+            </Button>
+          </div>
+        ) : null}
 
         <p className="mt-4 text-center text-sm">
           <Link

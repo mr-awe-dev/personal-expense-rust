@@ -346,6 +346,14 @@ Ordered; re-verify against source before acting on any item.
      Neon sudah ter-commit (`f97da12` "[MAIN] - REDEPLOY FRONTEND", package.json/lockfile + root
      `neon.ts`); yang masih uncommitted hanyalah batch audit-log auth API (AuthService/SecurityConfig
      + tes). `neon deploy` tetap menunggu CLI auth.
+ 31. **Commit batch fitur passkey (belum komit, 2026-10-31)** — API (controller/service/repository/
+     `WebAuthnServer` + JaCoCo lolos, **488 test**, `docs/openapi.json` teregenerasi) + web
+     (`lib/webauthn.ts` + tes, `PasskeySection`, tombol login passkey, `loginWithPasskey`, strings;
+     typecheck/lint bersih, **67/67**, build 135,6 kB, visual 20/20) + dokumen memory ini. Terakhir
+     periksa `git status` — batch audit-log auth 30-10 bisa sudah menyusul ter-commit atau masih
+     nempel; kelompokkan per fitur (`feat(api): passkey`, `feat(web): passkey`, `docs(agent)`).
+     Opsional: spec v5 masih menandai 2FA/Passkey "Ditunda" (baris 78/332) — perbarui bila user
+     minta.
 
 ## Required task workflow
 

@@ -41,6 +41,7 @@ import type {
   LoginRequest,
   LoginResponse,
   Me,
+  Passkey,
   PreviewParams,
   ReceiptScanResponse,
   ResetPasswordRequest,
@@ -494,6 +495,292 @@ export const useScan = <TError = unknown,
       > => {
 
       const mutationOptions = getScanMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * @summary Selesaikan pendaftaran passkey (body = hasil navigator.credentials.create)
+ */
+export const getRegisterUrl = () => {
+
+
+  
+
+  return `/api/v1/passkey/register`
+}
+
+export const register = async (registerBody: string, options?: RequestInit): Promise<Passkey> => {
+  
+  return petMutator<Passkey>(getRegisterUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      registerBody,)
+  }
+);}
+
+
+
+
+export const getRegisterMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,{data: string}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,{data: string}, TContext> => {
+
+const mutationKey = ['register'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof register>>, {data: string}> = (props) => {
+          const {data} = props ?? {};
+
+          return  register(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterMutationResult = NonNullable<Awaited<ReturnType<typeof register>>>
+    export type RegisterMutationBody = string
+    export type RegisterMutationError = unknown
+
+    /**
+ * @summary Selesaikan pendaftaran passkey (body = hasil navigator.credentials.create)
+ */
+export const useRegister = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,{data: string}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof register>>,
+        TError,
+        {data: string},
+        TContext
+      > => {
+
+      const mutationOptions = getRegisterMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * @summary Mulai pendaftaran passkey baru (opsi navigator.credentials.create)
+ */
+export const getRegisterOptionsUrl = () => {
+
+
+  
+
+  return `/api/v1/passkey/register/options`
+}
+
+export const registerOptions = async ( options?: RequestInit): Promise<string> => {
+  
+  return petMutator<string>(getRegisterOptionsUrl(),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getRegisterOptionsMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerOptions>>, TError,void, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof registerOptions>>, TError,void, TContext> => {
+
+const mutationKey = ['registerOptions'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerOptions>>, void> = () => {
+          
+
+          return  registerOptions()
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterOptionsMutationResult = NonNullable<Awaited<ReturnType<typeof registerOptions>>>
+    
+    export type RegisterOptionsMutationError = unknown
+
+    /**
+ * @summary Mulai pendaftaran passkey baru (opsi navigator.credentials.create)
+ */
+export const useRegisterOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerOptions>>, TError,void, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerOptions>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getRegisterOptionsMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * @summary Verifikasi assertion passkey dan buat sesi login
+ */
+export const getLoginUrl = () => {
+
+
+  
+
+  return `/api/v1/passkey/login`
+}
+
+export const login = async (loginBody: string, options?: RequestInit): Promise<LoginResponse> => {
+  
+  return petMutator<LoginResponse>(getLoginUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      loginBody,)
+  }
+);}
+
+
+
+
+export const getLoginMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,{data: string}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,{data: string}, TContext> => {
+
+const mutationKey = ['login'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof login>>, {data: string}> = (props) => {
+          const {data} = props ?? {};
+
+          return  login(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoginMutationResult = NonNullable<Awaited<ReturnType<typeof login>>>
+    export type LoginMutationBody = string
+    export type LoginMutationError = unknown
+
+    /**
+ * @summary Verifikasi assertion passkey dan buat sesi login
+ */
+export const useLogin = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,{data: string}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof login>>,
+        TError,
+        {data: string},
+        TContext
+      > => {
+
+      const mutationOptions = getLoginMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * @summary Mulai login passkey sekali-tap (opsi navigator.credentials.get)
+ */
+export const getLoginOptionsUrl = () => {
+
+
+  
+
+  return `/api/v1/passkey/login/options`
+}
+
+export const loginOptions = async ( options?: RequestInit): Promise<string> => {
+  
+  return petMutator<string>(getLoginOptionsUrl(),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getLoginOptionsMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginOptions>>, TError,void, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof loginOptions>>, TError,void, TContext> => {
+
+const mutationKey = ['loginOptions'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof loginOptions>>, void> = () => {
+          
+
+          return  loginOptions()
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoginOptionsMutationResult = NonNullable<Awaited<ReturnType<typeof loginOptions>>>
+    
+    export type LoginOptionsMutationError = unknown
+
+    /**
+ * @summary Mulai login passkey sekali-tap (opsi navigator.credentials.get)
+ */
+export const useLoginOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginOptions>>, TError,void, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof loginOptions>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getLoginOptionsMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
@@ -1141,7 +1428,7 @@ export const useLogout = <TError = unknown,
 /**
  * @summary Masuk dengan email + password
  */
-export const getLoginUrl = () => {
+export const getLogin1Url = () => {
 
 
   
@@ -1149,9 +1436,9 @@ export const getLoginUrl = () => {
   return `/api/v1/auth/login`
 }
 
-export const login = async (loginRequest: LoginRequest, options?: RequestInit): Promise<LoginResponse> => {
+export const login1 = async (loginRequest: LoginRequest, options?: RequestInit): Promise<LoginResponse> => {
   
-  return petMutator<LoginResponse>(getLoginUrl(),
+  return petMutator<LoginResponse>(getLogin1Url(),
   {      
     ...options,
     method: 'POST',
@@ -1164,11 +1451,11 @@ export const login = async (loginRequest: LoginRequest, options?: RequestInit): 
 
 
 
-export const getLoginMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,{data: LoginRequest}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,{data: LoginRequest}, TContext> => {
+export const getLogin1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login1>>, TError,{data: LoginRequest}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof login1>>, TError,{data: LoginRequest}, TContext> => {
 
-const mutationKey = ['login'];
+const mutationKey = ['login1'];
 const {mutation: mutationOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1178,10 +1465,10 @@ const {mutation: mutationOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof login>>, {data: LoginRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof login1>>, {data: LoginRequest}> = (props) => {
           const {data} = props ?? {};
 
-          return  login(data,)
+          return  login1(data,)
         }
 
         
@@ -1189,23 +1476,23 @@ const {mutation: mutationOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type LoginMutationResult = NonNullable<Awaited<ReturnType<typeof login>>>
-    export type LoginMutationBody = LoginRequest
-    export type LoginMutationError = unknown
+    export type Login1MutationResult = NonNullable<Awaited<ReturnType<typeof login1>>>
+    export type Login1MutationBody = LoginRequest
+    export type Login1MutationError = unknown
 
     /**
  * @summary Masuk dengan email + password
  */
-export const useLogin = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,{data: LoginRequest}, TContext>, }
+export const useLogin1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login1>>, TError,{data: LoginRequest}, TContext>, }
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof login>>,
+        Awaited<ReturnType<typeof login1>>,
         TError,
         {data: LoginRequest},
         TContext
       > => {
 
-      const mutationOptions = getLoginMutationOptions(options);
+      const mutationOptions = getLogin1MutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
@@ -2021,6 +2308,107 @@ export function useTable<TData = Awaited<ReturnType<typeof table>>, TError = unk
 
 
 /**
+ * @summary Daftar passkey milik pengguna
+ */
+export const getList3Url = () => {
+
+
+  
+
+  return `/api/v1/passkey`
+}
+
+export const list3 = async ( options?: RequestInit): Promise<Passkey[]> => {
+  
+  return petMutator<Passkey[]>(getList3Url(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getList3QueryKey = () => {
+    return [
+    `/api/v1/passkey`
+    ] as const;
+    }
+
+    
+export const getList3QueryOptions = <TData = Awaited<ReturnType<typeof list3>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getList3QueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof list3>>> = ({ signal }) => list3(signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type List3QueryResult = NonNullable<Awaited<ReturnType<typeof list3>>>
+export type List3QueryError = unknown
+
+
+export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof list3>>,
+          TError,
+          Awaited<ReturnType<typeof list3>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof list3>>,
+          TError,
+          Awaited<ReturnType<typeof list3>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Daftar passkey milik pengguna
+ */
+
+export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getList3QueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+
+/**
  * @summary Health check publik
  */
 export const getHealthUrl = () => {
@@ -2434,7 +2822,7 @@ export function usePreview<TData = Awaited<ReturnType<typeof preview>>, TError =
 /**
  * @summary Daftar budget milik user (ikut kategorinya, termasuk yang diarsipkan)
  */
-export const getList3Url = () => {
+export const getList4Url = () => {
 
 
   
@@ -2442,9 +2830,9 @@ export const getList3Url = () => {
   return `/api/v1/budgets`
 }
 
-export const list3 = async ( options?: RequestInit): Promise<Budget[]> => {
+export const list4 = async ( options?: RequestInit): Promise<Budget[]> => {
   
-  return petMutator<Budget[]>(getList3Url(),
+  return petMutator<Budget[]>(getList4Url(),
   {      
     ...options,
     method: 'GET'
@@ -2457,69 +2845,69 @@ export const list3 = async ( options?: RequestInit): Promise<Budget[]> => {
 
 
 
-export const getList3QueryKey = () => {
+export const getList4QueryKey = () => {
     return [
     `/api/v1/budgets`
     ] as const;
     }
 
     
-export const getList3QueryOptions = <TData = Awaited<ReturnType<typeof list3>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>>, }
+export const getList4QueryOptions = <TData = Awaited<ReturnType<typeof list4>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list4>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getList3QueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getList4QueryKey();
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof list3>>> = ({ signal }) => list3(signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof list4>>> = ({ signal }) => list4(signal);
 
       
 
       
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list4>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type List3QueryResult = NonNullable<Awaited<ReturnType<typeof list3>>>
-export type List3QueryError = unknown
+export type List4QueryResult = NonNullable<Awaited<ReturnType<typeof list4>>>
+export type List4QueryError = unknown
 
 
-export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>> & Pick<
+export function useList4<TData = Awaited<ReturnType<typeof list4>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list4>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list3>>,
+          Awaited<ReturnType<typeof list4>>,
           TError,
-          Awaited<ReturnType<typeof list3>>
+          Awaited<ReturnType<typeof list4>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>> & Pick<
+export function useList4<TData = Awaited<ReturnType<typeof list4>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list4>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list3>>,
+          Awaited<ReturnType<typeof list4>>,
           TError,
-          Awaited<ReturnType<typeof list3>>
+          Awaited<ReturnType<typeof list4>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>>, }
+export function useList4<TData = Awaited<ReturnType<typeof list4>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list4>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Daftar budget milik user (ikut kategorinya, termasuk yang diarsipkan)
  */
 
-export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>>, }
+export function useList4<TData = Awaited<ReturnType<typeof list4>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list4>>, TError, TData>>, }
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getList3QueryOptions(options)
+  const queryOptions = getList4QueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -2532,6 +2920,77 @@ export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = unk
 
 
 
+/**
+ * @summary Hapus satu passkey
+ */
+export const getDelete3Url = (id: string,) => {
+
+
+  
+
+  return `/api/v1/passkey/${id}`
+}
+
+export const delete3 = async (id: string, options?: RequestInit): Promise<void> => {
+  
+  return petMutator<void>(getDelete3Url(id),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getDelete3MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delete3>>, TError,{id: string}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof delete3>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['delete3'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof delete3>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  delete3(id,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type Delete3MutationResult = NonNullable<Awaited<ReturnType<typeof delete3>>>
+    
+    export type Delete3MutationError = unknown
+
+    /**
+ * @summary Hapus satu passkey
+ */
+export const useDelete3 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delete3>>, TError,{id: string}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof delete3>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getDelete3MutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
 /**
  * @summary Hapus permanen data transaksi arsip; konfirmasi wajib melalui parameter confirm=HAPUS
  */

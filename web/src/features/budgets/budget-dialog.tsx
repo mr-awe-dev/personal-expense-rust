@@ -4,7 +4,7 @@ import { X } from 'lucide-react'
 import {
   upsert1 as upsertBudget,
   delete1 as deleteBudgetRequest,
-  getList3QueryKey,
+  getList4QueryKey,
   getList1QueryKey,
   getList2QueryKey,
 } from '~/api/generated/pet'
@@ -55,7 +55,7 @@ export default function BudgetDialog({
   const parsedAmount = parseAmount(amountInput)
 
   const invalidateAll = () => {
-    void queryClient.invalidateQueries({ queryKey: getList3QueryKey() })
+    void queryClient.invalidateQueries({ queryKey: getList4QueryKey() })
     void queryClient.invalidateQueries({ queryKey: getList1QueryKey() })
     void queryClient.invalidateQueries({ queryKey: ['/api/v1/today'] })
   }
