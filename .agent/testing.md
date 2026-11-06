@@ -195,6 +195,19 @@ dari sub-paket, `assert true`) diganti unit test nyata — 58 @Test di paket pas
   Yubico TestAuthenticator) — format body di fixtures = format webauthn-json yang diharapkan
   server, dan menjadi acuan serialisasi frontend (`web/src/lib/webauthn.ts`).
 
+### Issues-system batch (2026-11-06) — suite now **495 tests**
+
+`mvn -B -ntp verify` → BUILD SUCCESS; 495/495 (488 + 7 baru `common/AuditLogTest` — maskEmail
+4 cabang, clientIp termasuk edge header XFF putih-kosong via `isBlank`); JaCoCo gate 0,996/0,979
+lolos. Perubahan produksi lain di batch ini (detail `task-history.md`): util `AuditLog` dipakai
+AuthService/PasswordResetService/LoginRateLimiter; WARN log limiter; INFO backup/impor;
+`TransactionService.totals()` tanpa join mati, `upsert()` `RETURNING` penuh;
+`SummaryService.table()` grand-total sisi Java; migrasi `V5__query_tuning.sql` (partial index
+closing + GIN trigram). Regresi config `d6497ab` (`WEBAUTHN_ENABLED` default `true`) dikembalikan
+`false` — tanpa itu seluruh context gagal boot karena `api/.env` tak punya `WEBAUTHN_*`.
+Rantai kontrak: verify regen `docs/openapi.json` → Orval `api:generate` → nol drift (endpoint
+tidak berubah, jadi butir 2 issue "API baru tampil di Swagger" sudah terpenuhi sebelumnya).
+
 ## CI (`.github/workflows/ci.yml`)
 
 | Job | Steps |

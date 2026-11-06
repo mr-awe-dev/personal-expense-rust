@@ -346,14 +346,19 @@ Ordered; re-verify against source before acting on any item.
      Neon sudah ter-commit (`f97da12` "[MAIN] - REDEPLOY FRONTEND", package.json/lockfile + root
      `neon.ts`); yang masih uncommitted hanyalah batch audit-log auth API (AuthService/SecurityConfig
      + tes). `neon deploy` tetap menunggu CLI auth.
- 31. **Commit batch fitur passkey (belum komit, 2026-10-31)** — API (controller/service/repository/
-     `WebAuthnServer` + JaCoCo lolos, **488 test**, `docs/openapi.json` teregenerasi) + web
-     (`lib/webauthn.ts` + tes, `PasskeySection`, tombol login passkey, `loginWithPasskey`, strings;
-     typecheck/lint bersih, **67/67**, build 135,6 kB, visual 20/20) + dokumen memory ini. Terakhir
-     periksa `git status` — batch audit-log auth 30-10 bisa sudah menyusul ter-commit atau masih
-     nempel; kelompokkan per fitur (`feat(api): passkey`, `feat(web): passkey`, `docs(agent)`).
-     Opsional: spec v5 masih menandai 2FA/Passkey "Ditunda" (baris 78/332) — perbarui bila user
-     minta.
+ 31. ~~**Commit batch fitur passkey**~~ — **Done** (user-side, 2026-11-…): `9c625d2` "[MAIN] -
+     ADD NEW FEATURE LOGIN WITH PASSKEY" menyusul `d6497ab`/`8875ded` (edit yml + Dockerfile).
+     Catatan: pesan commit non-konvensi dari user; regresi yml `d6497ab` (default
+     `WEBAUTHN_ENABLED` diubah `false`→`true`) diperbaiki batch berikutnya (item 32).
+     Opsional masih terbuka: spec v5 masih menandai 2FA/Passkey "Ditunda" (baris 78/332).
+ 32. ~~**Commit batch issue system (log audit + tuning query + fix WebAuthn)**~~ — **Done**
+     (2026-11-06): `1bcfeee` (log audit: util shared `common/AuditLog` + reset-password/rate
+     limiter/backup/impor + 7 tes `AuditLogTest`), `ef4a4d3` (tuning: `totals()` tanpa join,
+     `upsert()` RETURNING penuh, `table()` grand-total sisi Java, migrasi `V5__query_tuning.sql`
+     partial-index closing + GIN trigram), `7996675` (fix regresi `WEBAUTHN_ENABLED` default
+     kembali `false` — opt-in). Validasi: API **495/495**, JaCoCo gate lolos; rantai kontrak
+     Orval → **nol drift** (butir 2 issue — API baru sudah lama ada di `docs/openapi.json`).
+     Butir 3 (clean code/performance) selesai; butir 1 (log audit) selesai.
 
 ## Required task workflow
 

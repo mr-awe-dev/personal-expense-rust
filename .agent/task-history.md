@@ -1582,3 +1582,51 @@ Playwright **20/20** (spawn `vite.cmd` manual + `reuseExistingServer`; screensho
 memastikan kartu Passkey rapi). Dev server 5173 dimatikan; e2e live tidak dijalankan (butuh stack
 + kredensial). Belum commit.
 
+## Batch issue system: log audit + tuning query + fix config WebAuthn (2026-11-06)
+
+Eksekusi rencana dari `issue/system/issue.md` (3 butir: log informatif, pastikan API baru tampil
+di DOC API/Swagger, clean code + best performance). Ditemukan pula regresi config dari commit
+`tentatif` `d6497ab` (yml diedit manual).
+
+**Log audit (batch 1, `1bcfeee`):**
+- Util baru `common/AuditLog.java` — `maskEmail` (dipindah dari privasi `AuthService`) +
+  `clientIp` (X-Forwarded-For hop pertama → X-Real-IP → remote addr; cek `isBlank`, bukan
+  `isEmpty`, agar header putih-kosong tidak mengembalikan string kosong). Unit test
+  `AuditLogTest` (7 tes, termasuk edge header kosong — cabang ini muncul saat menulis test).
+- `PasswordResetService` (`@Slf4j`, marker AUTH): INFO issue + INFO consume (termasuk jumlah
+  sesi yang dihapus `invalidateSessions` yang kini `return int`), WARN kode invalid. **Kode
+  reset tidak pernah di-log.**
+- `LoginRateLimiter`: WARN pada tiga jalur throttle (IP/menit, email/jendela, delay progresif);
+  email selalu di-mask, IP mentah.
+- `ExportService` + `ImportService`: INFO jumlah baris per jenis saat backup/impor.
+
+**Tuning query (batch 2, `ef4a4d3`):**
+- `TransactionService.totals()`: join `categories` yang tidak pernah dipakai dihapus.
+- `TransactionService.upsert()`: `RETURNING` baris lengkap (termasuk subquery nama kategori)
+  → tidak dua round-trip; `get()` tetap ada untuk endpoint rincian.
+- `SummaryService.table()`: grand total income/expense dijumlahkan Java-side dari subtotal
+  (`totalsOf`) — 1 SELECT GROUP BY per request hilang; `typeTotals()` tetap untuk `summary()`.
+- Migrasi `V5__query_tuning.sql`: partial index `tx_closing_open (closing_id) where closing_id
+  is not null` (dipakai REOPEN/DELETE_DATA; lama `(user_id, closing_id)` tak bisa dipakai
+  query yang hanya menyaring closing_id) + `pg_trgm` GIN `tx_desc_trgm` untuk ILIKE `%q%`.
+
+**Fix config (`7996675`):** regresi dari `d6497ab` — default `WEBAUTHN_ENABLED` diubah manual
+`false`→`true` padahal `api/.env` tidak punya `WEBAUTHN_*`, sehingga fail-fast
+`WebAuthnServer.validate` mematikan seluruh ApplicationContext (`ExpenseApplicationTest` +
+`OpenApiExportTest` error 2). Dikembalikan ke `false` (fitur opt-in, sesuai komentar yml + spec).
+
+**Swagger/DOC API (butir 2):** tanpa perubahan kode — semua endpoint baru paskey/scan/reset
+sudah ada di `docs/openapi.json` dan controller `@Tag`/`@Operation`; swagger sengaja mati di
+prod (`application-prod.yml`). Rantai kontrak dijalankan: `mvn verify` regenerasi
+`docs/openapi.json` → `corepack pnpm --filter @pet/web api:generate` → **tidak ada drift**
+(openapi.json + `web/src/api/generated` identik).
+
+**Validasi:**
+- `cd api && mvn -B -ntp verify` → **BUILD SUCCESS, 495/495 tes** (488 lama + 7 AuditLogTest),
+  JaCoCo gate 0,996/0,979 lolos (run pertama gagal di branch karena cabang `AuditLog` baru belum
+  tertutup; ditambah unit testnya, lolos).
+- `corepack pnpm --filter @pet/web api:generate` → UI client tidak berubah.
+- Catatan lingkungan: shim `pnpm` masih "CommandNotFound" (nvm 22 default, shim menunjuk
+  20.18.0); jalankan via **`corepack pnpm …`**. Kommit: `1bcfeee`, `ef4a4d3`, `7996675`.
+
+
