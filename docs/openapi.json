@@ -495,7 +495,7 @@
     "/api/v1/auth/reset-password" : {
       "post" : {
         "tags" : [ "Auth" ],
-        "summary" : "Ganti password dengan kode pemulihan (diterbitkan CLI issue-reset-code)",
+        "summary" : "Ganti password dengan kode pemulihan (OTP email atau CLI)",
         "operationId" : "resetPassword",
         "requestBody" : {
           "content" : {
@@ -551,6 +551,28 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/forgot-password" : {
+      "post" : {
+        "tags" : [ "Auth" ],
+        "summary" : "Kirim OTP pemulihan password ke email yang terdaftar (jawaban sama untuk email tak dikenal)",
+        "operationId" : "forgotPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -1604,7 +1626,7 @@
           },
           "code" : {
             "type" : "string",
-            "example" : "A1B2C3D4E5F6G7H8I9J0",
+            "example" : "12345678",
             "maxLength" : 64,
             "minLength" : 0
           },
@@ -1632,6 +1654,18 @@
           }
         },
         "required" : [ "email", "password" ]
+      },
+      "ForgotPasswordRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "example" : "saya@example.com",
+            "maxLength" : 254,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email" ]
       },
       "ChangePasswordRequest" : {
         "type" : "object",

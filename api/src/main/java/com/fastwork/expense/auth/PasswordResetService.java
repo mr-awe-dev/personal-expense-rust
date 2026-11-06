@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.fastwork.expense.common.ApiException;
 import com.fastwork.expense.common.AuditLog;
 import com.fastwork.expense.common.UuidV7;
+import com.fastwork.expense.email.EmailMessage;
+import com.fastwork.expense.email.EmailSender;
 import com.fastwork.expense.user.User;
 import com.fastwork.expense.user.UserRepository;
 import com.fastwork.expense.user.UserService;
@@ -27,10 +29,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Pemulihan password tanpa email server (spesifikasi v5: reset via CLI). Kode acak satu-kali
- * diterbitkan oleh perintah CLI {@code issue-reset-code}, disimpan sebagai SHA-256, lalu ditukar di
- * halaman reset melalui {@code POST /api/v1/auth/reset-password}. Sukses reset menghapus seluruh
- * sesi aktif pengguna.
+ * Pemulihan password lewat OTP email: kode 8 digit diterbitkan oleh permintaan pengguna
+ * ({@code POST /api/v1/auth/forgot-password}) dan dikirim ke email yang terdaftar, disimpan
+ * sebagai SHA-256, lalu ditukar di halaman reset melalui {@code POST /api/v1/auth/reset-password}.
+ * Sukses reset menghapus seluruh sesi aktif pengguna. Perintah CLI {@code issue-reset-code}
+ * tetap dipertahankan sebagai jalur darurat bila kirim email tidak tersedia.
  */
 @Service
 @RequiredArgsConstructor
@@ -38,6 +41,16 @@ import lombok.extern.slf4j.Slf4j;
 public class PasswordResetService {
 
     public static final Duration CODE_TTL = Duration.ofMinutes(30);
+
+    /**
+     * OTP 8 digit numerik: rentang 10.000.000–99.999.999 (bukan modulo) supaya tiap digit
+     * seragam terdistribusi dari SecureRandom.
+     */
+    static final int OTP_MIN_INCLUSIVE = 10_000_000;
+
+    static final int OTP_SPAN = 90_000_000;
+
+    private static final String SUBJECT = "Kode pemulihan password — Personal Expense";
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
@@ -50,7 +63,36 @@ public class PasswordResetService {
     private final PasswordEncoder passwordEncoder;
     private final LoginRateLimiter rateLimiter;
     private final JdbcClient jdbcClient;
+    private final EmailSender emailSender;
 
+    /**
+     * Alur OTP pengguna: terbitkan kode baru lalu kirim ke email terdaftar. Email yang tidak
+     * terdaftar TIDAK diberi perbedaan jawaban (anti enumerasi) — hanya dicatat ber-mask.
+     */
+    @Transactional
+    public void request(String email, String clientIp) {
+        String normalized = UserService.normalizeEmail(email);
+        rateLimiter.assertAttemptAllowed(clientIp, normalized, "reset");
+        User user = userRepository.findByEmail(normalized).orElse(null);
+        if (user == null) {
+            log.info(
+                    AUTH_MARKER,
+                    "Reset requested (email tak terdaftar): email={}, ip={}",
+                    AuditLog.maskEmail(normalized),
+                    clientIp);
+            return;
+        }
+        String code = issueForUser(user);
+        emailSender.send(new EmailMessage(user.getEmail(), SUBJECT, recoveryText(code)));
+        log.info(
+                AUTH_MARKER,
+                "Reset requested: userId={}, email={}, ip={}",
+                user.getId(),
+                AuditLog.maskEmail(user.getEmail()),
+                clientIp);
+    }
+
+    /** Jalur darurat CLI: melempar 404 bila email tidak terdaftar. */
     @Transactional
     public String issue(String email) {
         User user =
@@ -61,10 +103,13 @@ public class PasswordResetService {
                                         ApiException.notFound(
                                                 "Pengguna tidak ditemukan: "
                                                         + UserService.normalizeEmail(email)));
+        return issueForUser(user);
+    }
+
+    /** Terbitkan kode baru untuk pengguna yang sudah pasti ada; menghapus kode lama lebih dahulu. */
+    private String issueForUser(User user) {
         resetRepository.deleteByUserId(user.getId());
-        byte[] random = new byte[10];
-        SECURE_RANDOM.nextBytes(random);
-        String code = HexFormat.of().withUpperCase().formatHex(random);
+        String code = String.valueOf(SECURE_RANDOM.nextInt(OTP_SPAN) + OTP_MIN_INCLUSIVE);
         resetRepository.save(
                 new PasswordReset(
                         UuidV7.random(),
@@ -78,6 +123,18 @@ public class PasswordResetService {
                 AuditLog.maskEmail(user.getEmail()),
                 CODE_TTL.toMinutes());
         return code;
+    }
+
+    private String recoveryText(String code) {
+        return "Kode pemulihan password Anda:\n"
+                + "\n"
+                + code
+                + "\n"
+                + "\n"
+                + "Kode berlaku "
+                + CODE_TTL.toMinutes()
+                + " menit dan hanya berlaku sekali.\n"
+                + "Jika Anda tidak meminta kode ini, abaikan email ini — password Anda tidak berubah.";
     }
 
     @Transactional
