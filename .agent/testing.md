@@ -408,6 +408,26 @@ langsung via binary `node node_modules/...` dari `web/` karena shim `pnpm` di me
 E2E live (`web/e2e`) tidak dijalankan di sesi ini (butuh stack Compose + kredensial
 `PET_EMAIL`/`PET_PASSWORD`); API suite passkey tervalidasi sesi sebelumnya (488, bagian di atas).
 
+## OTP email (Brevo) validation (2026-11-06, Windows, local machine)
+
+Catatan lingkungan: shim `pnpm` tetap rusak, tetapi `corepack pnpm ...` **berfungsi normal** di
+sesi ini (tidak hang seperti catatan passkey 2026-10-31) — dipakai untuk semua perintah web.
+Peringatan git: jangan jalankan `git` dari dalam `api/` (nested repo deploy-mirror, lihat
+`known-issues.md`).
+
+| Langkah | Perintah | Hasil |
+|---|---|---|
+| API suite | `cd api && mvn -B -ntp verify` (butuh Docker Desktop) | **514/514 tes**; regenerasi `docs/openapi.json` ter-commit |
+| JaCoCo gate | bagian verify | LINE **0.99664** (gate 0.996), BRANCH **0.97964** (gate 0.979) — tidak perlu ubah gate/komentar pom (2 baris catch `sha256Hex` sudah tercaup run ini) |
+| Kontrak Orval | `corepack pnpm --filter @pet/web api:generate` | hanya additive (`forgotPassword` + model) — **nol renaming ordinal** (list1–4/delete1–3/upsert(1) tetap) |
+| Web typecheck | `corepack pnpm --filter @pet/web typecheck` | 0 error |
+| Web lint | `corepack pnpm --filter @pet/web lint` | bersih |
+| Web unit | `corepack pnpm --filter @pet/web test` | **9 file, 67/67 tes** |
+| Web build + budget | `corepack pnpm --filter @pet/web build:check` | initial JS **135,6 kB gzip** (budget 150) |
+
+E2E dan visual QA tidak dijalankan di sesi OTP ini (reset-page bukan target mockup; alur live OTP
+menunggu kredensial Brevo prod).
+
 ## Known gaps in coverage
 
 - No unit tests for React components, the auth provider, or the router (DOM flows

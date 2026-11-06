@@ -422,3 +422,17 @@ Explicitly out of scope now (spec §12 O7); would need a new migration.
 Sentry/GlitchTip still optional in spec §8 — **not** implemented. The JSON structured-logging half
 of this decision was implemented 2026-10-26 (D38): prod profile logs one JSON object per event via
 logstash-logback-encoder; dev/CLI keep human-readable text.
+
+### D40 – Reset password via OTP email (Brevo) (2026-11-06)
+Supersede the CLI-only recovery part of D37 (CLI `issue-reset-code` tetap sebagai jalur darurat):
+`POST /auth/forgot-password` mengirim **OTP 8 digit numerik** (`SecureRandom.nextInt(90_000_000) +
+10_000_000`) ke email terdaftar via **Brevo HTTP API**; jawaban selalu 204 generik (anti
+enumerasi). Kode tetap SHA-256 hash + TTL 30 menit + single-use; sukses reset tetap membunuh semua
+sesi aktif (`PasswordResetService`). Provider dipilih karena domain belum ada (D20) dan kuota
+gratis 300 email/hari cukup untuk 1 user; **nol dependency baru** (RestClient dari starter-web).
+Fitur mati secara default (`app.email.enabled=false`): step 1 membalas 503 `SERVICE_UNAVAILABLE`
+via `NoopEmailSender` dan baris reset ter-rollback – deploy tetap aman sebelum fitur diaktifkan
+via env `EMAIL_ENABLED`/`EMAIL_API_KEY`/`EMAIL_FROM`. Web `/reset-password` kini 2 langkah (dari
+D37 form satu langkah); instruksi CLI (`resetHowTo`/`resetCliCommand`) dihapus dari UI.
+*Trade-off:* butuh kredensial pihak ketiga saat prod (set env di SnapDeploy), dan kegagalan kirim
+email membuat pemulihan self-service tak terpaksa di saat itu – fallback CLI menutupi.

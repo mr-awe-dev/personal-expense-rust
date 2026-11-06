@@ -252,3 +252,16 @@ in `task-history.md`. `docs/reference/*.png` remains absent; QA runs from the do
 - No README at the repository root; `SETUP.md` covers the agent kit, not the app.
 - No runbook for "first user creation" outside `infra/` and the CLI code.
 - No documented local Postgres bootstrap other than `infra/docker-compose.yml`.
+
+## Nested git repository under `api/` (discovered 2026-11-06)
+
+- `api/.git` exists as a **separate** git repository (own `origin`, branch `main` tracking its own
+  `origin/main` in sync) whose history is the user's `[MAIN]`-message deploy-snapshot chain
+  (CORS → passkey → dockerfile → yml, HEAD `295b891` as of this date) — **not** the canonical repo.
+- Running `git` with this folder as workdir (`api/`) silently resolves to *that* repo: statuses and
+  logs look plausible but describe the wrong history (its tree predates both the issue-system and
+  OTP batches). Symptom seen once: `git log` from `api/` showed the `[MAIN]` chain while the root
+  repo's HEAD was `3393b13`.
+- **Always run git from the repository root** (`git -C api/...` only with an explicit `git -C ..`
+  path, never bare from inside `api/`). Do not commit or push inside `api/`; do not delete
+  `api/.git` without asking the user (it belongs to their deploy tooling).

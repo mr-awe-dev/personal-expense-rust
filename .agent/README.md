@@ -359,6 +359,15 @@ Ordered; re-verify against source before acting on any item.
      kembali `false` — opt-in). Validasi: API **495/495**, JaCoCo gate lolos; rantai kontrak
      Orval → **nol drift** (butir 2 issue — API baru sudah lama ada di `docs/openapi.json`).
      Butir 3 (clean code/performance) selesai; butir 1 (log audit) selesai.
+ 33. ~~**Fitur reset password via OTP email (Brevo)**~~ – **Done** (2026-11-06, belum di-push):
+     `07e0edf` feat(api) — `POST /auth/forgot-password` + OTP 8 digit via Brevo (D40; default
+     mati, step-1 503 saat nonaktif), `ac859d1` feat(web) reset 2 langkah + client regenerated
+     (nol renaming ordinal). Validasi: API **514/514** (JaCoCo gate lolos: LINE 0.99664, BRANCH
+     0.97964) + web typecheck/lint bersih, **67/67** unit, build **135,6 kB/150 kB**. CLI
+     `issue-reset-code` tetap sebagai jalur darurat (generator identik 8 digit). Temuan lingkungan:
+     repo git NESTED di `api/` (deploy-mirror dengan pesan `[MAIN]`, HEAD `295b891`) — lihat
+     `known-issues.md` "Nested git repository under `api/`". Rencana mitigasi latency-WARN login
+     prod (Hikari fixed-pool + keepalive) DITANGGUHKAN menunggu keputusan owner.
 
 ## Required task workflow
 

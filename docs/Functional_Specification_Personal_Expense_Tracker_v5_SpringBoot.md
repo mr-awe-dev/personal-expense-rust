@@ -74,7 +74,7 @@ docs/     # spesifikasi, openapi.json (hasil generate)
 | Sesi | **Cookie session** `HttpOnly; Secure; SameSite=Lax`, disimpan via **Spring Session JDBC** di Postgres (DB tidak boleh terekspos; backup wajib dienkripsi); **sliding expiry 30 hari** (nyaman di HP); daftar & revoke sesi perangkat (P2) |
 | Bukan JWT di localStorage | Menghindari pencurian token via XSS |
 | Proteksi | Rate limit login (Bucket4j, per IP + per email), delay progresif, **CSRF bawaan Spring Security** (cookie `XSRF-TOKEN` → header `X-XSRF-TOKEN`), header keamanan (CSP, HSTS, `X-Content-Type-Options`) via Spring Security + Caddy |
-| Lupa password | Reset via CLI (tidak perlu email server untuk 1 user) |
+| Lupa password | Reset via **kirim OTP 8 digit ke email terdaftar** (Brevo, `EMAIL_ENABLED`); CLI `issue-reset-code` tetap sebagai jalur darurat |
 | 2FA / Passkey | **Ditunda** (keputusan). Disarankan kelak karena data finansial; Spring Security mendukung passkey/WebAuthn, TOTP bisa ditambah lewat tabel kredensial terpisah |
 | Otorisasi | Semua endpoint `authenticated()`; `userId` diambil dari `SecurityContext` (**bukan** dari request); repository selalu menyertakan `user_id`; opsional **Row-Level Security** Postgres sebagai lapis kedua saat multi-user |
 | Multi-user ke depan | Tambah role/`member` + registrasi/undangan. Jika kelak ingin **berbagi buku kas** (rumah tangga), tambahkan konsep `ledger` lewat migrasi — tidak dikerjakan sekarang |

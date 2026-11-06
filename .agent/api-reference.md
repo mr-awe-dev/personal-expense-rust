@@ -7,10 +7,11 @@ this page documents the currently implemented subset.
 
 | Method | Path | Auth | Request | Success | Source |
 |---|---|---|---|---|---|
-| `POST` | `/api/v1/auth/login` | public | `LoginRequest` | 200 `LoginResponse` | `auth/AuthController.java:33` |
-| `POST` | `/api/v1/auth/logout` | public* | – | 200 (empty) | `auth/AuthController.java:42` |
-| `POST` | `/api/v1/auth/change-password` | session | `ChangePasswordRequest` | 204 | `auth/AuthController.java:48` |
-| `POST` | `/api/v1/auth/reset-password` | public | `ResetPasswordRequest {email, code, newPassword(min 12)}` | 204 | `auth/AuthController.java:56` |
+| `POST` | `/api/v1/auth/login` | public | `LoginRequest` | 200 `LoginResponse` | `auth/AuthController.java:34` |
+| `POST` | `/api/v1/auth/logout` | public* | – | 200 (empty) | `auth/AuthController.java:43` |
+| `POST` | `/api/v1/auth/change-password` | session | `ChangePasswordRequest` | 204 | `auth/AuthController.java:49` |
+| `POST` | `/api/v1/auth/forgot-password` | public | `ForgotPasswordRequest {email}` | 204 generik (union of "kirim OTP" / "email tak terdaftar") | `auth/AuthController.java:57` |
+| `POST` | `/api/v1/auth/reset-password` | public | `ResetPasswordRequest {email, code(8 digit), newPassword(min 12)}` | 204 | `auth/AuthController.java:68` |
 | `GET` | `/api/v1/me` | session | – | 200 `Me` | `user/UserController.java:26` |
 | `PATCH` | `/api/v1/me` | session | `UpdateMeRequest` (body optional) | 200 `Me` | `user/UserController.java:31` |
 | `GET` | `/api/v1/categories` | session | `type` (`EXPENSE\|INCOME`), `includeArchived` (bool, default false) | 200 `Category[]` (sorted createdAt then id asc) | `category/CategoryController.java:39` |
@@ -220,24 +221,30 @@ login and vice versa; the per-IP 20/min bucket is shared. Over-limit messages re
   `delay-max-ms` (`RATE_LIMIT_DELAY_MAX_MS`, 8000). Disabled in `application-test.yml`; tests enable
   it via `@SpringBootTest(properties=…)`.
 
-## Password reset (tanpa email server — 2026-10-26)
+## Password reset via OTP email (Brevo — supersedes CLI-only flow, 2026-11-06)
 
-- **Issue (CLI only):** `docker compose run --rm api --spring.profiles.active=cli
-  issue-reset-code <email>` → prints a 20-char uppercase hex code (SecureRandom 10 bytes);
-  valid 30 minutes, single-use; issuing a new code deletes the previous one
-  (`auth/PasswordResetService.java`, `cli/CliCommandRunner.java`).
-- **Consume:** `POST /api/v1/auth/reset-password` {email, code, newPassword} — public endpoint but
-  CSRF-required (same as login). Code is normalized (trim + uppercase) and compared by SHA-256 hash
-  lookup in `password_resets`. Success → 204: Argon2id hash updated, the used code kept with
-  `used_at` (all other codes for the user deleted), **all Spring sessions of that
+- **Issue step 1 (email):** `POST /api/v1/auth/forgot-password` {email} → selalu 204 generik (anti
+  enumerasi): email terdaftar menerima **OTP 8 digit numerik** (`SecureRandom.nextInt(90_000_000) +
+  10_000_000`, `auth/PasswordResetService.java`) via Brevo HTTP API (`POST
+  https://api.brevo.com/v3/smtp/email`, header `api-key`); unknown email hanya di-log (email
+  dimask + clientIp, tanpa kirim). Kode disimpan sebagai SHA-256 hash, TTL 30 menit, single-use
+  (kode baru menghapus kode sebelumnya). Rate limit bucket `"reset"` per (IP, email).
+- **Issue (CLI darurat):** `docker compose run --rm api --spring.profiles.active=cli
+  issue-reset-code <email>` — generator & penyimpanan identik (`issueForUser`), kini juga 8 digit.
+- **Consume (step 2):** `POST /api/v1/auth/reset-password` {email, code, newPassword} — public
+  endpoint but CSRF-required (same as login). `normalizeCode` dijalankan pada kode, dibandingkan
+  lewat SHA-256 hash di `password_resets`. Success → 204: Argon2id hash updated, the used code
+  kept with `used_at` (all other codes for the user deleted), **all Spring sessions of that
   `principal_name` are deleted** (JDBC delete on `SPRING_SESSION`, attributes cascade).
-- **Errors:** unknown email and wrong/expired/reused code return the *same* generic
+- **Errors:** unknown email (step 1) selalu 204; wrong/expired/reused code → generic
   400 `INVALID_RESET_CODE` "Kode pemulihan tidak valid atau sudah kedaluwarsa" (anti user
-  enumeration); short `newPassword` → 400 `VALIDATION_ERROR` from bean validation
-  (`@Size(min=12)` on `ResetPasswordRequest`) and does **not** consume the code.
-- **Web:** `/reset-password` page (`web/src/features/auth/reset-password-page.tsx`) — email, code,
-  new password + confirm (zod), success toast + redirect `/masuk`; login page links
-  "Lupa password?". Recovery is self-service only for someone who can run the CLI on the server.
+  enumeration); short `newPassword` → 400 `VALIDATION_ERROR` dan **tidak** mengonsumsi kode;
+  email nonaktif (`app.email.enabled=false` atau kirim gagal) → step 1 balas 503
+  `SERVICE_UNAVAILABLE` dan kode **tidak** disimpan (baris reset ter-rollback).
+- **Web:** `/reset-password` 2 langkah (`web/src/features/auth/reset-password-page.tsx`, gaya
+  mockup login): langkah 1 email + "Kirim kode", langkah 2 kode (tracking lebar, `maxLength 8`,
+  `autoComplete="one-time-code"`) + password baru + konfirmasi; aksi "Kirim ulang kode" dan
+  "Gunakan email lain"; CLI block (resetHowTo/resetCliCommand) dihapus dari UI.
 
 ## Observability & correlation (D38, 2026-10-26)
 

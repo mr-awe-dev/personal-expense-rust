@@ -1629,4 +1629,44 @@ prod (`application-prod.yml`). Rantai kontrak dijalankan: `mvn verify` regeneras
 - Catatan lingkungan: shim `pnpm` masih "CommandNotFound" (nvm 22 default, shim menunjuk
   20.18.0); jalankan via **`corepack pnpm …`**. Kommit: `1bcfeee`, `ef4a4d3`, `7996675`.
 
+## Reset password via OTP email Brevo + web 2 langkah (2026-11-06)
+
+Fitur baru sesuai permintaan user (suksesors D37): pemulihan kini self-service.
+
+**API (`07e0edf`).** Paket baru `api/src/main/java/com/fastwork/expense/email/`:
+`EmailProperties` (`app.email.*`), `EmailMessage` record, `EmailSender` interface,
+`BrevoEmailSender` (HTTP `POST https://api.brevo.com/v3/smtp/email`, header `api-key`),
+`NoopEmailSender` (503), `EmailConfig` (bean Brevo saat enabled + fail-fast `EMAIL_API_KEY`/
+`EMAIL_FROM`; Noop saat mati). `PasswordResetService.request(email, clientIp)` — OTP **8 digit
+numerik** (`OTP_MIN_INCLUSIVE=10_000_000`, `OTP_SPAN=90_000_000`), rate-limiter bucket `"reset"`,
+unknown email di-log (dimask) tanpa kirim; `issue()` CLI tetap (generator sama, kini 8 digit).
+Endpoint baru `POST /auth/forgot-password` (204 generik anti enumerasi; 503 saat email mati)
+di `AuthController.java:57`; `/auth/forgot-password` masuk permitAll + exempt CSRF
+(`SecurityConfig`). `common/ApiException.serviceUnavailable` baru (503). Kode, hash SHA-256,
+TTL 30 menit, single-use, kill-sessions tidak berubah dari D37. Config `app.email` di
+`application.yml` + stub di test/openapi profil; env `EMAIL_*` di `infra/docker-compose.yml` +
+`infra/.env.example`. Audit log reset password kini pakai `AuditLog.clientIp(httpRequest)`.
+
+**Web (`ac859d1`).** Orval di-regenerate — hanya additive (`forgotPassword`, model
+`forgotPasswordRequest.ts`; **nol renaming ordinal**). `web/src/features/auth/reset-password-page.tsx`
+ditulis ulang menjadi alur **2 langkah** gaya mockup login (hero bergradasi + kurva, field
+berikon, `useThemeColor`): langkah 1 email + "Kirim kode"; langkah 2 kode 8 digit
+(`maxLength 8`, tracking lebar, `one-time-code`) + password baru + konfirmasi, pintasan
+"Kirim ulang kode" dan "Gunakan email lain"; instruksi CLI (`resetHowTo`/`resetCliCommand`
+dihapus dari UI) beserta string-nya; toast sukses + redirect `/masuk`. `data-qa` baru:
+`reset-step-email`, `reset-email`, `reset-send-button`, `reset-step-code`, `reset-code-sent`,
+`reset-code`, `reset-resend-button`, `reset-change-email`, `reset-new-password`,
+`reset-confirm-password`, `reset-submit-button`.
+
+**Validasi** (tabel penuh di `testing.md` "OTP email (Brevo) validation"): API **514/514**
+(+19 tes: ForgotPasswordFlowTest, BrevoEmailSenderTest, EmailPropertiesTest, EmailConfigTest,
++penyempurnaan unit; JaCoCo gate LINE 0.99664 / BRANCH 0.97964 — tidak diubah); web
+typecheck/lint bersih, **67/67**, build **135,6 kB/150 kB**. E2E/visual tidak dijalankan
+(alur live menunggu kredensial Brevo). Kommit: `07e0edf` + `ac859d1` (belum di-push);
+docs spec baris "Lupa password" diperbarui, keputusan D40.
+
+**Penemuan lingkungan:** repo git **nested** di `api/` (deploy-mirror riwayat `[MAIN]`,
+HEAD `295b891`) yang sempat menyesatkan pembacaan status/log — `known-issues.md` "Nested git
+repository under `api/`"; git kini selalu dijalankan dari root repo (HEAD `ac859d1`).
+
 

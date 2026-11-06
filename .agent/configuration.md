@@ -66,6 +66,10 @@ mentah untuk diagnostik parser (non-prod only; override via
 | `RATE_LIMIT_DELAY_MAX_MS` | `8000` | cap of the progressive delay (M5) |
 | `PET_INITIAL_PASSWORD` | – | CLI password fallback (`api/src/main/java/com/fastwork/expense/cli/CliCommandRunner.java`) |
 | `SPRING_PROFILES_ACTIVE` | `prod` | set in `infra/docker/api.Dockerfile` |
+| `EMAIL_ENABLED` | `false` | `app.email.enabled` — true → Brevo pengirim (`email/EmailConfig.java`), false → `NoopEmailSender` (step 1 forgot-password 503) |
+| `EMAIL_API_KEY` | – | Brevo SMTP API key (rahasia — jangan ke git); fail-fast saat enabled tanpa key |
+| `EMAIL_FROM` | – | email pengirim terverifikasi di Brevo; fail-fast saat enabled tanpa nilai |
+| `EMAIL_FROM_NAME` | `Personal Expense` | nama pengirim (fallback ke `EMAIL_FROM` bila kosong) |
 
 
 `app.security.hsts-enabled` and `app.cors.allowed-origins` are bound via
