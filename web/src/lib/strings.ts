@@ -103,7 +103,14 @@ export const STRINGS = {
       pending: 'Menunggu passkey…',
     },
     resetTitle: 'Atur ulang password',
-    resetSubtitle: 'Masukkan email, kode pemulihan, dan password baru.',
+    resetSubtitle: 'Kode pemulihan 8 digit dikirim ke email terdaftarmu.',
+    resetSendCode: 'Kirim kode',
+    resetSendSubmitting: 'Mengirim kode…',
+    resetCodeSent: (email: string) =>
+      `Kode pemulihan 8 digit dikirim ke ${email}. Tidak sampai? Cek folder spam atau kirim ulang.`,
+    resetResend: 'Kirim ulang kode',
+    resetResendSent: 'Kode baru dikirim.',
+    resetUseOtherEmail: 'Gunakan email lain',
     resetCode: 'Kode pemulihan',
     newPassword: 'Password baru',
     confirmPassword: 'Ulangi password baru',
@@ -112,9 +119,6 @@ export const STRINGS = {
     resetSubmitting: 'Memproses…',
     resetSuccess: 'Password berhasil diganti. Silakan masuk.',
     backToLogin: 'Kembali ke login',
-    resetHowTo: 'Kode pemulihan satu-kali diterbitkan pemilik aplikasi lewat CLI di server:',
-    resetCliCommand:
-      'docker compose run --rm api --spring.profiles.active=cli issue-reset-code <email>',
   },
   passkey: {
     cancelled: 'Passkey dibatalkan.',

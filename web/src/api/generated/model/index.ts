@@ -24,6 +24,7 @@ export * from './closingRecord';
 export * from './createCategoryRequest';
 export * from './createCategoryRequestType';
 export * from './deleteDataParams';
+export * from './forgotPasswordRequest';
 export * from './health200';
 export * from './importResult';
 export * from './list1Params';

@@ -34,6 +34,7 @@ import type {
   ClosingRecord,
   CreateCategoryRequest,
   DeleteDataParams,
+  ForgotPasswordRequest,
   Health200,
   ImportResult,
   List1Params,
@@ -1283,7 +1284,7 @@ export const useCreate = <TError = unknown,
     }
     
 /**
- * @summary Ganti password dengan kode pemulihan (diterbitkan CLI issue-reset-code)
+ * @summary Ganti password dengan kode pemulihan (OTP email atau CLI)
  */
 export const getResetPasswordUrl = () => {
 
@@ -1338,7 +1339,7 @@ const {mutation: mutationOptions} = options ?
     export type ResetPasswordMutationError = unknown
 
     /**
- * @summary Ganti password dengan kode pemulihan (diterbitkan CLI issue-reset-code)
+ * @summary Ganti password dengan kode pemulihan (OTP email atau CLI)
  */
 export const useResetPassword = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetPassword>>, TError,{data: ResetPasswordRequest}, TContext>, }
@@ -1493,6 +1494,78 @@ export const useLogin1 = <TError = unknown,
       > => {
 
       const mutationOptions = getLogin1MutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * @summary Kirim OTP pemulihan password ke email yang terdaftar (jawaban sama untuk email tak dikenal)
+ */
+export const getForgotPasswordUrl = () => {
+
+
+  
+
+  return `/api/v1/auth/forgot-password`
+}
+
+export const forgotPassword = async (forgotPasswordRequest: ForgotPasswordRequest, options?: RequestInit): Promise<void> => {
+  
+  return petMutator<void>(getForgotPasswordUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      forgotPasswordRequest,)
+  }
+);}
+
+
+
+
+export const getForgotPasswordMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof forgotPassword>>, TError,{data: ForgotPasswordRequest}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof forgotPassword>>, TError,{data: ForgotPasswordRequest}, TContext> => {
+
+const mutationKey = ['forgotPassword'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof forgotPassword>>, {data: ForgotPasswordRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  forgotPassword(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ForgotPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof forgotPassword>>>
+    export type ForgotPasswordMutationBody = ForgotPasswordRequest
+    export type ForgotPasswordMutationError = unknown
+
+    /**
+ * @summary Kirim OTP pemulihan password ke email yang terdaftar (jawaban sama untuk email tak dikenal)
+ */
+export const useForgotPassword = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof forgotPassword>>, TError,{data: ForgotPasswordRequest}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof forgotPassword>>,
+        TError,
+        {data: ForgotPasswordRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getForgotPasswordMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
