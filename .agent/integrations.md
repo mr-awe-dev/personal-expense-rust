@@ -8,12 +8,12 @@ are **not** implemented.
 | Integration | Where | Notes |
 |---|---|---|
 | PostgreSQL 17 | `api/src/main/resources/application.yml`, `infra/docker-compose.yml` | Only persistent store; also holds Spring Session tables. Flyway owns the schema. |
-| Caddy 2 (reverse proxy + TLS) | `infra/caddy/Caddyfile` | Automatic HTTPS via ACME; proxies `/api/*` and `/actuator/*` to `api:8080`; serves `web/dist` with SPA fallback. |
+| Caddy 2 (reverse proxy + TLS) | `infra/caddy/Caddyfile` | Automatic HTTPS via ACME; proxies `/api/*`, `/actuator/*`, `/swagger-ui*`, `/v3/api-docs*` to `api:8080`; serves `web/dist` with SPA fallback. |
 | `age` (encryption) | `infra/scripts/backup.sh`, `infra/docker/backup.Dockerfile` | Dumps are encrypted with a public recipient key (`AGE_RECIPIENT`) before leaving the host. |
 | `rclone` (optional off-box copy) | `infra/scripts/backup.sh` | Enabled only when `RCLONE_REMOTE` is set; target is an S3-compatible bucket. |
 | `pg_dump` / `pg_restore` | `infra/scripts/backup.sh`, `infra/scripts/restore.sh` | Custom-format dumps; restore is guarded by `RESTORE_DB` + `ALLOW_DESTRUCTIVE_RESTORE`. |
 | GitHub Actions | `.github/workflows/ci.yml` | CI only; no deployment job exists (deployment is manual Docker Compose on a VPS). |
-| springdoc / Swagger UI | `api/src/main/java/com/fastwork/expense/common/OpenApiConfig.java` | `/v3/api-docs` + `/swagger-ui.html`; disabled in the `prod` profile. |
+| springdoc / Swagger UI | `api/src/main/java/com/fastwork/expense/common/OpenApiConfig.java` | `/v3/api-docs` + `/swagger-ui.html`; disabled in the `prod` profile. Compose defaults `SPRING_PROFILES_ACTIVE=dev` (`infra/docker-compose.yml`) so Swagger is reachable via Caddy at `{$DOMAIN}/swagger-ui.html` (2026-10-31); set the env var to `prod` for deployments. |
 | Actuator health | `api/src/main/resources/application.yml` | Only `health` exposed, details hidden; used by the Docker healthcheck and Caddy. |
 
 ## Browser-side integrations

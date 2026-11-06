@@ -7,10 +7,12 @@ Verified against the source during onboarding and the consistency audit (both 20
 ## Open issues
 
 ### 2. ~~Push blocked: pusher `yand06` has no permission on `mr-awe-dev/personal-expense`~~ — **Resolved 2026-10-24**
+
 The credential issue is gone: `git push origin main` succeeded (`9bbb1e3..97de6ff`), so the local
 credential store now authenticates as an account with push access. `origin/main` tracks `main`.
 
 ### 3. ~~Foreign tables overwrote `users` in the local `expense` DB~~ — **Resolved 2026-10-26**
+
 While rebuilding the api image after the DI refactor, the container failed Hibernate
 `ddl-auto=validate` with `users.id` found as `int8` instead of `uuid`. Root cause: a **different
 project** (`personal-finance-app-backend`, whose images were present in Docker) had pointed at the
@@ -19,7 +21,7 @@ same `expense` database — most plausibly through the host-only `127.0.0.1:5433
 created its own `users` (`bigint`, `saldo`, `parent`, `level`) plus a `transaksi` table. **Our data
 was intact** (1 owner row; all FKs followed to `users_`; Flyway history untouched; the other
 project's containers had been stopped for 7 days).
-*Fix (non-destructive, one transaction):* `pg_dump -t public.users -t public.transaksi` →
+_Fix (non-destructive, one transaction):_ `pg_dump -t public.users -t public.transaksi` →
 `infra/backups/foreign-personal-finance-20261026.sql` (gitignored, restorable into that project's
 own DB) → `DROP TABLE transaksi; DROP TABLE users; ALTER TABLE users_ RENAME TO users;`. Verified
 `users.id=uuid`, 1 row, 8 tables = exactly our schema, all FKs → `users`; api rebuilt healthy and
@@ -30,23 +32,26 @@ database name; the published 5433 port is the likely ingress — remove it (`inf
 ## Resolved on 2026-10-30
 
 ### SnapDeploy generated Dockerfile failed with `tsc: not found`
+
 SnapDeploy auto-generated a Dockerfile that ran the root `build` script (`pnpm --filter @pet/web
 build`) before `web/package.json` was copied, so `web/node_modules` was empty and `tsc` was
 missing (`ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL @pet/web@0.0.1`). The generated install also excluded
-dev dependencies. *Fix:* a committed root `Dockerfile` copies all pnpm workspace manifests
+dev dependencies. _Fix:_ a committed root `Dockerfile` copies all pnpm workspace manifests
 (including `web/package.json`) before `pnpm install --frozen-lockfile`, builds `web/dist`, and
 serves it with nginx. Local `docker build` and runtime `/`, `/transaksi`, `/favicon.svg`, and
 `/api/v1/health` all returned 200 on 2026-10-30. Remember: SnapDeploy builds the **pushed** repo,
 so the Dockerfile and lockfile must be committed/pushed.
 
 ### SnapDeploy asked for a Node start command when deploying the API
+
 Cause: the container's Root Directory was the repo root, so SnapDeploy detected the pnpm
-`package.json` (Node workspace) instead of the Spring Boot app. *Fix:* set Root Directory to `api`
+`package.json` (Node workspace) instead of the Spring Boot app. _Fix:_ set Root Directory to `api`
 for the API container (the web container keeps the repo root). `api/Dockerfile` now exists so the
 build uses Java 21 + Tesseract directly; leave Start Command empty. Do not select `node index.js`
 or `npm start`.
 
 ### SnapDeploy web container crashed with `java: not found`
+
 A custom Start Command `java -jar target/*.jar` was set on the **web** container. The root
 Dockerfile is an nginx image for the Vite SPA: no JDK and no Maven jar. The image now declares
 `CMD ["nginx", "-g", "daemon off;"]`; leave SnapDeploy's Start Command empty (or use that nginx
@@ -63,7 +68,7 @@ Calibration fixes confined to **test code** (the shipped implementation tests pa
 - A test user's email contained a space ("Orang Lain@Example.com"); `normalizeEmail` keeps
   non-trimmed inner content and the space made login reject it — renamed to a space-free address.
 - Setting `transactions.closing_id` directly violated the composite FK `(user_id, closed_at,
-  cycle)` — the test inserts the parent `closings` row first (via `JdbcClient`), then updates
+cycle)` — the test inserts the parent `closings` row first (via `JdbcClient`), then updates
   `closing_id`.
 
 Implementation note: Orval regenerating with the `/budgets` path shifted the ordinal suffixes —
@@ -73,47 +78,54 @@ the categories DELETE function changed name from `delete1` to `delete2` (budgets
 ## Resolved during the M1 implementation pass (2026-10-23)
 
 ### Testcontainers `withReuse(true)` was flaky across runs
+
 The static `@Container` with `withReuse(true)` in `PostgresIntegrationTest` reconnected to a stale
 port-reused container on a later run (observed ports 55553/53553 → "connection refused"), failing
 every Spring-context test class after the first run of the session.
-*Fix:* the container now starts once per JVM in a static block (`DockerClientFactory.instance()
+_Fix:_ the container now starts once per JVM in a static block (`DockerClientFactory.instance()
 .isDockerAvailable() && !POSTGRES.isRunning()` guard); `@Container`/`@Testcontainers` lifecycle and
 `withReuse(true)` were removed. A full `mvn clean verify` afterwards passed 41/41.
 
 ### `findByIdAndUserId` arguments were swapped
+
 Spring Data binds derived-query parameters positionally, but `CategoryService` and
 `TransactionService` called the `[id, userId]`-ordered repository methods as `(userId, id)`, so
 rename/delete/ownership checks always missed and returned 404 (or 409 for the wrong user).
-*Fix:* argument order corrected in both services; covered by the M1 flow tests.
+_Fix:_ argument order corrected in both services; covered by the M1 flow tests.
 
 ### `GET /transactions` totals SQL produced `wheret.…`
+
 The `totals()` text block ended with `where """`, so appending the condition string produced
 `wheret.closing_id …` → `BadSqlGrammarException` and a 500 for every list request.
-*Fix:* text blocks end with a plain `"""` and the `" where " + where` concatenation adds the space.
+_Fix:_ text blocks end with a plain `"""` and the `" where " + where` concatenation adds the space.
 
 ## Resolved on 2026-10-23
 
 ### Git repository had no commits (formerly issue 2)
+
 The repository now has its initial commit: `e824a18 chore: initial commit (M0 auth, PWA shell, CI,
 infra)` — 153 files, branch `main` (the branch reported as unborn `master` before the commit).
 The commit excludes `infra/.env`, `infra/backups/*` secrets, `api/target`, `node_modules`, `web/dist`
 and `web/test-results`; it includes `infra/.env.example` and `infra/backups/.gitkeep` by design.
 
 ### Duplicate logout request on the Settings page (formerly issue 1)
+
 `web/src/features/settings/settings-page.tsx` used to call the generated `logout` mutation **and**
 `logoutSession()` from `web/src/features/auth/auth-provider.tsx` in `onSuccess`, producing two
 `POST /api/v1/auth/logout` requests per click.
-*Fix:* the page now uses `useMutation({ mutationFn: logoutSession })`; only the auth provider calls
+_Fix:_ the page now uses `useMutation({ mutationFn: logoutSession })`; only the auth provider calls
 the endpoint (once), then clears the query cache and the persisted IndexedDB cache. Errors still
 reach the page's `onError`. Verified with `typecheck`, `lint`, `test` and `build:check`.
 
 ### Stale duplicate lockfile `web/pnpm-lock.yaml` (formerly issue 2)
+
 The root `pnpm-lock.yaml` (importers `.` and `web`) is the authoritative workspace lockfile used by
 `pnpm install` and CI (`cache-dependency-path: pnpm-lock.yaml`). The leftover standalone lockfile
 `web/pnpm-lock.yaml` was **deleted** and `.gitignore` now lists `web/pnpm-lock.yaml`.
 `pnpm install --frozen-lockfile` at the root passes after the deletion.
 
 ### CI `api` job ran Maven where there is no project (formerly issue 4)
+
 `.github/workflows/ci.yml` now runs `cd api && mvn -B -ntp verify` (previously `mvn -B verify` from
 the repository root, where no `pom.xml` exists). The error hint now says
 `cd api && mvn -B verify` (previously the invalid `mvn -pl api verify`). The OpenAPI drift check
@@ -122,11 +134,13 @@ still compares `docs/openapi.json` from the repository root — the location
 **not** been executed locally (see environment limitations).
 
 ### Root `package.json` scripts used a non-existent filter
+
 The five root scripts used `pnpm --filter @pet-web`, but the workspace package is `@pet/web`
 (confirmed: `pnpm --filter @pet-web lint` printed "No projects matched the filters"). Fixed to
 `pnpm --filter @pet/web …`; `pnpm test` and `pnpm lint` from the root now run against `@pet/web`.
 
 ### `docs/SKILL-UI-UX.md` did not match this project (formerly issue 1) — **resolved 2026-10-24**
+
 The document described a different finance app (Dashboard / AI Insights / Goals with a blue
 `--primary-500: #0DB1E8` palette and custom SVG charts) and required reference images at
 `docs/reference/*.png` that did not exist. It was first marked non-normative (2026-10-23), then the
@@ -151,7 +165,7 @@ in `task-history.md`. `docs/reference/*.png` remains absent; QA runs from the do
 
 - **Docker Desktop IPv6 proxy hang (2026-10-26).** Symptom: whole Compose stack healthy,
   `http://127.0.0.1/` → 200, but `http://localhost/` and `http://[::1]/` hang until timeout
-  (Windows resolves `localhost` to `::1` first; `com.docker.proxy` still *listened* on `[::1]:80`
+  (Windows resolves `localhost` to `::1` first; `com.docker.proxy` still _listened_ on `[::1]:80`
   but stopped forwarding). `docker compose up -d --force-recreate caddy` did **not** help;
   `docker desktop restart` fixed it (all three variants 200 again; SPA verified served).
   If it recurs, restart Docker Desktop rather than rebuilding images/containers.
@@ -164,7 +178,7 @@ in `task-history.md`. `docs/reference/*.png` remains absent; QA runs from the do
   14 transactions + 3 UUIDv7 + 1 OpenAPI). The Compose stack has been exercised from this project
   since: the M5 restore drill (2026-10-24) and the Playwright e2e drill (same day — see `testing.md`).
 - **CLI inside a running container.** `docker compose exec api java -jar /app/app.jar
-  --spring.profiles.active=cli …` fails with "Port 8080 was already in use" because the CLI boots a
+--spring.profiles.active=cli …` fails with "Port 8080 was already in use" because the CLI boots a
   second JVM in the same container as an already-running api. Use
   `docker compose run --rm api …` (fresh container on the same network) — corrected in
   `deployment.md` step 5. Spring Session column is `principal_name` (not `principal`) in this
@@ -200,16 +214,16 @@ in `task-history.md`. `docs/reference/*.png` remains absent; QA runs from the do
 
 ## Spec ↔ implementation divergences (informational, not bugs)
 
-| Spec | Implementation | Note |
-|---|---|---|
-| §6 enum mapping via `@JdbcTypeCode(SqlTypes.NAMED_ENUM)` | custom `@JdbcType` classes + `AttributeConverter`s (`api/src/main/java/com/fastwork/expense/config/`, `common/TxTypeConverter`, `user/UserRoleConverter`, `budget/BudgetPeriodConverter`) | Different but working; the custom type also fixes `citext` binding. |
-| §3 Orval also generates Zod schemas | Orval generates TS types + react-query hooks only (`web/orval.config.ts`) | No Zod-from-OpenAPI pipeline. |
-| §3/§9 `JdbcClient` / native SQL aggregation | The transaction list/upsert/totals (M1), budgets/today (M2), summary (M3) and closing (M4) use `JdbcClient` native SQL | Matches the spec direction. |
-| §6 transaction ID may be client-generated | Implemented in M1 (`web/src/lib/uuid-v7.ts` + `TransactionService.upsert`) | Resolves the former divergence. |
-| §5.1 FR-QA-02 optimistic insert | M5: offline `NetworkError` path inserts an optimistic `pendingSync` row locally; online path stays server-confirmed + invalidation | Resolved in M5-C for the offline case. |
-| §5.9/§11 backup terenkripsi | `backup.json` is written by the **server** in the response body and encrypted/transported by the platform's own HTTPS + the gitignored `infra/backup` age pipeline (`pg_dump` → `age`), **not** by a client-side crypto step | Same practical protection level; the spec's "encrypted" wording was satisfied by the Compose age drill (M5-D). |
-| §5.6/§9 summary charts (spec mentions Recharts) | Hand-rolled SVG Donut/TrendChart (`web/src/features/summary/charts.tsx`, decision D25) | Bundle-friendly; a11y via text lists next to each chart. |
-| §11/close "streaming" Excel export | POI SXSSF workbook assembled into one `byte[]` (`closing/ClosingExcelWriter`) | SXSSF keeps row memory bounded; the per-user export is small. Verified by POI-based test parsing (M4). |
+| Spec                                                     | Implementation                                                                                                                                                                                                               | Note                                                                                                           |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| §6 enum mapping via `@JdbcTypeCode(SqlTypes.NAMED_ENUM)` | custom `@JdbcType` classes + `AttributeConverter`s (`api/src/main/java/com/fastwork/expense/config/`, `common/TxTypeConverter`, `user/UserRoleConverter`, `budget/BudgetPeriodConverter`)                                    | Different but working; the custom type also fixes `citext` binding.                                            |
+| §3 Orval also generates Zod schemas                      | Orval generates TS types + react-query hooks only (`web/orval.config.ts`)                                                                                                                                                    | No Zod-from-OpenAPI pipeline.                                                                                  |
+| §3/§9 `JdbcClient` / native SQL aggregation              | The transaction list/upsert/totals (M1), budgets/today (M2), summary (M3) and closing (M4) use `JdbcClient` native SQL                                                                                                       | Matches the spec direction.                                                                                    |
+| §6 transaction ID may be client-generated                | Implemented in M1 (`web/src/lib/uuid-v7.ts` + `TransactionService.upsert`)                                                                                                                                                   | Resolves the former divergence.                                                                                |
+| §5.1 FR-QA-02 optimistic insert                          | M5: offline `NetworkError` path inserts an optimistic `pendingSync` row locally; online path stays server-confirmed + invalidation                                                                                           | Resolved in M5-C for the offline case.                                                                         |
+| §5.9/§11 backup terenkripsi                              | `backup.json` is written by the **server** in the response body and encrypted/transported by the platform's own HTTPS + the gitignored `infra/backup` age pipeline (`pg_dump` → `age`), **not** by a client-side crypto step | Same practical protection level; the spec's "encrypted" wording was satisfied by the Compose age drill (M5-D). |
+| §5.6/§9 summary charts (spec mentions Recharts)          | Hand-rolled SVG Donut/TrendChart (`web/src/features/summary/charts.tsx`, decision D25)                                                                                                                                       | Bundle-friendly; a11y via text lists next to each chart.                                                       |
+| §11/close "streaming" Excel export                       | POI SXSSF workbook assembled into one `byte[]` (`closing/ClosingExcelWriter`)                                                                                                                                                | SXSSF keeps row memory bounded; the per-user export is small. Verified by POI-based test parsing (M4).         |
 
 ## Notes during the M4/M5 implementation passes (not bugs)
 
@@ -235,7 +249,7 @@ in `task-history.md`. `docs/reference/*.png` remains absent; QA runs from the do
   pre-dated the guard-reworded `restore.sh` (2026-10-24 drill), and the `api` image pre-dated all
   of M1–M5 so every new endpoint answered `404 NOT_FOUND "Endpoint tidak ditemukan"` from the live
   stack at `http://localhost` even though the SPA was current (2026-10-25). `docker compose build
-  <svc>` + `up -d <svc>` fixes both. **Always rebuild after backend milestones, before any
+<svc>` + `up -d <svc>` fixes both. **Always rebuild after backend milestones, before any
   drill/live use.**
 - **YAML has no `//` comments:** a trailing `// …` on a value line becomes **part of the value**.
   A working-tree edit `password: ${DB_PASSWORD:<real>} // not hardcoded…` made Spring send
@@ -253,12 +267,26 @@ in `task-history.md`. `docs/reference/*.png` remains absent; QA runs from the do
 - No runbook for "first user creation" outside `infra/` and the CLI code.
 - No documented local Postgres bootstrap other than `infra/docker-compose.yml`.
 
+## Resolved on 2026-10-31
+
+### Swagger UI blank + CSP backend malformed (`form-action` tanpa `;`)
+
+Dua temuan terpisah dari satu laporan "Swagger UI blank" di `http://localhost/swagger-ui/`:
+(1) **CSP bug nyata** di `SecurityConfig.CSP`: `form-action 'self'` tanpa `;` berujung pada
+header `form-action 'self' connect-src 'self'` — directive `connect-src` tidak pernah terpasang
+(ekstensi `app.security.backend-url` senyap rusak). _Fixed 2026-10-31_ (tambah `;`, tes
+diperkuat). (2) **Blank-nya** sendiri bukan server: `swagger-initializer.js` gagal di browser
+karena `localhost` resolve ke `[::1]` (wslrelay) yang intermittent — jalur IPv4 selalu sehat
+(0/40 gagal vs 19/40 di IPv6). Untuk diagnostik curl di mesin ini gunakan
+`curl -4 -H "Host: localhost" http://127.0.0.1/...`; jangan simpulkan server rusak dari
+gagalnya request ke `localhost`/`[::1]`.
+
 ## Nested git repository under `api/` (discovered 2026-11-06)
 
 - `api/.git` exists as a **separate** git repository (own `origin`, branch `main` tracking its own
   `origin/main` in sync) whose history is the user's `[MAIN]`-message deploy-snapshot chain
   (CORS → passkey → dockerfile → yml, HEAD `295b891` as of this date) — **not** the canonical repo.
-- Running `git` with this folder as workdir (`api/`) silently resolves to *that* repo: statuses and
+- Running `git` with this folder as workdir (`api/`) silently resolves to _that_ repo: statuses and
   logs look plausible but describe the wrong history (its tree predates both the issue-system and
   OTP batches). Symptom seen once: `git log` from `api/` showed the `[MAIN]` chain while the root
   repo's HEAD was `3393b13`.

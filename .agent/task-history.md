@@ -8,6 +8,7 @@ Concise record of meaningful tasks and the validation that was actually performe
 behavior was changed.
 
 **Actions**
+
 - Read `AGENTS.md`, `.agent/README.md`, `opencode.json`, root manifests
   (`package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `.gitignore`, `.editorconfig`,
   `.gitattributes`).
@@ -29,6 +30,7 @@ behavior was changed.
 | `pnpm --filter @pet/web api:generate` | passed — regenerated client identical to the committed one (no drift) |
 
 **Not performed (blocked)**
+
 - `mvn verify` / API tests: `java -version` hangs in this environment and `JAVA_HOME` is unset.
 - Docker/Testcontainers-backed API tests and the Compose stack: not exercised.
 
@@ -78,6 +80,7 @@ inaccuracies. No application code changed.
 **Scope:** resolve the open defects recorded in `known-issues.md`; no feature work.
 
 **Changes**
+
 - `.github/workflows/ci.yml` — `api` job changed from `mvn -B verify` (repository root, no POM) to
   `cd api && mvn -B -ntp verify`; error hint changed from `mvn -pl api verify` to
   `cd api && mvn -B verify`. The OpenAPI drift check still runs from the root, where
@@ -118,6 +121,7 @@ out, so the Testcontainers tests (and therefore the CI `api` fix) were not execu
 `docs/SKILL-UI-UX.md`). No feature work.
 
 **Actions**
+
 - Set `JAVA_HOME` and `PATH` to the JDK 21 and Maven 3.9.16 installations and ran
   `cd api && mvn -B -ntp verify`.
 - Started Docker Desktop and confirmed `docker info` succeeds.
@@ -141,6 +145,7 @@ out, so the Testcontainers tests (and therefore the CI `api` fix) were not execu
 code changed.
 
 **Changes (`.gitignore`)**
+
 - `.env.local` replaced by `.env.*`, with `!.env.example` to keep the template committable — this
   also covers variants such as `infra/.env.production`.
 - `infra/backups/` changed to `infra/backups/*` + `!infra/backups/.gitkeep`, so the directory exists
@@ -228,14 +233,14 @@ Endpoints: `GET/POST /categories`, `PATCH/DELETE /categories/{id}`,
 
 ### Validation actually performed
 
-| Command | Result |
-|---|---|
-| `cd api && mvn -B -ntp clean verify` | **BUILD SUCCESS** — 41 tests, 0 failures, 0 errors, 0 skipped (13 auth + 10 categories + 14 transactions + 3 uuid + 1 openapi); `docs/openapi.json` regenerated |
-| `pnpm --filter @pet/web api:generate` | passed — client regenerated with the M1 endpoints |
-| `pnpm --filter @pet/web typecheck` | passed |
-| `pnpm --filter @pet/web lint` | passed — 0 errors, 0 warnings |
-| `pnpm --filter @pet/web test` | passed — 2 files, 9 tests |
-| `pnpm --filter @pet/web build:check` | passed — initial JS 123.4 kB gzip (budget 150), total 173.9 kB gzip |
+| Command                               | Result                                                                                                                                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cd api && mvn -B -ntp clean verify`  | **BUILD SUCCESS** — 41 tests, 0 failures, 0 errors, 0 skipped (13 auth + 10 categories + 14 transactions + 3 uuid + 1 openapi); `docs/openapi.json` regenerated |
+| `pnpm --filter @pet/web api:generate` | passed — client regenerated with the M1 endpoints                                                                                                               |
+| `pnpm --filter @pet/web typecheck`    | passed                                                                                                                                                          |
+| `pnpm --filter @pet/web lint`         | passed — 0 errors, 0 warnings                                                                                                                                   |
+| `pnpm --filter @pet/web test`         | passed — 2 files, 9 tests                                                                                                                                       |
+| `pnpm --filter @pet/web build:check`  | passed — initial JS 123.4 kB gzip (budget 150), total 173.9 kB gzip                                                                                             |
 
 ### Not performed / deferred
 
@@ -293,14 +298,14 @@ the tests are in `known-issues.md`.
 
 ### Validation actually performed
 
-| Command | Result |
-|---|---|
-| `cd api && mvn -B -ntp clean verify` | **BUILD SUCCESS** — 62 tests, 0 failures, 0 errors, 0 skipped (13 auth + 10 categories + 14 transactions + 9 budgets + 9 today + 3 TodayStatus + 3 uuid + 1 openapi); `docs/openapi.json` regenerated |
-| `pnpm --filter @pet/web api:generate` | passed |
-| `pnpm --filter @pet/web typecheck` | passed |
-| `pnpm --filter @pet/web lint` | passed (after dropping 3 unnecessary assertions) |
-| `pnpm --filter @pet/web test` | passed — 2 files, 9 tests |
-| `pnpm --filter @pet/web build:check` | passed — initial JS 124.0 kB gzip (budget 150), total 179.6 kB gzip |
+| Command                               | Result                                                                                                                                                                                                |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cd api && mvn -B -ntp clean verify`  | **BUILD SUCCESS** — 62 tests, 0 failures, 0 errors, 0 skipped (13 auth + 10 categories + 14 transactions + 9 budgets + 9 today + 3 TodayStatus + 3 uuid + 1 openapi); `docs/openapi.json` regenerated |
+| `pnpm --filter @pet/web api:generate` | passed                                                                                                                                                                                                |
+| `pnpm --filter @pet/web typecheck`    | passed                                                                                                                                                                                                |
+| `pnpm --filter @pet/web lint`         | passed (after dropping 3 unnecessary assertions)                                                                                                                                                      |
+| `pnpm --filter @pet/web test`         | passed — 2 files, 9 tests                                                                                                                                                                             |
+| `pnpm --filter @pet/web build:check`  | passed — initial JS 124.0 kB gzip (budget 150), total 179.6 kB gzip                                                                                                                                   |
 
 ### Not performed / deferred
 
@@ -309,7 +314,6 @@ the tests are in `known-issues.md`.
 
 **Memory updated:** `README.md`, `api-reference.md`, `business-logic.md`, `architecture.md`,
 `project-structure.md`, `testing.md`, `known-issues.md`, `decisions.md`, `task-history.md`.
-
 
 ## M3 implementation pass (2026-10-24)
 
@@ -351,14 +355,14 @@ New test: `summary/SummaryFlowTest.java` (15 integration tests). `mvn clean veri
 
 ### Validation actually performed
 
-| Command | Result |
-|---|---|
-| `cd api && mvn -B -ntp clean verify` | **BUILD SUCCESS** - 77 tests, 0 failures/errors/skipped; `docs/openapi.json` regenerated |
-| `pnpm --filter @pet/web api:generate` | passed |
-| `pnpm --filter @pet/web typecheck` | passed |
-| `pnpm --filter @pet/web lint` | passed - 0 errors, 0 warnings |
-| `pnpm --filter @pet/web test` | passed - 3 files, 14 tests |
-| `pnpm --filter @pet/web build:check` | passed - initial JS 124.5 kB gzip (budget 150), total 183.8 kB gzip |
+| Command                               | Result                                                                                   |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `cd api && mvn -B -ntp clean verify`  | **BUILD SUCCESS** - 77 tests, 0 failures/errors/skipped; `docs/openapi.json` regenerated |
+| `pnpm --filter @pet/web api:generate` | passed                                                                                   |
+| `pnpm --filter @pet/web typecheck`    | passed                                                                                   |
+| `pnpm --filter @pet/web lint`         | passed - 0 errors, 0 warnings                                                            |
+| `pnpm --filter @pet/web test`         | passed - 3 files, 14 tests                                                               |
+| `pnpm --filter @pet/web build:check`  | passed - initial JS 124.5 kB gzip (budget 150), total 183.8 kB gzip                      |
 
 ### Commit and push
 
@@ -369,12 +373,10 @@ Committed as `feat(m3): summary + dashboard` plus `docs(agent): reflect mileston
 **Memory updated:** `README.md`, `api-reference.md`, `business-logic.md`, `decisions.md`,
 `testing.md`, `task-history.md`.
 
-
-
 ## UI pattern pass (2026-10-24)
 
 The user compared the UI with `docs/SKILL-UI-UX.md` + `docs/referensi-ui.webp` and chose
-"adopt the reference *patterns*, keep the teal identity" (decision D27). Implemented:
+"adopt the reference _patterns_, keep the teal identity" (decision D27). Implemented:
 
 - `web/src/components/ui/tick-progress.tsx` (new) + `.tick-progress` CSS + `--tick-*` tokens in
   `web/src/styles/index.css` - barcode progress bar (clip-path, not scaleX).
@@ -392,8 +394,6 @@ The user compared the UI with `docs/SKILL-UI-UX.md` + `docs/referensi-ui.webp` a
 Validation (full table in `testing.md`): typecheck, lint, test **15/15**, build:check **124.6 kB
 gzip** (budget 150) - all passed. Committed as `feat(ui): adopt reference patterns, keep teal`
 plus `docs(agent): record the UI pattern pass`.
-
-
 
 ## M4 implementation pass (2026-10-24)
 
@@ -447,6 +447,7 @@ Bucket4j, (C) the web offline outbox, (D) a Compose-based restore drill. Design 
 before implementation.
 
 **Actions**
+
 - **A-API** (`api/src/main/java/com/fastwork/expense/export/`): `ExportController` (GET
   `/export/backup.json`, POST `/import`), `ExportService` v1 briefcase builder, `ImportService`
   (transactional name-based merge; profiles/closings upserted, same-name categories reused,
@@ -483,7 +484,7 @@ before implementation.
   `outbox{}` + offline toasts; `eslint.config.js` `allowExportNames` += `useOutboxSync`/`useIsOffline`.
 - **D (drill)**: rebuilt the stale `backup` image first (its old `restore.sh` guarded by a printed
   warning, not a refusal — recorded in `known-issues.md`), then `docker compose exec -e
-  RCLONE_REMOTE= backup /bin/sh /backup.sh` → fresh `pg-20261024T065017Z.dump.age` (24 K), restore
+RCLONE_REMOTE= backup /bin/sh /backup.sh` → fresh `pg-20261024T065017Z.dump.age` (24 K), restore
   into `RESTORE_DB=restore_drill` verified via psql (`users=1`, `flyway_schema_history=2`,
   `transactions=0`), main DB `expense` untouched, guard refusal (`RESTORE_DB=expense`) verified,
   drill DB dropped.
@@ -512,6 +513,7 @@ limiter semantics), `business-logic.md` (import/limiter/outbox rules), `decision
 running Compose stack, then re-check every queue item.
 
 **Actions**
+
 - Confirmed the stack (db/api/backup/caddy) healthy and the SPA served by Caddy at
   `http://localhost` (status 200 for `/` and `/masuk`).
 - Discovered that the documented CLI procedure (`docker compose exec api …`) fails in a running
@@ -540,6 +542,7 @@ section), `known-issues.md` (environment notes: CLI-vs-`exec`, `principal_name`,
 (2) replace the plain red alert `ErrorState` with a professional/modern design.
 
 **Actions**
+
 - `infra/docker-compose.yml`: service `db` now publishes `127.0.0.1:${DB_EXPOSE_PORT:-5433}:5432`
   (host-only for DBeaver; verified via `Test-NetConnection` + psql). Documented in `deployment.md`
   and `configuration.md`.
@@ -576,6 +579,7 @@ section), `known-issues.md` (environment notes: CLI-vs-`exec`, `principal_name`,
 perilaku — tidak ada fitur yang dihapus/diubah.
 
 **Actions**
+
 - **Token & font** (`web/src/styles/index.css` ditulis ulang): seluruh §3 (`--primary-500:#0DB1E8`,
   kategori pink/red/purple/orange/mint, `--chart-line`, hero/sky gradient, radius 30/24/22,
   shadow, tick 1.5/3px) + §3.4 mapping shadcn; `@theme` Tailwind v4 dengan 14 token tipografi
@@ -592,13 +596,13 @@ perilaku — tidak ada fitur yang dihapus/diubah.
   objectBoundingBox + garis non-scaling-stroke 1.75, `useMemo`, ≤120 titik) + `lib/series.ts`
   (anchor mock §9.1, mulberry32 noise ±4%, normalizeSeries, downsample).
 - **Dashboard** (`features/summary/summary-page.tsx` ditulis ulang): §6.1 lengkap — header nama
-  + Sparkles→/insights + avatar inisial→/pengaturan, sapaan `greetingPart()`, kartu Total Balance
-  240px (pill periode → bottom-sheet §6.1.3, badge perubahan vs periode sebelumnya dari
-  `useSummary` periode sebelumnya via `lib/periods.ts`), chart area dari `trend` API
-  (normalisasi min–max), Income/Expense 131px (IconCircle neutral + ArrowUpRight→filter),
-  Spending Overview grid `36|84|1fr|40` (tick 30px, ikon heuristik nama→CreditCard/Truck/
-  ConciergeBell/ReceiptText/CircleDollarSign, palet §6.1 ungu/oranye/mint/biru/pink). Sisa fitur
-  v5 (donut share, budget vs actual, tren, tabel) dipertahankan dengan bahasa visual sama.
+  - Sparkles→/insights + avatar inisial→/pengaturan, sapaan `greetingPart()`, kartu Total Balance
+    240px (pill periode → bottom-sheet §6.1.3, badge perubahan vs periode sebelumnya dari
+    `useSummary` periode sebelumnya via `lib/periods.ts`), chart area dari `trend` API
+    (normalisasi min–max), Income/Expense 131px (IconCircle neutral + ArrowUpRight→filter),
+    Spending Overview grid `36|84|1fr|40` (tick 30px, ikon heuristik nama→CreditCard/Truck/
+    ConciergeBell/ReceiptText/CircleDollarSign, palet §6.1 ungu/oranye/mint/biru/pink). Sisa fitur
+    v5 (donut share, budget vs actual, tren, tabel) dipertahankan dengan bahasa visual sama.
 - **AI Insights** (rute baru `/insights`, `features/insights/`): §6.2 — insight card 310px
   (IconCircle 52 primarySolid Banknote, headline 2 baris, detail, View details 46px) +
   suggestion rows 84px (IconCircle 40, ChevronRight). Konten **dihitung dari data nyata**
@@ -667,10 +671,11 @@ docs/ui-ux-finance-mobile-first.md` (59 files; includes the error-state UI varia
 responsif untuk desktop juga".
 
 **Actions**
+
 - `web/src/features/today/today-page.tsx` ditulis ulang: struktur §6.1 penuh — hero-gradient band
   ±360px, header (nama user + IconButton Sparkles→/insights + avatar inisial→/pengaturan),
   sapaan `greetingPart()`, `useThemeColor('#0DB1E8')`. Kartu "Sisa hari ini" jadi `Card radius=xl
-  shadow=card` ala kartu Total Balance (label muted + **Badge** status AMAN/WASPADA/MELEBIHI dengan
+shadow=card` ala kartu Total Balance (label muted + **Badge** status AMAN/WASPADA/MELEBIHI dengan
   ikon, nilai `value-xl`, TickProgress 32px, "Ubah batas harian" link kecil); state tanpa-limit
   jadi kartu serupa (IconCircle TimerReset + Button primary inline). "Budget harian per kategori"
   dan "Transaksi hari ini" jadi section `text-section` + baris `--r-md` shadow-soft dengan
@@ -703,6 +708,7 @@ berantak & berdekatan, (2) minta "scroll bar khusus pilih tanggal bulan dan tahu
 halaman desktop harus selebar Hari Ini (max 1120) agar seragam.
 
 **Actions**
+
 - **Baru `components/ui/date-wheel-picker.tsx`** — wheel 3 kolom Hari/Bulan/Tahun tanpa library
   (snap-scroll `ITEM_H=44`, `requestAnimationFrame` → `onChange`, highlight baris tengah
   `bg-primary-100` di **belakang** list (`z-10` pada ul — bug z-order pertama diperbaiki),
@@ -713,7 +719,7 @@ halaman desktop harus selebar Hari Ini (max 1120) agar seragam.
   Bersihkan/Terapkan; auto-swap dari>to; Escape/backdrop close.
 - `transactions-page.tsx` ditulis ulang bagian filter: **cari full-width dengan ikon** (di atas),
   segmented jenis full-width, satu baris `[trigger rentang (tanggal ringkas) · X hapus ·
-  Urutkan]`. `<select>` sort native **diganti tombol + SortSheet** (select melebarkan baris karena
+Urutkan]`. `<select>` sort native **diganti tombol + SortSheet** (select melebarkan baris karena
   opsi terpanjang "Amount terbesar" → trigger terpotong). Rentang trigger via
   `formatRangeShort` (`lib/format.ts` +3 unit test): "18–24 Okt" / "18 Okt – 24 Nov" / +tahun bila
   beda tahun.
@@ -742,6 +748,7 @@ halaman desktop harus selebar Hari Ini (max 1120) agar seragam.
 & Transaksi error cards) although the new UI was deployed. Diagnosis + fix, no feature code change.
 
 **Findings**
+
 - All 4 Compose containers were up and the `api` "healthy", but the `personal-expense-api` image
   was built **2026-10-20** — before M1–M5 existed. Only M0 endpoints (`/me`, `/auth/*`, `/health`)
   existed; `/transactions`, `/today`, `/summary`, … hit the no-handler path →
@@ -755,6 +762,7 @@ halaman desktop harus selebar Hari Ini (max 1120) agar seragam.
   Container env was verified correct (`DB_PASSWORD` == db's `POSTGRES_PASSWORD`, `DB_PORT=5432`).
 
 **Actions**
+
 - Restored the working-tree `application.yml` datasource password line to the committed clean form
   `${DB_PASSWORD:expense}` (the real credential lives in `infra/.env`, which compose injects —
   nothing lost for the stack; for bare host runs set `DB_PASSWORD` in the environment).
@@ -778,6 +786,7 @@ rebuild warning), `task-history.md`.
 sesuai dengan struk yang di foto".
 
 **Actions**
+
 - **API paket baru `api/.../receipt/`**: `ReceiptScanController` (`POST /api/v1/receipts/scan`,
   multipart `file`), `ReceiptScanService` (validasi ≤10 MB + `image/*` → temp file → OCR →
   parse; **gambar tidak dipersistenkan**, temp dihapus di `finally`), `ReceiptParser` (heuristik
@@ -802,7 +811,7 @@ sesuai dengan struk yang di foto".
   `lib/strings.ts`. Entry points: IconButton kamera di header Transaksi + di judul
   "Transaksi hari ini" Hari Ini.
 - **Tes baru**: `ReceiptParserTest` (15), `ReceiptScanFlowTest` (8, `@MockitoBean TextExtractor`
-  + MockMvc multipart), `tests/visual/scan.spec.ts` (4 spec Playwright, OCR di-stub).
+  - MockMvc multipart), `tests/visual/scan.spec.ts` (4 spec Playwright, OCR di-stub).
 
 **Validation actually performed**
 | Command | Result |
@@ -832,12 +841,12 @@ inline di `application.yml` (`${DB_HOST}` tanpa `:localhost`, dst.) supaya konfi
 `api/.env`. Plugin itu **tidak ada di Maven Central** (grup `me.xdrop` hanya `uzzywuzzy`/`jand`) —
 `mvn install` gagal di resolusi plugin. Perbaikan (lihat D36):
 
-| Item | Change |
-|---|---|
-| `api/pom.xml` | plugin me.xdrop dihapus; dependency runtime `me.paulschwarz:spring-dotenv:4.0.0` ditambahkan (`.env` → Spring PropertySource; file hilang ditoleransi) |
-| `api/src/main/resources/application.yml` | tetap **tanpa default** (fail-fast) sesuai intent user |
-| `api/src/main/resources/application-test.yml` + `application-openapi.yml` | nilai eksplisit untuk Hikari pool, cookie secure, CORS, receipt (tesseract), rate-limit — CI tidak butuh `.env` |
-| `infra/docker-compose.yml` | api service kini mengirim 8 var yang tadinya hanya ada di default yml: `DB_POOL_MIN`, `TESSERACT_BIN`, `TESSERACT_LANGS`, `RATE_LIMIT_*` (fallback level compose) |
+| Item                                                                      | Change                                                                                                                                                            |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api/pom.xml`                                                             | plugin me.xdrop dihapus; dependency runtime `me.paulschwarz:spring-dotenv:4.0.0` ditambahkan (`.env` → Spring PropertySource; file hilang ditoleransi)            |
+| `api/src/main/resources/application.yml`                                  | tetap **tanpa default** (fail-fast) sesuai intent user                                                                                                            |
+| `api/src/main/resources/application-test.yml` + `application-openapi.yml` | nilai eksplisit untuk Hikari pool, cookie secure, CORS, receipt (tesseract), rate-limit — CI tidak butuh `.env`                                                   |
+| `infra/docker-compose.yml`                                                | api service kini mengirim 8 var yang tadinya hanya ada di default yml: `DB_POOL_MIN`, `TESSERACT_BIN`, `TESSERACT_LANGS`, `RATE_LIMIT_*` (fallback level compose) |
 
 **Validasi (aktual):** `mvn -ntp -B install` → **BUILD SUCCESS**, **125/125** tes; jar hasil
 `java -jar` boot melewati resolusi placeholder (bukti `.env` terbaca) dan berhenti di koneksi DB
@@ -855,6 +864,7 @@ lokal memang kosong (dev lokal memakai DB lain) — compose tetap injeksi nilai 
 (2) review apakah pengelolaan query sudah best practice/performance.
 
 **Actions**
+
 - **DI → Lombok:** 25 bean (`@RestController`/`@Service`/`@Component`) kini memakai
   `@RequiredArgsConstructor` + field `private final`; 20 konstruktor eksplisit dihapus lewat skrip
   line-based (sanity-check body = assignment murni) lalu `spotless:apply`. 5 kelas sudah dimulai
@@ -876,7 +886,7 @@ lokal memang kosong (dev lokal memakai DB lain) — compose tetap injeksi nilai 
   (via port 5433 yang dipublish `6208d51`): me-rename `users`→`users_` + membuat `users`(bigint) &
   `transaksi` sendiri. Data kita utuh. Pemulihan non-destruktif (satu transaksi): `pg_dump` 2 tabel
   asing → `infra/backups/foreign-personal-finance-20261026.sql` (gitignored) → `DROP transaksi;
-  DROP users; ALTER users_ RENAME users;`. Detail di `known-issues.md` issue 3.
+DROP users; ALTER users_ RENAME users;`. Detail di `known-issues.md` issue 3.
 
 **Validasi (aktual)**
 | Command | Result |
@@ -906,22 +916,22 @@ Caddy membalas default 200-empty. Dengan `Host: localhost` (atau hostname DOMAIN
 User minta tombol "Lupa password?" + halaman reset (spec v5 sebelumnya hanya reset via CLI; tidak
 ada SMTP). Implementasi end-to-end:
 
-| Layer | Change |
-|---|---|
-| API schema | `V3__password_resets.sql` (SHA-256 hash kode, TTL, `used_at`, FK cascade, indeks user/expiry) |
-| API code | `auth/PasswordReset.java`, `PasswordResetRepository`, `PasswordResetService`, `ResetPasswordRequest`; `AuthController` `POST /auth/reset-password` (public+CSRF, 204); `SecurityConfig` permitAll; `LoginRateLimiter` overload per-aksi (`email#action`, pesan `<login\|reset>`); CLI `issue-reset-code <email>` |
-| Aturan | unknown-email/wrong/expired/reused → 400 `INVALID_RESET_CODE` generik (anti-enumeration); password pendek → `VALIDATION_ERROR` TANPA mengonsumsi kode; sukses → hash Argon2id diganti, kode ditandai used + kode lain dihapus, SEMUA sesi `SPRING_SESSION` principal dihapus |
-| Web | Orval regen (`resetPassword`, model `ResetPasswordRequest` — aditif, tanpa pergeseran ordinal); `features/auth/reset-password-page.tsx` (pola login-page: max-w-sm, zod+confirm, toast, redirect `/masuk`, blok perintah CLI); link "Lupa password?" di `/masuk`; route di bawah `RedirectIfAuthenticated`; `strings.ts` `auth.*` baru |
+| Layer      | Change                                                                                                                                                                                                                                                                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API schema | `V3__password_resets.sql` (SHA-256 hash kode, TTL, `used_at`, FK cascade, indeks user/expiry)                                                                                                                                                                                                                                          |
+| API code   | `auth/PasswordReset.java`, `PasswordResetRepository`, `PasswordResetService`, `ResetPasswordRequest`; `AuthController` `POST /auth/reset-password` (public+CSRF, 204); `SecurityConfig` permitAll; `LoginRateLimiter` overload per-aksi (`email#action`, pesan `<login\|reset>`); CLI `issue-reset-code <email>`                       |
+| Aturan     | unknown-email/wrong/expired/reused → 400 `INVALID_RESET_CODE` generik (anti-enumeration); password pendek → `VALIDATION_ERROR` TANPA mengonsumsi kode; sukses → hash Argon2id diganti, kode ditandai used + kode lain dihapus, SEMUA sesi `SPRING_SESSION` principal dihapus                                                           |
+| Web        | Orval regen (`resetPassword`, model `ResetPasswordRequest` — aditif, tanpa pergeseran ordinal); `features/auth/reset-password-page.tsx` (pola login-page: max-w-sm, zod+confirm, toast, redirect `/masuk`, blok perintah CLI); link "Lupa password?" di `/masuk`; route di bawah `RedirectIfAuthenticated`; `strings.ts` `auth.*` baru |
 
 **Validasi (aktual):**
 
-| Command | Result |
-|---|---|
-| `mvn -ntp -B install` | **BUILD SUCCESS — 134/134** (9 tes baru `PasswordResetFlowTest`; run pertama gagal 1: binding `Instant` di JdbcClient → pakai `java.sql.Timestamp`); `docs/openapi.json` terekspor ulang |
-| `pnpm --filter @pet/web api:generate` | `resetPassword` + model ter-generate (aditif) |
-| `typecheck` / `lint` / `test` / `build:check` | lolos semua — 46/46 tes; initial JS 131.3 kB gzip (budget 150) |
+| Command                                                                                   | Result                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mvn -ntp -B install`                                                                     | **BUILD SUCCESS — 134/134** (9 tes baru `PasswordResetFlowTest`; run pertama gagal 1: binding `Instant` di JdbcClient → pakai `java.sql.Timestamp`); `docs/openapi.json` terekspor ulang                                                                                                                                             |
+| `pnpm --filter @pet/web api:generate`                                                     | `resetPassword` + model ter-generate (aditif)                                                                                                                                                                                                                                                                                        |
+| `typecheck` / `lint` / `test` / `build:check`                                             | lolos semua — 46/46 tes; initial JS 131.3 kB gzip (budget 150)                                                                                                                                                                                                                                                                       |
 | Drill live (rebuild api image; `V3` tampil di `flyway_schema_history`; user sekali-pakai) | CLI `issue-reset-code` → HTTP via Caddy: kode salah 400 generik; kode benar 204; login lama 401, baru 200; reuse 400; sesi pra-reset 200 → pasca-reset **401**. Catatan: percobaan benar pertama kena **429** karena delay-progresif 500 ms dari upaya salah sebelumnya (<1 dtk) — perilaku limiter yang benar, diulang setelah jeda |
-| Cleanup | 2 user drill + sesinya dihapus; `password_resets` 0 baris; `users` kembali 1 baris pemilik (hash & `updated_at` owner tidak berubah — password pemilik tidak disentuh); `/reset-password` 200 via Caddy + chunk `reset-password-page-*.js` 200 |
+| Cleanup                                                                                   | 2 user drill + sesinya dihapus; `password_resets` 0 baris; `users` kembali 1 baris pemilik (hash & `updated_at` owner tidak berubah — password pemilik tidak disentuh); `/reset-password` 200 via Caddy + chunk `reset-password-page-*.js` 200                                                                                       |
 
 **Committed:** `7a72acd` (api) + `5eec754` (web) — 2026-10-26. Playwright tidak dijalankan round ini.
 
@@ -935,28 +945,28 @@ Dikerjakan dari instruksi `next-action.md`. Keputusan & alasan lengkap di `decis
 auditorinya mengonfirmasi native query (§10–12) dan transaction boundary (§14) **sudah patuh**
 sebelum batch ini — tidak diubah.
 
-| Layer | Change |
-|---|---|
-| `api/pom.xml` | +`spring-boot-starter-aop`, +`net.logstash.logback:logstash-logback-encoder:8.1` |
-| `api/src/main/resources/logback-spring.xml` | BARU — prod: JSON stdout (UTC timestamp, level, logger_name, thread_name, message, mdc, logstashMarkers, stackTrace→`exception`, custom `monolith_module`, `app`); non-prod: pola teks `rid= uid=` |
-| `api/.../observability/` | BARU (7 file): `RequestCorrelationFilter` (X-Request-Id valid `[A-Za-z0-9_-]{1,64}` else 32-hex; echo respons; MDC cleanup own-key), `UserContextMdcFilter` (userId HANYA dari PetPrincipal pasca-auth, finally-clean), `MonolithModules` (+`MonolithModuleJsonProvider`, derivasi logger-name), `ObservabilityProperties` (`app.observability.*`), `LoggingAspect` (nanoTime; WARN ≥500ms / DEBUG; exception = rethrow tanpa log — boundary milik GlobalExceptionHandler; marker operation/durationMs/outcome), `ObservabilityConfig` (registration order HIGHEST+10) |
-| `api/.../config/SecurityConfig.java` | `addFilterAfter(UserContextMdcFilter, SecurityContextHolderFilter)` |
-| `api/src/main/resources/application.yml` | blok `app.observability.{enabled,slow-threshold}` (literal — bukan rahasia, override via relaxed binding) |
-| Tes BARU (24) | `MonolithModulesTest` 3, `RequestCorrelationFilterTest` 5 (valid/invalid/generate/cleanup-when-throw), `UserContextMdcFilterTest` 4 (principal/anonymous/none/cleanup), `LoggingAspectTest` 3 (fast DEBUG+marker JSON, slow WARN `slow:true`, exception rethrow same-instance), `RequestContextIntegrationTest` 5 (echo header end-to-end lewat security chain, MDC `requestId`+`userId` di event aspect, cleanup thread), `TransactionQuerySafetyTest` 4 (sort injeksi→400, `' OR '1'='1` literal→0 baris, `%` di-escape→1 baris, cursor garbage→INVALID_CURSOR + users utuh) |
+| Layer                                       | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `api/pom.xml`                               | +`spring-boot-starter-aop`, +`net.logstash.logback:logstash-logback-encoder:8.1`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `api/src/main/resources/logback-spring.xml` | BARU — prod: JSON stdout (UTC timestamp, level, logger_name, thread_name, message, mdc, logstashMarkers, stackTrace→`exception`, custom `monolith_module`, `app`); non-prod: pola teks `rid= uid=`                                                                                                                                                                                                                                                                                                                                                                             |
+| `api/.../observability/`                    | BARU (7 file): `RequestCorrelationFilter` (X-Request-Id valid `[A-Za-z0-9_-]{1,64}` else 32-hex; echo respons; MDC cleanup own-key), `UserContextMdcFilter` (userId HANYA dari PetPrincipal pasca-auth, finally-clean), `MonolithModules` (+`MonolithModuleJsonProvider`, derivasi logger-name), `ObservabilityProperties` (`app.observability.*`), `LoggingAspect` (nanoTime; WARN ≥500ms / DEBUG; exception = rethrow tanpa log — boundary milik GlobalExceptionHandler; marker operation/durationMs/outcome), `ObservabilityConfig` (registration order HIGHEST+10)         |
+| `api/.../config/SecurityConfig.java`        | `addFilterAfter(UserContextMdcFilter, SecurityContextHolderFilter)`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `api/src/main/resources/application.yml`    | blok `app.observability.{enabled,slow-threshold}` (literal — bukan rahasia, override via relaxed binding)                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Tes BARU (24)                               | `MonolithModulesTest` 3, `RequestCorrelationFilterTest` 5 (valid/invalid/generate/cleanup-when-throw), `UserContextMdcFilterTest` 4 (principal/anonymous/none/cleanup), `LoggingAspectTest` 3 (fast DEBUG+marker JSON, slow WARN `slow:true`, exception rethrow same-instance), `RequestContextIntegrationTest` 5 (echo header end-to-end lewat security chain, MDC `requestId`+`userId` di event aspect, cleanup thread), `TransactionQuerySafetyTest` 4 (sort injeksi→400, `' OR '1'='1` literal→0 baris, `%` di-escape→1 baris, cursor garbage→INVALID_CURSOR + users utuh) |
 
 **Validasi (aktual):**
 
-| Command | Result |
-|---|---|
-| `./mvnw -ntp -B clean install` | **BUILD SUCCESS — 158/158** (dari 134; run pertama gagal 3: `markerJson` test butuh `writeStartObject` context + reformatted `AuthService` akibat cache spotless basi — lihat catatan) |
-| `./mvnw -ntp -B spotless:apply` + `spotless:check` | clean ( AuthService kembali identik HEAD — cache lama menyembunyikan format saat commit `2bd1913`; `clean` membukanya, kini kembali) |
-| `docker compose build api` + `up -d --force-recreate api` | image baru, kontainer **healthy** |
+| Command                                                            | Result                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `./mvnw -ntp -B clean install`                                     | **BUILD SUCCESS — 158/158** (dari 134; run pertama gagal 3: `markerJson` test butuh `writeStartObject` context + reformatted `AuthService` akibat cache spotless basi — lihat catatan)                                                                           |
+| `./mvnw -ntp -B spotless:apply` + `spotless:check`                 | clean ( AuthService kembali identik HEAD — cache lama menyembunyikan format saat commit `2bd1913`; `clean` membukanya, kini kembali)                                                                                                                             |
+| `docker compose build api` + `up -d --force-recreate api`          | image baru, kontainer **healthy**                                                                                                                                                                                                                                |
 | Live drill prod-JSON (user sekali-pakai `log-drill@invalid.local`) | `X-Request-Id: drill-rid-001` di-echo; login 200; WARN JSON memuat `"userId":"01a17953-…","requestId":"slow-drill-1","monolith_module":"receipt","timestamp":"…Z"`; field scan: timestamp/level/logger_name/thread_name/monolith_module/app hadir di semua baris |
-| Cleanup | user drill + sesi dihapus; `users` = 1 baris pemilik |
+| Cleanup                                                            | user drill + sesi dihapus; `users` = 1 baris pemilik                                                                                                                                                                                                             |
 
 **Limitasi terdokumentasi:** tanpa Micrometer Tracing, `traceId`/`spanId` TIDAK dibuat (tidak ada
 sumber kebenaran); aspek hanya mengukur durasi service (≠ durasi SQL); HikariCP sengaja tidak
-diubah karena belum ada pengukuran beban — konfigurasi saat ini adalah *starting point*, bukan
+diubah karena belum ada pengukuran beban — konfigurasi saat ini adalah _starting point_, bukan
 production tuning; marker `operation/durationMs` terverifikasi di tes & encoder yang sama, contoh
 WARN live memuat MDC (slow-op line tidak muncul karena scan < 500 ms di drill — jalur WARN
 terbukti di unit test).
@@ -968,11 +978,11 @@ terbukti di unit test).
 Permintaan user. Akar masalah: `users.display_name` NULL untuk pemilik → fallback header
 `displayName ?? email` menampilkan email di kiri atas.
 
-| File | Change |
-|---|---|
-| `web/src/features/today/today-page.tsx`, `web/src/features/summary/summary-page.tsx` | `displayName = meQuery.data?.displayName?.trim() ?? ''` — email TIDAK pernah jadi fallback; header `{displayName \|\| STRINGS.app.name}` (sudah ada di keduanya) kini jatuh ke nama aplikasi saat kosong |
-| `web/src/features/settings/settings-page.tsx` | Kartu "Akun" dapat mengedit **Nama tampilan**: Input (maxLength 80, `autoComplete=name`) + Button Simpan → `updateMe({displayName})` (`PATCH /me`, kontrak sudah ada) → `useAuth().refresh()` + toast `nameSaved`; disabled saat tidak dirty/pending. Import baru: Input, Label, useToast, updateMe |
-| `web/src/lib/strings.ts` | `settings.displayNameLabel/displayNameHint/nameSaved`; `profilePlaceholder` diperbaiki (nama kini bisa diubah — tidak lagi "akan hadir kemudian") |
+| File                                                                                 | Change                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `web/src/features/today/today-page.tsx`, `web/src/features/summary/summary-page.tsx` | `displayName = meQuery.data?.displayName?.trim() ?? ''` — email TIDAK pernah jadi fallback; header `{displayName \|\| STRINGS.app.name}` (sudah ada di keduanya) kini jatuh ke nama aplikasi saat kosong                                                                                            |
+| `web/src/features/settings/settings-page.tsx`                                        | Kartu "Akun" dapat mengedit **Nama tampilan**: Input (maxLength 80, `autoComplete=name`) + Button Simpan → `updateMe({displayName})` (`PATCH /me`, kontrak sudah ada) → `useAuth().refresh()` + toast `nameSaved`; disabled saat tidak dirty/pending. Import baru: Input, Label, useToast, updateMe |
+| `web/src/lib/strings.ts`                                                             | `settings.displayNameLabel/displayNameHint/nameSaved`; `profilePlaceholder` diperbaiki (nama kini bisa diubah — tidak lagi "akan hadir kemudian")                                                                                                                                                   |
 
 **Validasi (aktual):** `pnpm --filter @pet/web typecheck` ✓, `lint` ✓, `test` **46/46** ✓,
 `build:check` ✓ (initial JS 131.3 kB < 150; `web/dist` segar, disajikan Caddy). Nama pemilik TIDAK
@@ -983,25 +993,25 @@ diisi di DB — user memilih mengisi sendiri lewat Pengaturan (sesuai jawaban). 
 Bottom nav lama (putih, full-width, 5 label) diganti bar gelap melayang dengan bead aktif
 berglow + socket SVG yang meleleh mengikuti bead; drag bead → snap tab terdekat.
 
-| File | Change |
-|---|---|
+| File                                           | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `web/src/components/layout/liquid-tab-bar.tsx` | BARU — kelas `Spring` rAF (k=300 d=30 m=1, semi-implicit Euler substep), `buildPath()` (kubik Bézier tangen-horizontal, konstanta geometri tunggal), bead/label di-apply imperatif dari SATU nilai posisi; drag pointer-capture + nearest-tab; reduced-motion jump; ResizeObserver; NavLink asli (route + aria + focus ring). WARNA (revisi user 26-10): mengikuti biru bawaan — surface `#092534`, bead `--primary-500 #0db1e8` + glow biru, ikon bead putih, label `#3cc4f0`; aksen-per-tab + interpolasi warna (`mixRgb`) dihapus |
-| `web/src/components/layout/app-shell.tsx` | `BottomNav` dihapus; `NAV_ITEMS` kini `LiquidTabItem[]` (5 rute nyata; field `accent` tidak ada lagi); clearance main & FAB mengikuti tinggi bar baru (5.5rem/6rem) |
-| `web/tests/visual/liquid-nav.spec.ts` | BARU — 4 tes (stub API): bead di center tiap 5 route, socket==bead mid-drag (tolak 0.5px, baca `style.transform` sinkron frame), edge first/last tanpa clipping, fokus keyboard |
-| `web/package.json` + `pnpm-lock.yaml` | `framer-motion` pernah dipasang lalu DIHAPUS (tembus budget — lihat D39); kini bersih 0 referensi |
+| `web/src/components/layout/app-shell.tsx`      | `BottomNav` dihapus; `NAV_ITEMS` kini `LiquidTabItem[]` (5 rute nyata; field `accent` tidak ada lagi); clearance main & FAB mengikuti tinggi bar baru (5.5rem/6rem)                                                                                                                                                                                                                                                                                                                                                                  |
+| `web/tests/visual/liquid-nav.spec.ts`          | BARU — 4 tes (stub API): bead di center tiap 5 route, socket==bead mid-drag (tolak 0.5px, baca `style.transform` sinkron frame), edge first/last tanpa clipping, fokus keyboard                                                                                                                                                                                                                                                                                                                                                      |
+| `web/package.json` + `pnpm-lock.yaml`          | `framer-motion` pernah dipasang lalu DIHAPUS (tembus budget — lihat D39); kini bersih 0 referensi                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 **Validasi (aktual):**
 
-| Command | Result |
-|---|---|
-| `pnpm --filter @pet/web typecheck` / `lint` | lolos (0 error) |
-| `pnpm --filter @pet/web test` | **46/46** |
-| `pnpm --filter @pet/web build:check` | **133.0 kB gzip < 150** ✓ (dengan framer-motion sempat 179.2 kB → gagal, maka dependency dihapus) |
-| `playwright --config playwright.visual.config.ts` (suite penuh) | **17/17** (13 lama tetap hijau + 4 baru) |
-| Inspeksi visual screenshot (baca gambar) | tab-0/tab-2/tab-4: kawah socket terlihat & bead menonjol ber-glow; mid-drag: socket mengikuti bead di posisi antara tab + warna terinterpolasi; fullpage 390×844: FAB & clearance konten OK |
-| Revisi warna biru (setelah feedback user) | `typecheck`/`lint`/46 unit/`build:check` 133.0 kB + 4 tes visual ulang lolos; screenshot dibaca: surface biru tua + bead `#0db1e8` + label `#3cc4f0` konsisten dengan tema app |
-| Revisi posisi label (feedback user) | `LABEL_TOP = BAR_TOP + SOCKET_DEPTH + (BAR_H - SOCKET_DEPTH - LABEL_H)/2` (≈54px) — label aktif tidak lagi nempel tepi bawah, terpusat vertikal di badan bar; build 133.0 kB + 4 tes visual lolos + screenshot diinspeksi |
-| Sensasi smooth pindah navigasi (feedback user) | Spring dilunakkan 300/30 → **170/21** (mass 1); bead **squash/stretch** dari kecepatan (`scale(1+0.14·v/900, 1/…)`, bukti mid-flight terukur `scale(1.14, 0.877)` → settled `scale(1,1)`); ikon+label bead fade 180ms (`bead-swap`); konten halaman fade 220ms via wrapper `key={location.pathname}` `.page-fade`. **Pitfall ditemukan & diperbaiki:** `animation-fill-mode: both` pada `.page-fade` = stacking context PERMANEN → dialog z-50 inline di dalam halaman kalah dari nav z-30 di luarnya → klik `range-apply` wheel-picker menggantung (tes smoke timeout, terkonfirmasi via trace). Solusi: hapus fill-mode (opacity final alami). Tervalidasi ulang: typecheck/lint/46 unit lolos, suite visual penuh **17/17**, build 133.1 kB < 150, screenshot mid-flight diinspeksi |
+| Command                                                         | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm --filter @pet/web typecheck` / `lint`                     | lolos (0 error)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `pnpm --filter @pet/web test`                                   | **46/46**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `pnpm --filter @pet/web build:check`                            | **133.0 kB gzip < 150** ✓ (dengan framer-motion sempat 179.2 kB → gagal, maka dependency dihapus)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `playwright --config playwright.visual.config.ts` (suite penuh) | **17/17** (13 lama tetap hijau + 4 baru)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Inspeksi visual screenshot (baca gambar)                        | tab-0/tab-2/tab-4: kawah socket terlihat & bead menonjol ber-glow; mid-drag: socket mengikuti bead di posisi antara tab + warna terinterpolasi; fullpage 390×844: FAB & clearance konten OK                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Revisi warna biru (setelah feedback user)                       | `typecheck`/`lint`/46 unit/`build:check` 133.0 kB + 4 tes visual ulang lolos; screenshot dibaca: surface biru tua + bead `#0db1e8` + label `#3cc4f0` konsisten dengan tema app                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Revisi posisi label (feedback user)                             | `LABEL_TOP = BAR_TOP + SOCKET_DEPTH + (BAR_H - SOCKET_DEPTH - LABEL_H)/2` (≈54px) — label aktif tidak lagi nempel tepi bawah, terpusat vertikal di badan bar; build 133.0 kB + 4 tes visual lolos + screenshot diinspeksi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Sensasi smooth pindah navigasi (feedback user)                  | Spring dilunakkan 300/30 → **170/21** (mass 1); bead **squash/stretch** dari kecepatan (`scale(1+0.14·v/900, 1/…)`, bukti mid-flight terukur `scale(1.14, 0.877)` → settled `scale(1,1)`); ikon+label bead fade 180ms (`bead-swap`); konten halaman fade 220ms via wrapper `key={location.pathname}` `.page-fade`. **Pitfall ditemukan & diperbaiki:** `animation-fill-mode: both` pada `.page-fade` = stacking context PERMANEN → dialog z-50 inline di dalam halaman kalah dari nav z-30 di luarnya → klik `range-apply` wheel-picker menggantung (tes smoke timeout, terkonfirmasi via trace). Solusi: hapus fill-mode (opacity final alami). Tervalidasi ulang: typecheck/lint/46 unit lolos, suite visual penuh **17/17**, build 133.1 kB < 150, screenshot mid-flight diinspeksi |
 
 **Deviasi terdokumentasi dari referensi:** 5 tab (rute nyata app) bukan 4 tab demo; bar fixed-bottom
 (bukan melayang di tengah halaman demo) — sesuai §8 task "preserve existing placement"; label
@@ -1015,12 +1025,12 @@ pembayaran settings mobile, retract, motion system — bagian di bawah).
 Feedback user: input tanggal native `type="date"` berantakan di mobile dan harus memakai wheel
 picker seperti Transaksi; dua tombol outbox ("Sinkronkan sekarang" & "Kosongkan antrean") berantakan.
 
-| File | Change |
-|---|---|
+| File                                            | Change                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `web/src/features/settings/closing-section.tsx` | Dua `Input type="date"` (grid-cols-2) DIHAPUS → trigger pill tunggal gaya Transaksi (`[data-qa="closing-range-trigger"]`, CalendarDays + rentang terformat + ChevronDown) yang membuka **`DateRangeSheet`** yang sama (preset + wheel Hari/Bulan/Tahun + Bersihkan/Terapkan); state `rangeOpen`; helper `setTypedDate` & import `Label` dihapus; sheet di-prefill dari `fromInput/toInput` (fallback default preview) |
-| `web/src/features/settings/outbox-section.tsx` | CardContent: teks pending + "Terakhir tersinkron" di baris pertama (`flex-wrap justify-between`), dua tombol di baris sendiri `flex gap-2` masing-masing `flex-1 h-auto min-h-9 py-2 leading-tight` (teks 2 baris tetap sejajar sama tinggi); `data-qa="outbox-sync"`/`"outbox-clear"` |
-| `web/src/lib/strings.ts` | `settings.closing.pickRange: 'Pilih rentang tanggal'` |
-| `web/tests/visual/settings.spec.ts` | BARU (2 tes): trigger pill tampil + sheet memuat 3 listbox + preset→apply→teks rentang; tombol outbox sejajar (boundingBox y sama, berdampingan) + screenshot |
+| `web/src/features/settings/outbox-section.tsx`  | CardContent: teks pending + "Terakhir tersinkron" di baris pertama (`flex-wrap justify-between`), dua tombol di baris sendiri `flex gap-2` masing-masing `flex-1 h-auto min-h-9 py-2 leading-tight` (teks 2 baris tetap sejajar sama tinggi); `data-qa="outbox-sync"`/`"outbox-clear"`                                                                                                                                |
+| `web/src/lib/strings.ts`                        | `settings.closing.pickRange: 'Pilih rentang tanggal'`                                                                                                                                                                                                                                                                                                                                                                 |
+| `web/tests/visual/settings.spec.ts`             | BARU (2 tes): trigger pill tampil + sheet memuat 3 listbox + preset→apply→teks rentang; tombol outbox sejajar (boundingBox y sama, berdampingan) + screenshot                                                                                                                                                                                                                                                         |
 
 **Validasi (aktual):** `typecheck` 0 error, `lint` 0 masalah, unit **46/46**, suite visual penuh
 **19/19** (13 lama + 4 liquid-nav + 2 settings), `build:check` **133.2 kB < 150**; screenshot
@@ -1040,17 +1050,18 @@ render" (`displayIndex`/`prevActiveIndex`) — tanpa setState-in-effect (lint `r
 style prop karena React akan menimpanya saat re-render). Kembali ke rute nav → bead spring keluar
 dari posisi terakhir.
 
-| Item | Detail |
-|---|---|
+| Item                              | Detail                                                                                                                                                                                                                                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Bug nyata ditemukan oleh tes baru | `ClosingSection` crash `RangeError: Invalid time value` saat preview tanpa `from/to` (stub `{}`) → guard `hasPreviewRange` sebelum `formatShortDate`/`canClose`/`periodLabel`. `records.map is not a function` = stub tes (kontrak server array) → stub list diluruskan, komponen tidak diubah |
-| Tes | +1 di `liquid-nav.spec.ts`: `/pengaturan` → opacity bead <0.05, 5 link, tanpa `aria-current`, path datar (regex kurva y=24), screenshot; klik Ringkasan → opacity >0.95, screenshot — kedua gambar diinspeksi mata |
-| Validasi | typecheck 0 error, lint bersih, unit 46/46, suite visual penuh **20/20**, `build:check` 133.4 kB < 150 |
+| Tes                               | +1 di `liquid-nav.spec.ts`: `/pengaturan` → opacity bead <0.05, 5 link, tanpa `aria-current`, path datar (regex kurva y=24), screenshot; klik Ringkasan → opacity >0.95, screenshot — kedua gambar diinspeksi mata                                                                             |
+| Validasi                          | typecheck 0 error, lint bersih, unit 46/46, suite visual penuh **20/20**, `build:check` 133.4 kB < 150                                                                                                                                                                                         |
 
 ## 2026-10-26 — Motion system terpusat (animation-smooth.md)
 
 Audit → token → perbaikan tertarget; TIDAK ada library baru, TIDAK ada komponen di-rewrite.
 
 **Temuan audit (berbasis source, bukan asumsi):**
+
 - High: 9 overlay dialog/sheet + toast muncul mendadak (tanpa entrance) — Phase 4 §6
 - Medium: durasi/easing arbitrer tersebar di CSS kustom (tick `0.4s cubic-bezier(…)`, fade
   `0.22s/0.18s ease-out`, shimmer tanpa easing eksplisit untuk loop kontinu)
@@ -1060,12 +1071,12 @@ Audit → token → perbaikan tertarget; TIDAK ada library baru, TIDAK ada kompo
 
 **Implementasi:**
 
-| File | Change |
-|---|---|
-| `web/src/styles/index.css` | Token `--motion-duration-{instant,fast,standard,enter,emphasis}` + `--motion-ease-{standard,enter,exit,emphasized}` di `:root`; `--ease-*` didaftarkan di `@theme` (utilitas Tailwind); `.tick`/`.page-fade`/`.bead-swap` direfactor ke token; shimmer → `linear`; utilitas baru `.overlay-enter`/`.panel-enter`/`.toast-enter` (+keyframe `motion-slide-up`, transform+opacity saja, TANPA fill-mode); reduced-motion += `scroll-behavior: auto !important` |
-| 9 file dialog/sheet (date-range-sheet, budget/goal-dialog, backup/closing/outbox-section, summary/today/transactions-page) | overlay `overlay-enter` + panel `panel-enter` (entrance saat mount; exit animation tidak dibuat — butuh tunda unmount, didokumentasi) |
-| `web/src/components/toast.tsx` | item toast `toast-enter` |
-| `coding-conventions.md` | konvensi motion baru (token/klas + larangan fill-mode pada wrapper in-page) |
+| File                                                                                                                       | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `web/src/styles/index.css`                                                                                                 | Token `--motion-duration-{instant,fast,standard,enter,emphasis}` + `--motion-ease-{standard,enter,exit,emphasized}` di `:root`; `--ease-*` didaftarkan di `@theme` (utilitas Tailwind); `.tick`/`.page-fade`/`.bead-swap` direfactor ke token; shimmer → `linear`; utilitas baru `.overlay-enter`/`.panel-enter`/`.toast-enter` (+keyframe `motion-slide-up`, transform+opacity saja, TANPA fill-mode); reduced-motion += `scroll-behavior: auto !important` |
+| 9 file dialog/sheet (date-range-sheet, budget/goal-dialog, backup/closing/outbox-section, summary/today/transactions-page) | overlay `overlay-enter` + panel `panel-enter` (entrance saat mount; exit animation tidak dibuat — butuh tunda unmount, didokumentasi)                                                                                                                                                                                                                                                                                                                        |
+| `web/src/components/toast.tsx`                                                                                             | item toast `toast-enter`                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `coding-conventions.md`                                                                                                    | konvensi motion baru (token/klas + larangan fill-mode pada wrapper in-page)                                                                                                                                                                                                                                                                                                                                                                                  |
 
 **Validasi (aktual):** typecheck 0 error, lint 0 masalah, unit **46/46**, `build:check` **133.4 kB
 < 150**, suite visual penuh **20/20**. Pengukuran frame-pacing nyata (Playwright headless, rAF
@@ -1085,10 +1096,10 @@ Kasus nyata user: struk "Kopi Calf" (Subtotal 63.000 + PB1 6.300, Grand Total 69
 ter-scan jadi **69.900** — Tesseract confusi digit `3→9` pada baris Grand Total tebal; parser lama
 `max(baris keyword total)` mempercayainya (dan "Subtotal" ikut jadi kandidat).
 
-| File | Change |
-|---|---|
-| `api/.../receipt/ReceiptParser.java` | pola baru `SUBTOTAL`/`FEE`/`PAYMENT`/`DISCOUNT`; baris subtotal DIKECUALIKAN dari max kandidat total (fallback legacy bila tidak ada grand); `lineMax` per baris; koreksi silang: `sum=subtotal+Σfee` (skip bila ada diskon) → koreksi bila `payment==sum` ATAU `digitSimilar(amount,sum)`; tanpa sum valid → `payment` beda-satu-digit mengoreksi; `validated` → confidence +10; helper `digitSimilar` (sama panjang, Hamming 1) |
-| `api/.../receipt/ReceiptParserTest.java` | +6 tes: misread 69.900→69.300 (dengan/tanpa baris Qris), struk konsisten → 100 confidence, diskon → sum skip tapi payment tetap mengoreksi, mismatch besar (75.000) tak disentuh, receipt hanya-subtotal tetap jalan |
+| File                                     | Change                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api/.../receipt/ReceiptParser.java`     | pola baru `SUBTOTAL`/`FEE`/`PAYMENT`/`DISCOUNT`; baris subtotal DIKECUALIKAN dari max kandidat total (fallback legacy bila tidak ada grand); `lineMax` per baris; koreksi silang: `sum=subtotal+Σfee` (skip bila ada diskon) → koreksi bila `payment==sum` ATAU `digitSimilar(amount,sum)`; tanpa sum valid → `payment` beda-satu-digit mengoreksi; `validated` → confidence +10; helper `digitSimilar` (sama panjang, Hamming 1) |
+| `api/.../receipt/ReceiptParserTest.java` | +6 tes: misread 69.900→69.300 (dengan/tanpa baris Qris), struk konsisten → 100 confidence, diskon → sum skip tapi payment tetap mengoreksi, mismatch besar (75.000) tak disentuh, receipt hanya-subtotal tetap jalan                                                                                                                                                                                                              |
 
 **Validasi (aktual):** `mvn test -Dtest=ReceiptParserTest` **21/21**; `mvn install` **164/164**;
 rebuild image api + drill live (`/receipts/scan` PNG sintetis via user sekali-pakai) →
@@ -1109,16 +1120,16 @@ ProcessBuilder). P3 lebih dulu: foto asli user ada di `~/Downloads/coffee-calf.j
 `Aris`; psm 4 `69.00` (terpotong). Diagnosis: LSTM salah digit pada thermal tebal + label rusak +
 psm 4 memotong kolom.
 
-| File | Change |
-|---|---|
-| `api/.../receipt/ReceiptImagePreprocessor.java` | BARU — Java murni (ImageIO/AWT, tanpa dep): scale (cap 1600 px/24 MP, upscale <900) → grayscale → contrast-stretch persentil 2–98 (netral bila rentang sudah lebar) → `maskBackground` (mean jendela 51px < 120 → putih; bunuh noise celana/meja) → `cropToPaper` (bbox teks + margin 16). **Sauvola binarization dievaluasi lalu dibuang**: terukur merusak digit tebal ("69.300"→"== 9.900") sementara grayscale+stretch mempertahankan label |
-| `api/.../receipt/ReceiptScanService.java` | chain: preprocess → OCR (tryExtract, catch ReceiptOcrException) → fallback OCR gambar asli → parse; `ocrText` di respons HANYA saat flag debug; dua temp file selalu dihapus `finally` |
-| `api/.../receipt/ReceiptProperties.java` + `application.yml` | `psm` (default "6", literal — dulu hardcoded 4 di extractor) + `debug-return-ocr-text` (default false) |
-| `api/.../receipt/TesseractTextExtractor.java` | `--psm` dari props |
-| `api/.../receipt/ReceiptScanResponse.java` | field nullable `ocrText` (openapi +6 baris; orval regen `receiptScanResponse.ts` +2) |
-| `api/.../receipt/ReceiptParser.java` | toleransi label OCR-noise: FEE += `pbl?i`; PAYMENT += `[aou]ris` (lookbehind `(?<![a-z])` tetap melindungi "baris") — dua-duanya dari teks foto asli |
-| `infra/docker/api.Dockerfile` | runtime base `21-jre-jammy` → `21-jre-noble` → **Tesseract 4.1.1 → 5.3.4** |
-| `ReceiptParserTest` | +2 tes regresi dari teks OCR asli (psm6 `69,900`+Aris; truncated `69.00`+Oris) → 69300 |
+| File                                                         | Change                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api/.../receipt/ReceiptImagePreprocessor.java`              | BARU — Java murni (ImageIO/AWT, tanpa dep): scale (cap 1600 px/24 MP, upscale <900) → grayscale → contrast-stretch persentil 2–98 (netral bila rentang sudah lebar) → `maskBackground` (mean jendela 51px < 120 → putih; bunuh noise celana/meja) → `cropToPaper` (bbox teks + margin 16). **Sauvola binarization dievaluasi lalu dibuang**: terukur merusak digit tebal ("69.300"→"== 9.900") sementara grayscale+stretch mempertahankan label |
+| `api/.../receipt/ReceiptScanService.java`                    | chain: preprocess → OCR (tryExtract, catch ReceiptOcrException) → fallback OCR gambar asli → parse; `ocrText` di respons HANYA saat flag debug; dua temp file selalu dihapus `finally`                                                                                                                                                                                                                                                          |
+| `api/.../receipt/ReceiptProperties.java` + `application.yml` | `psm` (default "6", literal — dulu hardcoded 4 di extractor) + `debug-return-ocr-text` (default false)                                                                                                                                                                                                                                                                                                                                          |
+| `api/.../receipt/TesseractTextExtractor.java`                | `--psm` dari props                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `api/.../receipt/ReceiptScanResponse.java`                   | field nullable `ocrText` (openapi +6 baris; orval regen `receiptScanResponse.ts` +2)                                                                                                                                                                                                                                                                                                                                                            |
+| `api/.../receipt/ReceiptParser.java`                         | toleransi label OCR-noise: FEE += `pbl?i`; PAYMENT += `[aou]ris` (lookbehind `(?<![a-z])` tetap melindungi "baris") — dua-duanya dari teks foto asli                                                                                                                                                                                                                                                                                            |
+| `infra/docker/api.Dockerfile`                                | runtime base `21-jre-jammy` → `21-jre-noble` → **Tesseract 4.1.1 → 5.3.4**                                                                                                                                                                                                                                                                                                                                                                      |
+| `ReceiptParserTest`                                          | +2 tes regresi dari teks OCR asli (psm6 `69,900`+Aris; truncated `69.00`+Oris) → 69300                                                                                                                                                                                                                                                                                                                                                          |
 
 **Validasi (aktual):** `mvn install` **166/166**; web typecheck/lint/46 unit/build 133.4 kB lolos;
 probe parser: 3 teks 4.1.1 + 2 teks 5.3 → SEMUA 69300 conf 100; image noble di-rebuild, container
@@ -1152,11 +1163,11 @@ tidak di-commit.
 User: bagian EDIT (dan add) transaksi harus pakai scroll-wheel tanggal seperti di tampilan
 Transaksi, bukan input native.
 
-| File | Change |
-|---|---|
-| `web/src/components/date-wheel-sheet.tsx` | BARU — `DateWheelSheet`: bottom-sheet SATU tanggal (reuse `DateWheelPicker` 3 kolom), draft internal (Terapkan/Batal/Esc/backdrop), `z-[60]` (di atas sheet form `z-50`), kelas entrance `.overlay-enter/.panel-enter` |
+| File                                                 | Change                                                                                                                                                                                                                                               |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `web/src/components/date-wheel-sheet.tsx`            | BARU — `DateWheelSheet`: bottom-sheet SATU tanggal (reuse `DateWheelPicker` 3 kolom), draft internal (Terapkan/Batal/Esc/backdrop), `z-[60]` (di atas sheet form `z-50`), kelas entrance `.overlay-enter/.panel-enter`                               |
 | `web/src/features/transactions/transaction-form.tsx` | `Input type="date"` → trigger pill (`[data-qa="quick-add-date-trigger"]`, CalendarDays + `formatShortDate` + ChevronDown, gaya = range-trigger halaman Transaksi) yang membuka sheet; tombol cepat "Hari ini"/"Kemarin" tetap; state `dateSheetOpen` |
-| `web/src/lib/strings.ts` | `quickAdd.dateSheetTitle: 'Pilih tanggal'` |
+| `web/src/lib/strings.ts`                             | `quickAdd.dateSheetTitle: 'Pilih tanggal'`                                                                                                                                                                                                           |
 
 **Validasi (aktual):** typecheck 0 error, lint bersih, unit **46/46**, `build:check` **133.4 kB
 < 150**, suite visual penuh **20/20**, + E2E sekali-pakai (form `?add=1` → trigger → dialog 3
@@ -1195,11 +1206,11 @@ punya jebakan sendiri: delay-progresif limiter-nya dulu membuat tes berikutnya 4
 perubahan urutan di bawah). Hipotesis awal "persistOptions inline" DIBANTAH dari source provider
 (`didRestoreRef` menjaga restore sekali) — dicatat agar tidak dikejar ulang.
 
-| File | Change |
-|---|---|
+| File                                      | Change                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `web/src/features/auth/auth-provider.tsx` | logout: `queryClient.clear()` → `await queryClient.resetQueries()` (observer di-reset + refetch aktif; Promise resolve setelah /me 401 → status `anonymous` deterministik sebelum navigate) + status kini `sessionGone` (401 error) → anonymous meski data lama tersimpan react-query saat error |
-| `web/src/app/providers.tsx` | `persistOptions` dijadikan konstanta modul (bukan penyebab bug, tapi identitas stabil tetap benar) |
-| `web/e2e/auth.spec.ts` | +tes regresi "logout langsung ke login + login lagi tanpa reload"; assertion heading 'Hari Ini' → `exact: true` (sebelumnya longgar — "Transaksi hari ini" ikut match, flaky); **tes "password salah" dipindah ke akhir** + komentar (delay-progresif limiter men-429 login tes setelahnya) |
+| `web/src/app/providers.tsx`               | `persistOptions` dijadikan konstanta modul (bukan penyebab bug, tapi identitas stabil tetap benar)                                                                                                                                                                                               |
+| `web/e2e/auth.spec.ts`                    | +tes regresi "logout langsung ke login + login lagi tanpa reload"; assertion heading 'Hari Ini' → `exact: true` (sebelumnya longgar — "Transaksi hari ini" ikut match, flaky); **tes "password salah" dipindah ke akhir** + komentar (delay-progresif limiter men-429 login tes setelahnya)      |
 
 **Validasi (aktual):** typecheck/lint bersih, unit 46/46, `build:check` 133.5 kB < 150; probe live:
 logout → form login muncul seketika di `/masuk` dan RELOGIN tanpa reload bekerja; **e2e 4/4**
@@ -1212,12 +1223,12 @@ dihapus (`users` = 1 pemilik).
 
 User: implementasikan tampilan login, transaksi, dan AI Insights sesuai 3 gambar mockup.
 
-| Halaman | Perubahan |
-|---|---|
-| **Login** (`login-page.tsx`) | Hero `sky-gradient` + lingkaran putih ikon Wallet + judul + tagline + **kurva SVG** tepi bawah (fill `bg-app`); field rounded-full putih (`bg-bg-surface shadow-soft`) dengan ikon prefix Mail/Lock + placeholder "Masukkan …Anda" + **toggle mata** (Eye/EyeOff); tombol `size="full"` + glow; "Lupa password?" tetap. **DEVIASI disengaja:** "Belum punya akun? Daftar sekarang" DILEWATKAN — tidak ada fitur signup (single-owner) → akan jadi link mati. `useThemeColor('#0DB1E8')` |
-| **Transaksi** (`transactions-page.tsx`) | `PageShell` → hero `hero-gradient h-[212px]` + komponen baru `HeroHeader` (nama + Kamera + avatar) + `HeroTitle`; search putih overlap tepi hero; kartu totals lama → **"Ringkasan Filter"** (`[data-qa="filter-summary"]`): grid `1fr/1.1fr/1.25fr` ber-sekat — ↑Pemasukan (mint), ↓Pengeluaran (panah merah), Selisih **pill** (red-100/mint-100); `rangeLabel` di-extract (trigger + kartu); theme-color biru |
-| **AI Insights** (`insights-page.tsx`) | Header kecil → hero `h-[300px]` + `HeroHeader` (sparkle onHero tetap `data-qa="header-icon"`, self-link) + `HeroTitle` + subtitle baru `insights.heroSubtitle`; kartu Smart Money **melayang overlap hero** + badge Sparkles + **ilustrasi chart SVG dekoratif** (aria-hidden); subtitle suggestion → **pill berwarna per-tone** (`PILL_TONES`); theme-color biru |
-| Baru | `web/src/components/layout/hero-header.tsx` (`HeroHeader` + `HeroTitle`; Hari Ini tidak disentuh) |
+| Halaman                                 | Perubahan                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Login** (`login-page.tsx`)            | Hero `sky-gradient` + lingkaran putih ikon Wallet + judul + tagline + **kurva SVG** tepi bawah (fill `bg-app`); field rounded-full putih (`bg-bg-surface shadow-soft`) dengan ikon prefix Mail/Lock + placeholder "Masukkan …Anda" + **toggle mata** (Eye/EyeOff); tombol `size="full"` + glow; "Lupa password?" tetap. **DEVIASI disengaja:** "Belum punya akun? Daftar sekarang" DILEWATKAN — tidak ada fitur signup (single-owner) → akan jadi link mati. `useThemeColor('#0DB1E8')` |
+| **Transaksi** (`transactions-page.tsx`) | `PageShell` → hero `hero-gradient h-[212px]` + komponen baru `HeroHeader` (nama + Kamera + avatar) + `HeroTitle`; search putih overlap tepi hero; kartu totals lama → **"Ringkasan Filter"** (`[data-qa="filter-summary"]`): grid `1fr/1.1fr/1.25fr` ber-sekat — ↑Pemasukan (mint), ↓Pengeluaran (panah merah), Selisih **pill** (red-100/mint-100); `rangeLabel` di-extract (trigger + kartu); theme-color biru                                                                        |
+| **AI Insights** (`insights-page.tsx`)   | Header kecil → hero `h-[300px]` + `HeroHeader` (sparkle onHero tetap `data-qa="header-icon"`, self-link) + `HeroTitle` + subtitle baru `insights.heroSubtitle`; kartu Smart Money **melayang overlap hero** + badge Sparkles + **ilustrasi chart SVG dekoratif** (aria-hidden); subtitle suggestion → **pill berwarna per-tone** (`PILL_TONES`); theme-color biru                                                                                                                       |
+| Baru                                    | `web/src/components/layout/hero-header.tsx` (`HeroHeader` + `HeroTitle`; Hari Ini tidak disentuh)                                                                                                                                                                                                                                                                                                                                                                                       |
 
 **Bug render ditemukan via screenshot (diperbaiki):** (1) form login `-mt-10` tertutup kurva (hero `relative` melukis di atas sibling non-positioned) → `relative z-10`; (2) subtitle Transaksi terpotong search (`-mt-9`→`mt-2`) & pill Selisih terpotong (kolom 3 dilebarkan + `text-sm`); (3) e2e `getByLabel('Password')` (substring) menabrak aria-label tombol mata → `{ exact: true }` di 13 tempat pada `auth.spec.ts`.
 
@@ -1227,8 +1238,9 @@ User: implementasikan tampilan login, transaksi, dan AI Insights sesuai 3 gambar
 
 **Susulan (27-10):** hero login diganti gradasi diagonal — token baru `--login-hero-gradient`
 (165deg #0db1e8→#a9e0f6; bagian bawah sengaja tetap biru terang agar kurva `fill-bg-app` terbaca)
-+ utilitas `login-hero-gradient` di `index.css`; `sky-gradient` tetap dipakai Goals.
-Typecheck/lint bersih, visual 20/20, screenshot login diinspeksi ulang.
+
+- utilitas `login-hero-gradient` di `index.css`; `sky-gradient` tetap dipakai Goals.
+  Typecheck/lint bersih, visual 20/20, screenshot login diinspeksi ulang.
 
 **Susulan 2 (27-10, transaksi vs mockup):** dua selisih diperbaiki — (1) hero jadi alur normal
 (`hero-gradient pb-8` + PageContainer `-mt-8`): search bar kini memotong tepi hero (setengah di
@@ -1385,7 +1397,7 @@ Permintaan: background halaman Transaksi disamakan dengan background Goals. Meng
 "TEPI BAWAH TEGAS" (`hero-edge-gradient`) pada susulan 3 revisi UI 27-10.
 
 - `transactions-page.tsx`: hero `hero-edge-gradient pb-8` → `sky-gradient relative overflow-hidden
-  pb-8` + `<HeroClouds />` di dasar hero; header+judul dibungkus `relative` agar di atas SVG awan
+pb-8` + `<HeroClouds />` di dasar hero; header+judul dibungkus `relative` agar di atas SVG awan
   (SVG absolute melukis di atas sibling non-positioned).
 - `hero-header.tsx`: komponen baru `HeroClouds` (SVG elips `var(--bg-surface)` opacity .16–.28 —
   DEDUPLIKASI dari goals-page yang sebelumnya menulis SVG yang sama inline; goals kini memakai
@@ -1449,18 +1461,6 @@ container, whose image is nginx (no JDK). The API Dockerfile uses the `api/` con
 SnapDeploy's monorepo Root Directory; local build passed and `/actuator/health` returned 200
 against Neon. **Not done:** the actual SnapDeploy API/Web dashboard deploys and Neon Realtime
 wiring/test. Local Neon `package.json`/lockfile changes remain uncommitted.
-
-
-
-
-
-
-
-
-
-
-
-
 
 ## SecurityConfig logout-ganda + CSP/default vendor (2026-10-30, belum komit)
 
@@ -1552,6 +1552,7 @@ Konsumsi fitur passkey di `web/` mengikuti pola yang ada (Orval client, TanStack
 `useAuth()`, `strings.ts`, token desain, `data-qa`); backend sudah 488 test hijau (entri di atas).
 
 **Baru:**
+
 - `web/src/lib/webauthn.ts` — util + ceromoni: `isWebAuthnAvailable`, `bufferToB64url`/
   `b64urlToBuffer`, `parseCreationOptions`/`parseRequestOptions` (runtime berbentuk
   `{"publicKey": ...}` padahal tipe generated `Promise<string>` — diterima keduanya, bidang biner
@@ -1580,7 +1581,29 @@ acuan format body.
 vitest **9 file, 67/67**, `build:check` initial JS **135,6 kB gzip** (budget 150), visual
 Playwright **20/20** (spawn `vite.cmd` manual + `reuseExistingServer`; screenshot settings
 memastikan kartu Passkey rapi). Dev server 5173 dimatikan; e2e live tidak dijalankan (butuh stack
-+ kredensial). Belum commit.
+
+- kredensial). Belum commit.
+
+## CSP backend malformed: `form-action` tanpa `;` (2026-10-31, fix backend)
+
+User lapor Swagger UI blank + `swagger-initializer.js` gagal (net::ERR\_* setelah 30.01 s).
+Diagnosis: server sehat (CDP headless: semua request 200, `window.ui` object, `#swagger-ui`
+114 kB; stress test gagal hanya di IPv6 loopback `localhost`/`[::1]` lewat wslrelay — jalur
+IPv4 `127.0.0.1` 0/40 gagal). Terpisah, ditemukan bug CSP nyata:
+`SecurityConfig.CSP` diakhiri `form-action 'self'` tanpa `;`, lalu `cspDirectives()` menyambung
+`" connect-src 'self';"` → header jadi `form-action 'self' connect-src 'self'` — directive
+`form-action` malformed, `connect-src` tidak pernah terpasang (Chrome log CSP error; ekstensi
+`backend-url` senyap rusak, tertutup `default-src 'self'`). *Fix:\* tambah `;` di ujung
+`form-action 'self';` + perkuat tes `cspDirectivesExpandConnectSrcOnlyWhenBackendUrlIsSet`
+(assert `form-action 'self'; connect-src` + `doesNotContain` bentuk malformed). Tervalidasi:
+`mvn -B -ntp verify` (Spotless apply, 430/430 tes, JaCoCo gate LINE/BRANCH lolos,
+`docs/openapi.json` regenerated), image api di-rebuild + `up -d api`, header CSP live via
+Caddy kini `form-action 'self'; connect-src 'self';`, CDP: `window.ui` READY tanpa log CSP
+error. Catatan: akses `localhost` di mesin ini resolve ke `::1` (wslrelay) yang intermittent —
+untuk curl diagnostik pakai `curl -4`/`127.0.0.1` dengan `-H "Host: localhost"`; Chrome bisa
+dipaksa IPv4 via `--host-resolver-rules=MAP localhost 127.0.0.1`.
+
+- kredensial). Belum commit.
 
 ## Batch issue system: log audit + tuning query + fix config WebAuthn (2026-11-06)
 
@@ -1589,6 +1612,7 @@ di DOC API/Swagger, clean code + best performance). Ditemukan pula regresi confi
 `tentatif` `d6497ab` (yml diedit manual).
 
 **Log audit (batch 1, `1bcfeee`):**
+
 - Util baru `common/AuditLog.java` — `maskEmail` (dipindah dari privasi `AuthService`) +
   `clientIp` (X-Forwarded-For hop pertama → X-Real-IP → remote addr; cek `isBlank`, bukan
   `isEmpty`, agar header putih-kosong tidak mengembalikan string kosong). Unit test
@@ -1601,13 +1625,14 @@ di DOC API/Swagger, clean code + best performance). Ditemukan pula regresi confi
 - `ExportService` + `ImportService`: INFO jumlah baris per jenis saat backup/impor.
 
 **Tuning query (batch 2, `ef4a4d3`):**
+
 - `TransactionService.totals()`: join `categories` yang tidak pernah dipakai dihapus.
 - `TransactionService.upsert()`: `RETURNING` baris lengkap (termasuk subquery nama kategori)
   → tidak dua round-trip; `get()` tetap ada untuk endpoint rincian.
 - `SummaryService.table()`: grand total income/expense dijumlahkan Java-side dari subtotal
   (`totalsOf`) — 1 SELECT GROUP BY per request hilang; `typeTotals()` tetap untuk `summary()`.
 - Migrasi `V5__query_tuning.sql`: partial index `tx_closing_open (closing_id) where closing_id
-  is not null` (dipakai REOPEN/DELETE_DATA; lama `(user_id, closing_id)` tak bisa dipakai
+is not null` (dipakai REOPEN/DELETE_DATA; lama `(user_id, closing_id)` tak bisa dipakai
   query yang hanya menyaring closing_id) + `pg_trgm` GIN `tx_desc_trgm` untuk ILIKE `%q%`.
 
 **Fix config (`7996675`):** regresi dari `d6497ab` — default `WEBAUTHN_ENABLED` diubah manual
@@ -1622,6 +1647,7 @@ prod (`application-prod.yml`). Rantai kontrak dijalankan: `mvn verify` regeneras
 (openapi.json + `web/src/api/generated` identik).
 
 **Validasi:**
+
 - `cd api && mvn -B -ntp verify` → **BUILD SUCCESS, 495/495 tes** (488 lama + 7 AuditLogTest),
   JaCoCo gate 0,996/0,979 lolos (run pertama gagal di branch karena cabang `AuditLog` baru belum
   tertutup; ditambah unit testnya, lolos).
@@ -1668,5 +1694,3 @@ docs spec baris "Lupa password" diperbarui, keputusan D40.
 **Penemuan lingkungan:** repo git **nested** di `api/` (deploy-mirror riwayat `[MAIN]`,
 HEAD `295b891`) yang sempat menyesatkan pembacaan status/log — `known-issues.md` "Nested git
 repository under `api/`"; git kini selalu dijalankan dari root repo (HEAD `ac859d1`).
-
-

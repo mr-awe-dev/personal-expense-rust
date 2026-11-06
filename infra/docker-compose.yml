@@ -12,11 +12,15 @@ services:
       # Publish ke host agar bisa dibuka dari GUI DB (mis. DBeaver).
       # Bound ke 127.0.0.1 saja (tidak ekspos ke jaringan lokal/internet).
       # Ganti via DB_EXPOSE_PORT di infra/.env bila 5433 terpakai.
-      - '127.0.0.1:${DB_EXPOSE_PORT:-5433}:5432'
+      - "127.0.0.1:${DB_EXPOSE_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-expense} -d ${DB_NAME:-expense}']
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${DB_USER:-expense} -d ${DB_NAME:-expense}",
+        ]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -32,6 +36,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       DB_HOST: db
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-expense}
@@ -50,12 +55,15 @@ services:
       RATE_LIMIT_EMAIL_PER_WINDOW: ${RATE_LIMIT_EMAIL_PER_WINDOW:-5}
       RATE_LIMIT_DELAY_BASE_MS: ${RATE_LIMIT_DELAY_BASE_MS:-500}
       RATE_LIMIT_DELAY_MAX_MS: ${RATE_LIMIT_DELAY_MAX_MS:-8000}
+      WEBAUTHN_ENABLED: ${WEBAUTHN_ENABLED:-false}
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
+      WEBAUTHN_ALLOWED_ORIGINS: ${WEBAUTHN_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1}
       EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
       EMAIL_API_KEY: ${EMAIL_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
       EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Personal Expense}
     expose:
-      - '8080'
+      - "8080"
     networks: [private]
 
   caddy:
@@ -65,9 +73,9 @@ services:
     environment:
       DOMAIN: ${DOMAIN:?DOMAIN wajib diisi, contoh 1-2-3-4.sslip.io}
     ports:
-      - '80:80'
-      - '443:443'
-      - '443:443/udp'
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ../web/dist:/srv:ro
