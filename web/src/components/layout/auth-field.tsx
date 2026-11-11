@@ -28,7 +28,7 @@ export function AuthField({
   ...inputProps
 }: AuthFieldProps) {
   return (
-    <div data-qa="login-field" className="flex flex-col gap-2">
+    <div data-qa="login-field" className="flex flex-col">
       <label
         htmlFor={id}
         className="flex items-center gap-2 text-[15px] font-medium text-[var(--login-label)]"
@@ -36,7 +36,7 @@ export function AuthField({
         <Icon aria-hidden strokeWidth={1.75} className="size-[18px]" />
         {label}
       </label>
-      <div className="relative">
+      <div className="relative mt-2">
         <input
           id={id}
           data-qa="login-input"

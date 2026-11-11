@@ -87,7 +87,7 @@ export default function LoginPage() {
       />
 
       <AuthPanel>
-        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
           <AuthField
             id="email"
             label={STRINGS.auth.email}

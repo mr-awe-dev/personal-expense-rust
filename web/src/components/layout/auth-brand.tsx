@@ -75,16 +75,16 @@ export function AuthBrand({
   const hasSecondLine = Boolean(titleAccent || titleRest)
 
   return (
-    <div data-qa="login-brand" className="flex flex-col items-start gap-8">
-      <span className="grid size-16 place-items-center rounded-[18px] bg-[var(--login-icon-card)] shadow-[0_12px_32px_var(--login-icon-glow)]">
-        <Wallet aria-hidden strokeWidth={1.75} className="size-8 text-primary-500" />
+    <div data-qa="login-brand" className="flex flex-col items-start gap-7">
+      <span className="grid size-[88px] place-items-center rounded-[24px] bg-[var(--login-icon-card)] shadow-[0_14px_38px_var(--login-icon-glow)]">
+        <Wallet aria-hidden strokeWidth={1.75} className="size-11 text-primary-500" />
       </span>
 
       <div className="relative w-full">
         <div className="relative z-10 flex flex-col gap-2">
           <h1
             data-qa="login-title"
-            className="text-[clamp(28px,7.6vw,44px)] font-bold leading-[1.08] tracking-[-0.02em] text-[var(--login-title)]"
+            className="text-[clamp(30px,8.4vw,44px)] font-bold leading-[1.08] tracking-[-0.02em] text-[var(--login-title)]"
           >
             <span className="block">{titleFirst}</span>{' '}
             {hasSecondLine ? (
@@ -103,7 +103,7 @@ export function AuthBrand({
           </p>
         </div>
         {illustration ? (
-          <AuthChartArt className="pointer-events-none absolute -top-10 right-0 z-0 hidden w-[min(36vw,145px)] min-[360px]:block lg:static lg:mt-6 lg:w-[220px]" />
+          <AuthChartArt className="pointer-events-none absolute -top-10 right-[-20px] z-0 hidden w-[142px] min-[360px]:block lg:static lg:mt-6 lg:right-0 lg:w-[220px]" />
         ) : null}
       </div>
     </div>

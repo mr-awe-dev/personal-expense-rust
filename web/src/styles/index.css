@@ -49,7 +49,8 @@
      Mode terang: langit pucat + gelombang biru muda; form di atas kartu putih. */
   --login-bg: linear-gradient(180deg, #f4f9fe 0%, #e6f3fc 55%, #dceefc 100%);
   --login-wave-top: #b3e0fa;
-  --login-wave-top-deep: #7cc3ef;
+  --login-wave-top-deep: #8ecbf0;
+  --login-wave-top-deep-dark: #6bb8e8;
   --login-wave-bottom-a: #9fd8f7;
   --login-wave-bottom-b: #c9e9fb;
   --login-title: #0f172a;
@@ -170,8 +171,9 @@
   /* Halaman masuk — laut malam: navy pekat + gelombang cyan/biru.
      Form duduk langsung di atas latar (tanpa kartu panel), sesuai referensi. */
   --login-bg: linear-gradient(180deg, #081225 0%, #0a1428 45%, #0d1f3d 100%);
-  --login-wave-top: #1fb6e8;
-  --login-wave-top-deep: #0e7fb8;
+  --login-wave-top: #2ec5f0;
+  --login-wave-top-deep: #1668a8;
+  --login-wave-top-deep-dark: #0f4f85;
   --login-wave-bottom-a: #1b6fd4;
   --login-wave-bottom-b: #0d8ad6;
   --login-title: #ffffff;

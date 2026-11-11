@@ -3,15 +3,20 @@ import type { ReactNode } from 'react'
 /**
  * Kerangka halaman autentikasi (login & reset password) — revisi 2026-11-11.
  *
- * Latar full-bleed: gradien dasar + satu ombak lebar di atas (biru terang → biru pekat,
- * transisi lewat gradasi sehingga batasnya mulus) + dua gelombang menyilang di bawah.
+ * Latar full-bleed: gradien dasar + ombak atas (gumpalan cyan kiri-atas + bentuk biru pekat
+ * kanan-atas, dua bentuk dengan busur tegas) + dua gelombang menyilang di bawah.
  * Semua warna dari token `--login-*` sehingga mode terang/gelap cukup berganti token di
  * `styles/index.css`.
  *
  * Layout: satu kolom di mobile, dua kolom (identitas | form) mulai 1024 px.
  */
 
-/** Ombak atas untuk layar sempit — proporsi mengikuti lebar 390 px. */
+/**
+ * Ombak atas untuk layar sempit — mengikuti mockup `docs/revisi-tampilan-login.png`:
+ * gumpalan cyan di kiri-atas (busur dari tepi atas ke tepi kiri) dan bentuk biru pekat
+ * berupa "lens" di kanan-atas yang memakai busur yang sama lalu turun ke tepi kanan.
+ * Dua bentuk, bukan pita gradien — batasnya tegas seperti di mockup.
+ */
 function AuthTopWavesMobile() {
   return (
     <svg
@@ -20,17 +25,18 @@ function AuthTopWavesMobile() {
       preserveAspectRatio="none"
       className="absolute inset-x-0 top-0 h-[380px] w-full lg:hidden"
     >
+      {/* Gumpalan cyan kiri-atas: busur dari (287,0) ke (0,219). */}
+      <path d="M0 0 H287 C210 110 110 205 0 219 Z" fill="var(--login-wave-top)" />
+      {/* Bentuk biru pekat kanan-atas: busur yang sama (287,0)→(156,145) lalu turun ke tepi kanan. */}
       <defs>
-        <linearGradient id="login-wave-mobile" x1="0" y1="0" x2="1" y2="0.45">
-          <stop offset="0%" stopColor="var(--login-wave-top)" />
-          <stop offset="42%" stopColor="var(--login-wave-top)" />
-          <stop offset="58%" stopColor="var(--login-wave-top-deep)" />
-          <stop offset="100%" stopColor="var(--login-wave-top-deep)" />
+        <linearGradient id="login-wave-deep-mobile" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stopColor="var(--login-wave-top-deep)" />
+          <stop offset="100%" stopColor="var(--login-wave-top-deep-dark)" />
         </linearGradient>
       </defs>
       <path
-        d="M0 0 H390 V250 C330 258 285 220 250 165 C210 140 120 130 0 128 Z"
-        fill="url(#login-wave-mobile)"
+        d="M287 0 H390 V331 C330 235 225 175 156 145 C204 106 248 55 287 0 Z"
+        fill="url(#login-wave-deep-mobile)"
       />
     </svg>
   )
@@ -45,17 +51,10 @@ function AuthTopWavesDesktop() {
       preserveAspectRatio="none"
       className="absolute inset-x-0 top-0 hidden h-[420px] w-full lg:block"
     >
-      <defs>
-        <linearGradient id="login-wave-desktop" x1="0" y1="0" x2="1" y2="0.3">
-          <stop offset="0%" stopColor="var(--login-wave-top)" />
-          <stop offset="42%" stopColor="var(--login-wave-top)" />
-          <stop offset="58%" stopColor="var(--login-wave-top-deep)" />
-          <stop offset="100%" stopColor="var(--login-wave-top-deep)" />
-        </linearGradient>
-      </defs>
+      <path d="M0 0 H640 C470 180 250 300 0 320 Z" fill="var(--login-wave-top)" />
       <path
-        d="M0 0 H1120 V260 C900 268 720 210 560 160 C400 120 160 112 0 112 Z"
-        fill="url(#login-wave-desktop)"
+        d="M640 0 H1120 V360 C900 300 640 240 350 220 C457 165 555 90 640 0 Z"
+        fill="var(--login-wave-top-deep)"
       />
     </svg>
   )
@@ -90,7 +89,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <AuthTopWavesDesktop />
         <AuthBottomWaves />
       </div>
-      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[1120px] flex-col justify-center gap-8 px-5 pb-12 pt-[calc(env(safe-area-inset-top)+60px)] sm:px-6 lg:grid lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-[calc(env(safe-area-inset-top)+40px)]">
+      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[1120px] flex-col justify-center gap-8 px-5 pb-12 pt-[calc(env(safe-area-inset-top)+76px)] sm:px-6 lg:grid lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-[calc(env(safe-area-inset-top)+40px)]">
         {children}
       </div>
     </div>

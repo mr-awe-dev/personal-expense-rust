@@ -121,7 +121,7 @@ export default function ResetPasswordPage() {
             onSubmit={emailForm.handleSubmit(sendCode)}
             noValidate
             data-qa="reset-step-email"
-            className="flex flex-col gap-5"
+            className="flex flex-col gap-3"
           >
             <AuthField
               id="reset-email"
@@ -175,7 +175,7 @@ export default function ResetPasswordPage() {
             onSubmit={onSubmit}
             noValidate
             data-qa="reset-step-code"
-            className="flex flex-col gap-5"
+            className="flex flex-col gap-3"
           >
             <p
               aria-live="polite"

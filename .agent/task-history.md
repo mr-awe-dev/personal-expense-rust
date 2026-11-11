@@ -1767,4 +1767,25 @@ spesifikasi §6.3 dikoreksi ke breakpoint 1024px (kode pakai `lg:`, sebelumnya s
 Validasi setelah fix pass: typecheck/lint bersih, unit **67/67**, `build:check` **135,6 kB**,
 suite visual **30/30**, e2e live **4/4**.
 
+**Penyempurnaan visual atas feedback owner (2026-11-11, lanjutan).** Owner menilai hasil
+pertama masih beda dari mockup: jarak antara input email & password terlalu longgar, dan
+layering background bagian atas belum mirip. Dua perbaikan:
+
+- **Layering atas diganti total** — sebelumnya satu pita gradien (biru terang → biru pekat).
+  Sekarang **dua bentuk crisp** seperti mockup: gumpalan cyan di kiri-atas (busur dari tepi atas
+  x=287 turun ke tepi kiri y=219) + bentuk biru pekat "lens" di kanan-atas yang memakai busur
+  yang sama lalu turun ke tepi kanan (y=331) dengan gradasi `--login-wave-top-deep` →
+  `--login-wave-top-deep-dark`. Path ditulis di `auth-shell.tsx` (mobile 390×380, desktop
+  1120×420). Token warna disetel ulang ke `#2EC5F0` / `#1668A8` (mockup).
+- **Jarak field dirapatkan** — `AuthField` tidak lagi memakai `gap-2` untuk slot error (hanya
+  label→input), `gap` form `gap-5`→`gap-3`. Jarak input email → label "Password" turun dari
+  **40px → 28px** (mockup 32px). Sisi lain yang disetel: kartu ikon 64→88px (radius 24, ikon
+  dompet 44px), judul `clamp(30px,8.4vw,44px)`, ilustrasi 142px dan menempel tepi kanan layar
+  (`right-[-20px]`), padding atas 60→76px. Dengan ini halaman **muat dalam satu layar** 390×844
+  (dulu 915px → scroll).
+
+Validasi setelah penyempurnaan: typecheck/lint bersih, unit **67/67**, `build:check`
+**135,6 kB**, suite visual **30/30**, e2e live **4/4**.
+
+
 
