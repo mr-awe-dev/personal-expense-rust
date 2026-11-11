@@ -293,3 +293,21 @@ gagalnya request ke `localhost`/`[::1]`.
 - **Always run git from the repository root** (`git -C api/...` only with an explicit `git -C ..`
   path, never bare from inside `api/`). Do not commit or push inside `api/`; do not delete
   `api/.git` without asking the user (it belongs to their deploy tooling).
+
+## Known limitations of the redesigned login page (2026-11-11)
+
+Ditemukan saat final review; sengaja tidak diubah di batch revisi login (di luar scope / konsisten
+dengan pola repo):
+
+- **Kontras label tombol CTA**: putih di atas gradien cyan `#16C4F8→#0EA5E9` ≈ **2,04:1**
+  (butuh 4,5:1). Diwarisi dari mockup owner dan konsisten dengan tombol brand aplikasi
+  (`--primary-500` putih ≈ 2,48:1) — mengubahnya hanya di halaman login membuat tidak konsisten.
+  B impacting: label tombol kurang terbaca di layar sangat terang / mata lelah.
+- **Tanpa bottom safe-area inset**: halaman auth memakai `pb-12` polos, sedangkan halaman lain
+  memakai `padding-bottom` + `env(safe-area-inset-bottom)`. Pola pre-existing di login lama.
+  Dampak: baris paling bawah bisa tertutup home indicator di HP ber-notch.
+- **Teks error mode terang**: `text-destructive` (#E5484D) di panel putih ≈ 3,9:1 — kelas
+  pre-existing, tidak diubah di batch ini. Dampak: pesan error kurang kontras di mode terang.
+
+Sudah diperbaiki di batch yang sama: ikon mata menutupi teks password, ilustrasi menimpa judul
+di <360px, tombol submit bergeser saat error muncul, kontras placeholder mode terang (2,56→4,76:1).
