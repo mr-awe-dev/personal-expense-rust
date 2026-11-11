@@ -15,6 +15,7 @@ import { ApiError, NetworkError } from '~/api/mutator'
 import { STRINGS } from '~/lib/strings'
 import { useThemeColor } from '~/lib/use-theme-color'
 import { useStatusBarStyle } from '~/lib/use-status-bar-style'
+import { usePageBackground } from '~/lib/use-page-background'
 
 const emailSchema = z.object({
   email: z.email('Email tidak valid'),
@@ -38,6 +39,8 @@ export default function ResetPasswordPage() {
   useThemeColor('#0DB1E8')
   // Sama seperti halaman masuk: status bar iOS tembus penuh.
   useStatusBarStyle('black-translucent')
+  // Latar dokumen ikut gradasi halaman (sama seperti halaman masuk).
+  usePageBackground('var(--login-bg)')
   const { status } = useAuth()
   const navigate = useNavigate()
   const { show } = useToast()

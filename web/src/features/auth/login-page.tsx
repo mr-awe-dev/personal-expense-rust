@@ -14,6 +14,7 @@ import { ApiError, NetworkError } from '~/api/mutator'
 import { STRINGS } from '~/lib/strings'
 import { useThemeColor } from '~/lib/use-theme-color'
 import { useStatusBarStyle } from '~/lib/use-status-bar-style'
+import { usePageBackground } from '~/lib/use-page-background'
 import { useIsDark } from '~/lib/theme'
 import { isPasskeyCancelled, isWebAuthnAvailable, passkeyErrorText } from '~/lib/webauthn'
 
@@ -32,6 +33,8 @@ export default function LoginPage() {
   useThemeColor(dark ? '#081225' : '#F4F9FE')
   // Status bar iOS tembus penuh juga di mode terang (pita biru menemaninya).
   useStatusBarStyle('black-translucent')
+  // Latar dokumen ikut gradasi halaman agar tidak ada pita polos saat toolbar iOS disembunyikan.
+  usePageBackground('var(--login-bg)')
   const { status, login, loginWithPasskey } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()

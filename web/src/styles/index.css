@@ -466,11 +466,6 @@
   animation-delay: 90ms;
 }
 
-/* Pergeser sangat lambat bentuk latar. */
-@utility login-drift {
-  animation: login-drift 28s var(--motion-ease-standard) infinite alternate;
-}
-
 @layer components {
   /* §9.2 TickProgress — clip-path, bukan scaleX */
   .tick {
@@ -603,15 +598,6 @@
     }
   }
 
-  @keyframes login-drift {
-    from {
-      transform: translate3d(0, 0, 0) scale(1);
-    }
-    to {
-      transform: translate3d(-2%, 1.5%, 0) scale(1.05);
-    }
-  }
-
   @keyframes login-fade {
     from {
       opacity: 0;
@@ -633,10 +619,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .login-drift {
-      animation: none;
-    }
-
     /* Jeda animasi ikut dimatikan supaya konten tidak "melompat" saat reduced motion. */
     .login-rise,
     .login-rise-delay {

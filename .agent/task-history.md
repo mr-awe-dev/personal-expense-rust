@@ -1844,6 +1844,26 @@ Validasi: typecheck/lint bersih, unit **67/67**, `build:check` **135,7 kB**, sui
 **35/35** (+2 tes: mode terang status bar tembus + pita bergradasi, mode gelap tanpa pita),
 e2e live **4/4**. Screenshot simulasi notch: `web/tests/visual/out/login-light-notch.png`.
 
+**Latar "gerak-gerak" — 2 sebab (2026-11-11, setelah redesign `246f15a`).** User laporkan
+layering atas & bawah bergerak-gerak di iPhone.
+
+1. **Utama: animasi drift** yang ditambahkan di commit `246f15a` — `@utility login-drift`
+   (`index.css`) = `animation: login-drift 28s … infinite alternate`, keyframes
+   `translate3d(0,0,0) scale(1)` → `translate3d(-2%, 1.5%, 0) scale(1.05)`. Wrapper
+   `<div class="login-drift …">` di `auth-shell.tsx` membungkus **kedua** lapis ombak (atas &
+   bawah) → keduanya bergerak bareng bolak-balik tiap 28 detik. **Dihapus** (utility, keyframes,
+   aturan reduced-motion, dan kelas pada wrapper) setelah owner memilih "latar statis".
+2. **Sekunder: dynamic viewport iOS** — `min-h-dvh` pada root & container konten: tinggi
+   viewport berubah saat toolbar Safari muncul/hilang → isi ter-center ikut bergeser (terukur
+   11px pada simulasi 844→700px; di iPhone bisa 30–45px). Diganti **`min-h-svh`** (tinggi
+   viewport terkecil = konstan) + hook baru `lib/use-page-background.ts` (warna `<body>` =
+   `var(--login-bg)`) supaya tidak ada pita polos di bawah saat toolbar disembunyikan.
+   Gelombang bawah juga dikunci **140px** (sebelumnya `h-[20%]` → ikut berubah ukuran).
+
+Validasi: typecheck/lint bersih, unit **67/67**, `build:check` **135,6 kB**, suite visual
+**38/38** (+2 tes: latar tanpa animasi drift, layout stabil `svh` + gelombang bawah 140px),
+e2e live **4/4**.
+
 ## Redesign login "premium fintech" (2026-11-11, task ui-engineering)
 
 Task: redesign halaman login berdasarkan `docs/design/login-reference.png` (mockup yang sama,

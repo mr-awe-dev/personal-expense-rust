@@ -113,6 +113,34 @@ test('ilustrasi disembunyikan di layar sempit (< 360px)', async ({ page }) => {
   await expect(page.locator('[data-qa="login-illustration"]')).toBeHidden()
 })
 
+test('latar diam — tidak ada animasi drift', async ({ page }) => {
+  await setTheme(page, 'dark')
+  await stubSession(page)
+  await page.goto('/masuk')
+  await expect(page.locator('[data-qa="login-backdrop"]')).toBeVisible()
+  const animationName = await page
+    .locator('[data-qa="login-backdrop"] > div')
+    .evaluate((el) => getComputedStyle(el).animationName)
+  expect(animationName).toBe('none')
+})
+
+test('layout stabil saat tinggi viewport berubah (toolbar iOS)', async ({ page }) => {
+  await setTheme(page, 'dark')
+  await stubSession(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/masuk')
+  await expect(page.locator('[data-qa="login-shell"]')).toBeVisible()
+  // `svh` = tinggi viewport terkecil → tidak berubah saat toolbar iOS muncul/hilang.
+  const className = await page.locator('[data-qa="login-shell"]').getAttribute('class')
+  expect(className).toContain('min-h-svh')
+  expect(className).not.toContain('min-h-dvh')
+  // Gelombang bawah berukuran tetap (px), bukan persentase dari tinggi viewport.
+  const waveHeight = await page
+    .locator('[data-qa="login-waves-bottom"]')
+    .evaluate((el) => getComputedStyle(el).height)
+  expect(waveHeight).toBe('140px')
+})
+
 test('latar menutupi seluruh layar sampai tepi (notch & poni iPhone)', async ({ page }) => {
   await setTheme(page, 'dark')
   await stubSession(page)

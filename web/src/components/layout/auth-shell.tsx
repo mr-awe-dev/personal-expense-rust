@@ -57,16 +57,20 @@ function AuthTopWavesDesktop() {
 }
 
 /**
- * Dua gelombang menyilang di bagian bawah — mengikuti mockup: gelombang biru meninggi dari
- * kiri ke kanan, gelombang cyan merendah dari kiri, keduanya berpotongan ~58% lebar.
+ * Dua gelombang menyilang di bagian bawah — mengikuti mockup: gelombang biru pekat meninggi
+ * dari kiri ke kanan, gelombang biru terang merendah dari kiri, keduanya berpotongan ~58% lebar.
+ *
+ * Tingginya **tetap (px)**, bukan persentase: iOS mengubah tinggi viewport saat toolbar
+ * browser muncul/hilang, dan wave ber-% ikut berubah ukuran (layer terlihat "gerak-gerak").
  */
 function AuthBottomWaves() {
   return (
     <svg
       aria-hidden
+      data-qa="login-waves-bottom"
       viewBox="0 0 390 200"
       preserveAspectRatio="none"
-      className="absolute inset-x-0 bottom-0 h-[20%] w-full"
+      className="absolute inset-x-0 bottom-0 h-[140px] w-full"
     >
       <path
         d="M0 106 C80 100 165 120 240 152 C300 176 348 190 390 195 V200 H0 Z"
@@ -85,14 +89,17 @@ export function AuthShell({ children }: { children: ReactNode }) {
     <div
       data-qa="login-shell"
       style={{ '--ring': 'var(--login-focus)' } as CSSProperties}
-      className="relative isolate min-h-dvh overflow-hidden bg-[var(--login-bg)]"
+      // `svh` (bukan `dvh`): tinggi viewport iOS berubah saat toolbar browser muncul/hilang.
+      // Dengan `dvh` isi yang ter-center ikut bergeser tiap toolbar berubah — layer terlihat
+      // "loncat". `svh` konstan, jadi posisinya tidak pernah bergeser.
+      className="relative isolate min-h-svh overflow-hidden bg-[var(--login-bg)]"
     >
       <div
         aria-hidden
         data-qa="login-backdrop"
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
-        <div className="login-drift absolute inset-0 h-full w-full">
+        <div className="absolute inset-0 h-full w-full">
           <AuthTopWavesMobile />
           <AuthTopWavesDesktop />
           <AuthBottomWaves />
@@ -108,7 +115,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <div className="absolute right-4 top-[calc(env(safe-area-inset-top)+14px)] z-20 sm:right-6">
         <AuthThemeToggle />
       </div>
-      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[1120px] flex-col justify-center gap-8 px-5 pb-[calc(3rem+env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+76px)] sm:px-6 lg:grid lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-[calc(env(safe-area-inset-top)+40px)]">
+      <div className="relative z-10 mx-auto flex min-h-svh w-full max-w-[1120px] flex-col justify-center gap-8 px-5 pb-[calc(3rem+env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+76px)] sm:px-6 lg:grid lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-[calc(env(safe-area-inset-top)+40px)]">
         {children}
       </div>
     </div>
