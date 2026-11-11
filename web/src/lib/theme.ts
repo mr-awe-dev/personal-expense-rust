@@ -19,6 +19,12 @@ export function isDark(): boolean {
 
 function applyToDocument(): void {
   document.documentElement.classList.toggle('dark', isDark())
+  // Status bar iOS (mode standalone/PWA): "default" = status bar opak (halaman tidak masuk
+  // ke bawah notch). "black-translucent" = halaman tembus penuh ke status bar.
+  const statusBar = document.querySelector<HTMLMetaElement>(
+    'meta[name="apple-mobile-web-app-status-bar-style"]',
+  )
+  statusBar?.setAttribute('content', isDark() ? 'black-translucent' : 'default')
 }
 
 /* State tombol tema ditulis imperatif (atribut data) agar tertangkap SINKRON oleh
@@ -90,4 +96,9 @@ applyToDocument()
 
 export function useThemeMode(): ThemeMode {
   return useSyncExternalStore(subscribe, () => mode)
+}
+
+/** Mode gelap aktif (mode = dark, atau system + preferensi OS gelap). */
+export function useIsDark(): boolean {
+  return useSyncExternalStore(subscribe, () => isDark())
 }

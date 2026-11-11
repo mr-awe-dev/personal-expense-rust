@@ -86,13 +86,16 @@ function AuthBottomWaves() {
 
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="relative isolate min-h-dvh overflow-hidden bg-[var(--login-bg)]">
-      <div aria-hidden className="pointer-events-none absolute inset-0 z-0">
+    <div
+      data-qa="login-shell"
+      className="relative isolate min-h-dvh overflow-hidden bg-[var(--login-bg)]"
+    >
+      <div aria-hidden data-qa="login-backdrop" className="pointer-events-none absolute inset-0 z-0">
         <AuthTopWavesMobile />
         <AuthTopWavesDesktop />
         <AuthBottomWaves />
       </div>
-      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[1120px] flex-col justify-center gap-8 px-5 pb-12 pt-[calc(env(safe-area-inset-top)+76px)] sm:px-6 lg:grid lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-[calc(env(safe-area-inset-top)+40px)]">
+      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[1120px] flex-col justify-center gap-8 px-5 pb-[calc(3rem+env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+76px)] sm:px-6 lg:grid lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-[calc(env(safe-area-inset-top)+40px)]">
         {children}
       </div>
     </div>

@@ -113,6 +113,35 @@ test('ilustrasi disembunyikan di layar sempit (< 360px)', async ({ page }) => {
   await expect(page.locator('[data-qa="login-illustration"]')).toBeHidden()
 })
 
+test('latar menutupi seluruh layar sampai tepi (notch & poni iPhone)', async ({ page }) => {
+  await setTheme(page, 'dark')
+  await stubSession(page)
+  await page.goto('/masuk')
+  await expect(page.locator('[data-qa="login-shell"]')).toBeVisible()
+  const cover = await page.evaluate(() => {
+    const root = document.querySelector('[data-qa="login-shell"]')
+    const backdrop = document.querySelector('[data-qa="login-backdrop"]')
+    if (!root || !backdrop) throw new Error('shell/backdrop tidak ditemukan')
+    return {
+      rootHeight: root.getBoundingClientRect().height,
+      backdropHeight: backdrop.getBoundingClientRect().height,
+      viewport: window.innerHeight,
+    }
+  })
+  expect(cover.rootHeight).toBeGreaterThanOrEqual(cover.viewport)
+  expect(cover.backdropHeight).toBeGreaterThanOrEqual(cover.viewport)
+})
+
+test('status bar iOS tembus penuh di mode gelap', async ({ page }) => {
+  await setTheme(page, 'dark')
+  await stubSession(page)
+  await page.goto('/masuk')
+  const style = await page
+    .locator('meta[name="apple-mobile-web-app-status-bar-style"]')
+    .getAttribute('content')
+  expect(style).toBe('black-translucent')
+})
+
 test('tombol masuk menyala hanya setelah kedua field terisi', async ({ page }) => {
   await setTheme(page, 'dark')
   await stubSession(page)

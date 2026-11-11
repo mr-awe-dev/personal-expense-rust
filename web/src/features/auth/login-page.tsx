@@ -13,6 +13,7 @@ import { cn } from '~/lib/cn'
 import { ApiError, NetworkError } from '~/api/mutator'
 import { STRINGS } from '~/lib/strings'
 import { useThemeColor } from '~/lib/use-theme-color'
+import { useIsDark } from '~/lib/theme'
 import { isPasskeyCancelled, isWebAuthnAvailable, passkeyErrorText } from '~/lib/webauthn'
 
 const loginSchema = z.object({
@@ -25,7 +26,9 @@ type LoginValues = z.infer<typeof loginSchema>
 type LocationState = { from?: string } | null
 
 export default function LoginPage() {
-  useThemeColor('#0DB1E8')
+  const dark = useIsDark()
+  // theme-color per tema: navbar browser ikut warna latar halaman.
+  useThemeColor(dark ? '#081225' : '#F4F9FE')
   const { status, login, loginWithPasskey } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()

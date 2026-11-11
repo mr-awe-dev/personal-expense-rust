@@ -1804,6 +1804,28 @@ inputan terisi; (b) layering background bawah disamakan dengan mockup.
 Validasi: typecheck/lint bersih, unit **67/67**, `build:check` **135,6 kB**, suite visual
 **31/31** (+1 tes "tombol masuk menyala hanya setelah kedua field terisi"), e2e live **4/4**.
 
+**Tampilan penuh sampai notch & poni iPhone (2026-11-11).** Owner minta seluruh halaman
+masuk ikut header iPhone — background sampai tepi atas (bawah notch/Dynamic Island) dan tepi
+bawah (home indicator).
+
+- **Akar masalah:** `meta[name="apple-mobile-web-app-status-bar-style"]` bernilai `default` →
+  di mode standalone/PWA iOS membuat **status bar opak**, jadi halaman tidak bisa masuk ke bawah
+  notch. Diubah: `public/theme-init.js` + `lib/theme.ts` (`applyToDocument()`) menetapkan
+  `black-translucent` saat gelap (halaman tembus penuh, teks status bar putih) dan `default`
+  saat terang (status bar tetap putih → teks status bar tetap terbaca). iOS membaca meta saat
+  aplikasi dibuat → **perlu relaunch PWA** (hapus & pasang ulang dari home screen) agar
+  berlaku.
+- `auth-shell.tsx`: root `min-h-dvh` + `data-qa="login-shell"`, backdrop `data-qa="login-backdrop"`;
+  padding bawah konten jadi `pb-[calc(3rem+env(safe-area-inset-bottom))]` (pola goals-page)
+  → konten tidak tertutup home indicator, background tetap sampai tepi bawah.
+- `theme-color` per rute mengikuti tema (navy `#081225` gelap / `#F4F9FE` terang) lewat hook
+  baru `useIsDark()` di `lib/theme.ts`.
+
+Validasi: typecheck/lint bersih, unit **67/67**, `build:check` **135,6 kB**, suite visual
+**33/33** (+2 tes: latar menutupi seluruh viewport, status bar iOS tembus penuh di mode gelap),
+e2e live **4/4**.
+
+
 
 
 
