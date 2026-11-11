@@ -6,6 +6,7 @@ Thumbs.db
 !.vscode/extensions.json
 *.iml
 opencode.json
+.opencode/
 
 # --- secrets ---
 .env
