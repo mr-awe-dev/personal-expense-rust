@@ -100,7 +100,7 @@ token `--login-panel-bg` = `transparent` dan `--login-panel-border` = `transpare
 
 - **< 640 px (mobile):** satu kolom. Urutan: ikon kartu → judul 2 baris → subjudul →
   ilustrasi (disembunyikan di < 360 px) → form → tombol → blok passkey → "Lupa password?".
-- **≥ 640 px (tablet/desktop):** dua kolom dalam wadah max 1120 px. Kiri: ikon + judul +
+- **≥ 1024 px (desktop):** dua kolom dalam wadah max 1120 px. Kiri: ikon + judul +
   subjudul + ilustrasi. Kanan: kartu form max 420 px (gelap: panel `#111d33` + border
   `#1f3352`; terang: putih + shadow card).
 - Background tetap full-bleed sampai tepi layar (bukan max-width).
@@ -112,6 +112,9 @@ token `--login-panel-bg` = `transparent` dan `--login-panel-border` = `transpare
 - Tombol submit: `h-14`, gradien cyan + `shadow` glow, teks "Masuk" + ikon panah kanan (aria-hidden).
 - Blok passkey tetap (fitur aktif): pemisah "atau" + tombol outline yang mengikuti palet baru.
 - "Lupa password?" diapit dua garis tipis (referensi).
+- **Slot pesan error tiap field selalu selebar 1rem** dan pesan error level form diletakkan
+  **di bawah** tombol submit — supaya tombol submit tidak bergeser saat pesan muncul
+  (fokus tombol tidak boleh melorot dari bawah jari pengguna).
 
 ### 6.5 String
 

@@ -1744,3 +1744,27 @@ tetap di atas ombak).
 manual (`node web/node_modules/vite/bin/vite.js`) karena `webServer` di config visual memanggil
 `pnpm dev` (`reuseExistingServer: true` → aman bila server sudah hidup).
 
+**Review akhir + fix pass (2026-11-11).** Reviewer subagent (fresh context) menemukan 0 Critical
+dan 5 Important — semuanya diperbaiki dengan TDD (tes RED → GREEN):
+
+1. **Ikon mata menutupi teks password** — `AuthField` tidak menyisakan padding kanan untuk
+   tombol tambahan. Fix: `pr-14` saat `trailing` ada. Tes: `padding-right ≥ 56px`.
+2. **Ilustrasi menimpa judul di layar < 360px** — kelas `hidden min-[360px]:block` dikembalikan
+   (sesuai plan). Tes: ilustrasi `toBeHidden()` di 320px.
+3. **Tombol submit bergeser 48px saat error muncul** — dua sebab: pesan error per-field menambah
+   tinggi form, dan banner error level form berada di atas tombol. Fix: slot error per field
+   selalu selebar 1rem (`h-4`) dan banner level form dipindahkan **di bawah** tombol (pola sama
+   di `/reset-password`). Tes: `|Δy tombol| ≤ 4px` setelah submit kosong.
+4. **Kontras placeholder mode terang 2,56:1** (butuh ≥ 4,5:1) — `--login-placeholder` (terang)
+   `#94A3B8` → `#64748B` (4,76:1). Tes: rasio kontras placeholder vs background input.
+5. **Cakupan tes review-focus kurang** — ditambah: mode gelap default tanpa `localStorage`
+   (`prefers-color-scheme: dark`), dan sweep overflow 320–1440 di **kedua** tema.
+
+Sertaundry: kode mati dihapus (`--login-hero-gradient` + `@utility login-hero-gradient`,
+`STRINGS.auth.loginTitle`/`loginSubtitle` — sudah tak dipakai setelah hero lama dibuang);
+spesifikasi §6.3 dikoreksi ke breakpoint 1024px (kode pakai `lg:`, sebelumnya spec menulis 640px).
+
+Validasi setelah fix pass: typecheck/lint bersih, unit **67/67**, `build:check` **135,6 kB**,
+suite visual **30/30**, e2e live **4/4**.
+
+

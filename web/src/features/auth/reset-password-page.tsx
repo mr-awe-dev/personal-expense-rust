@@ -137,14 +137,6 @@ export default function ResetPasswordPage() {
               {...emailForm.register('email')}
             />
 
-            <div aria-live="assertive">
-              {formError ? (
-                <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-                  {formError}
-                </p>
-              ) : null}
-            </div>
-
             <Button
               type="submit"
               size="full"
@@ -157,6 +149,15 @@ export default function ResetPasswordPage() {
                 : STRINGS.auth.resetSendCode}
               <ArrowRight aria-hidden strokeWidth={2} className="size-5" />
             </Button>
+
+            {/* Pesan error di bawah tombol agar tombol tidak bergeser saat muncul. */}
+            <div aria-live="assertive">
+              {formError ? (
+                <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+                  {formError}
+                </p>
+              ) : null}
+            </div>
 
             <div className="flex items-center gap-3">
               <span aria-hidden className="h-px flex-1 bg-[var(--login-divider)]" />
@@ -255,14 +256,6 @@ export default function ResetPasswordPage() {
               {...resetForm.register('confirmPassword')}
             />
 
-            <div aria-live="assertive">
-              {formError ? (
-                <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-                  {formError}
-                </p>
-              ) : null}
-            </div>
-
             <Button
               type="submit"
               size="full"
@@ -275,6 +268,15 @@ export default function ResetPasswordPage() {
                 : STRINGS.auth.resetSubmit}
               <ArrowRight aria-hidden strokeWidth={2} className="size-5" />
             </Button>
+
+            {/* Pesan error di bawah tombol agar tombol tidak bergeser saat muncul. */}
+            <div aria-live="assertive">
+              {formError ? (
+                <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+                  {formError}
+                </p>
+              ) : null}
+            </div>
 
             <div className="flex items-center gap-3">
               <span aria-hidden className="h-px flex-1 bg-[var(--login-divider)]" />

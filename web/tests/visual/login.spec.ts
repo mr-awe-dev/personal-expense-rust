@@ -21,6 +21,27 @@ async function setTheme(page: Page, mode: 'light' | 'dark') {
   await page.emulateMedia({ colorScheme: mode })
 }
 
+function parseRgb(value: string): [number, number, number] {
+  const parts = value.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0]
+  return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0]
+}
+
+function luminance(rgb: [number, number, number]): number {
+  const channel = (raw: number) => {
+    const s = raw / 255
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2])
+}
+
+/** Rasio kontras WCAG antara dua warna `rgb()` (>= 4.5 untuk teks normal). */
+function contrastRatio(foreground: string, background: string): number {
+  const a = luminance(parseRgb(foreground))
+  const b = luminance(parseRgb(background))
+  const [light, dark] = a > b ? [a, b] : [b, a]
+  return (light + 0.05) / (dark + 0.05)
+}
+
 test('login mode gelap — sesuai referensi', async ({ page }) => {
   await setTheme(page, 'dark')
   await stubSession(page)
@@ -44,6 +65,67 @@ test('login mode terang', async ({ page }) => {
   await page.screenshot({ path: `${OUT}/login-light-full.png`, fullPage: true })
 })
 
+test('mode gelap default — prefers-color-scheme tanpa localStorage', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await stubSession(page)
+  await page.goto('/masuk')
+  const isDark = await page.evaluate(() =>
+    document.documentElement.classList.contains('dark'),
+  )
+  expect(isDark).toBe(true)
+  await expect(page.getByRole('heading', { name: 'Personal Expense Tracker' })).toBeVisible()
+})
+
+test('placeholder mode terang punya kontras >= 4.5:1', async ({ page }) => {
+  await setTheme(page, 'light')
+  await stubSession(page)
+  await page.goto('/masuk')
+  await expect(page.locator('#email')).toBeVisible()
+  const colors = await page.evaluate(() => {
+    const input = document.querySelector('#email') as HTMLInputElement
+    return {
+      placeholder: getComputedStyle(input, '::placeholder').color,
+      background: getComputedStyle(input).backgroundColor,
+    }
+  })
+  expect(contrastRatio(colors.placeholder, colors.background)).toBeGreaterThanOrEqual(4.5)
+})
+
+test('ikon mata tidak menutupi teks password yang ditampilkan', async ({ page }) => {
+  await setTheme(page, 'dark')
+  await stubSession(page)
+  await page.goto('/masuk')
+  await page.locator('#password').fill('rahasia-super-panjang-123456789')
+  await page.getByRole('button', { name: 'Tampilkan password' }).click()
+  // Area teks harus menyisakan ruang untuk tombol mata (40px) + jeda.
+  const paddingRight = await page
+    .locator('#password')
+    .evaluate((el) => Number.parseFloat(getComputedStyle(el).paddingRight))
+  expect(paddingRight).toBeGreaterThanOrEqual(56)
+})
+
+test('ilustrasi disembunyikan di layar sempit (< 360px)', async ({ page }) => {
+  await setTheme(page, 'dark')
+  await stubSession(page)
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto('/masuk')
+  await expect(page.locator('[data-qa="login-title"]')).toBeVisible()
+  await expect(page.locator('[data-qa="login-illustration"]')).toBeHidden()
+})
+
+test('error validasi menggeser tombol masuk', async ({ page }) => {
+  await setTheme(page, 'dark')
+  await stubSession(page)
+  await page.goto('/masuk')
+  const cta = page.locator('[data-qa="login-submit"]')
+  const before = await cta.boundingBox()
+  await page.getByRole('button', { name: 'Masuk' }).click()
+  await expect(page.getByRole('alert').first()).toBeVisible()
+  const after = await cta.boundingBox()
+  if (!before || !after) throw new Error('tombol masuk tidak terukur')
+  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(4)
+})
+
 test('login desktop dua kolom', async ({ page }) => {
   await setTheme(page, 'dark')
   await stubSession(page)
@@ -63,15 +145,18 @@ test('reset password memakai shell yang sama', async ({ page }) => {
   await page.screenshot({ path: `${OUT}/reset-dark.png` })
 })
 
-test('login responsif tanpa overflow 320–1440', async ({ page }) => {  await setTheme(page, 'dark')
+test('login responsif tanpa overflow 320–1440 di kedua tema', async ({ page }) => {
   await stubSession(page)
-  for (const width of [320, 390, 640, 768, 1024, 1440]) {
-    await page.setViewportSize({ width, height: 844 })
-    await page.goto('/masuk')
-    await page.waitForTimeout(200)
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-    expect(overflow, `@${width}px`).toBeLessThanOrEqual(0)
+  for (const mode of ['dark', 'light'] as const) {
+    await setTheme(page, mode)
+    for (const width of [320, 390, 640, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/masuk')
+      await page.waitForTimeout(200)
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow, `${mode} @${width}px`).toBeLessThanOrEqual(0)
+    }
   }
 })

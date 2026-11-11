@@ -44,6 +44,8 @@ export function AuthField({
           aria-describedby={error ? `${id}-error` : undefined}
           className={cn(
             'h-14 w-full rounded-full border px-5 text-base outline-none transition-colors login-field focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-red-500',
+            // Ruang untuk tombol tambahan (mis. tombol mata) supaya teks tidak tertutupi.
+            trailing && 'pr-14',
             className,
           )}
           {...inputProps}
@@ -52,11 +54,15 @@ export function AuthField({
           <span className="absolute right-2 top-1/2 -translate-y-1/2">{trailing}</span>
         ) : null}
       </div>
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {/* Slot error selalu selebar 1rem: pesan error muncul tanpa menggeser isi form
+          (tombol submit tidak boleh melorot saat validasi gagal). */}
+      <div aria-live="assertive" className="h-4">
+        {error ? (
+          <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+            {error}
+          </p>
+        ) : null}
+      </div>
     </div>
   )
 }

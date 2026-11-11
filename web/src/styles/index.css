@@ -44,8 +44,6 @@
   );
   /* Hero langit Goals */
   --sky-gradient: linear-gradient(180deg, #1fb5ea 0%, #5cc8f0 55%, #c4e8f7 100%);
-  /* Hero Login — gradasi diagonal tetap saturasi biru (mockup: bawah tidak pucat) */
-  --login-hero-gradient: linear-gradient(165deg, #0db1e8 0%, #22b5ea 45%, #3cc4f0 100%);
 
   /* Halaman masuk — revisi 2026-11-11 (docs/revisi-tampilan-login.png).
      Mode terang: langit pucat + gelombang biru muda; form di atas kartu putih. */
@@ -60,7 +58,7 @@
   --login-label: #0f172a;
   --login-input-bg: #ffffff;
   --login-input-border: #e3ebf3;
-  --login-placeholder: #94a3b8;
+  --login-placeholder: #64748b;
   --login-panel-bg: #ffffff;
   --login-panel-border: #e3ebf3;
   --login-divider: #d8e3ec;
@@ -399,10 +397,6 @@
 
 @utility sky-gradient {
   background: var(--sky-gradient);
-}
-
-@utility login-hero-gradient {
-  background: var(--login-hero-gradient);
 }
 
 @utility login-field {

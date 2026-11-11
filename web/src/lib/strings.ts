@@ -83,8 +83,6 @@ export const STRINGS = {
     openSettings: 'Buka pengaturan',
   },
   auth: {
-    loginTitle: 'Masuk',
-    loginSubtitle: 'Gunakan email dan password akunmu.',
     titleFirst: 'Personal',
     titleAccent: 'Expense',
     titleRest: 'Tracker',

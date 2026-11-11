@@ -103,7 +103,7 @@ export function AuthBrand({
           </p>
         </div>
         {illustration ? (
-          <AuthChartArt className="pointer-events-none absolute -top-10 right-0 z-0 w-[min(36vw,145px)] lg:static lg:mt-6 lg:block lg:w-[220px]" />
+          <AuthChartArt className="pointer-events-none absolute -top-10 right-0 z-0 hidden w-[min(36vw,145px)] min-[360px]:block lg:static lg:mt-6 lg:w-[220px]" />
         ) : null}
       </div>
     </div>

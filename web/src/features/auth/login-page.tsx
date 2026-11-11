@@ -127,14 +127,6 @@ export default function LoginPage() {
             }
           />
 
-          <div aria-live="assertive">
-            {formError ? (
-              <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-                {formError}
-              </p>
-            ) : null}
-          </div>
-
           <Button
             type="submit"
             size="full"
@@ -145,6 +137,16 @@ export default function LoginPage() {
             {isSubmitting ? STRINGS.auth.submitting : STRINGS.auth.submit}
             <ArrowRight aria-hidden strokeWidth={2} className="size-5" />
           </Button>
+
+          {/* Pesan error DI BAWAH tombol: pesan di atas tombol akan menggesernya
+              saat muncul (fokus tombol ikut bergeser di bawah jari pengguna). */}
+          <div aria-live="assertive">
+            {formError ? (
+              <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+                {formError}
+              </p>
+            ) : null}
+          </div>
 
           {passkeyAvailable ? (
             <div className="flex flex-col gap-3" data-qa="passkey-login">
