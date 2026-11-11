@@ -78,13 +78,13 @@ konsisten; judul/subjudul tiap halaman tetap dari `STRINGS`.
 | Elemen | Gelap | Terang |
 |---|---|---|
 | Latar | navy pekat `#0a1428` → `#0d1f3d` | langit pucat `#f4f9fe` → `#e6f3fc` |
-| Gelombang atas | cyan `#1fb6e8` → `#0e7fb8` (opasitas rendah) | biru muda `#bfe6fa` |
+| Ombak atas (2 bentuk) | cyan `#2ec5f0` (gumpalan kiri-atas) + biru pekat `#1668a8` → `#0f4f85` (lens kanan-atas) | `#b3e0fa` + `#8ecbf0` → `#6bb8e8` |
 | Gelombang bawah | biru `#1b6fd4` / `#0d8ad6` | `#9fd8f7` / `#c9e9fb` |
 | Judul | "Personal"/"Tracker" putih, "Expense" gradien cyan | "Personal"/"Tracker" `#0f172a`, "Expense" `#0db1e8` |
 | Subjudul | `#9fb3c8` | `#5b6b80` |
 | Label + ikon | putih | `#0f172a` |
 | Input | `#16233f`, tanpa border | `#ffffff`, border `#e3ebf3` + shadow halus |
-| Placeholder | `#7c8ba3` | `#94a3b8` |
+| Placeholder | `#7c8ba3` | `#64748b` (≥4,5:1 di atas putih) |
 | Tombol | gradien `#16c4f8` → `#0ea5e9` + glow cyan | sama |
 | "Lupa password?" | `#22c8f5` | `#0db1e8` |
 | Garis pembatas | `#24406b` | `#d8e3ec` |
@@ -115,6 +115,14 @@ token `--login-panel-bg` = `transparent` dan `--login-panel-border` = `transpare
 - **Slot pesan error tiap field selalu selebar 1rem** dan pesan error level form diletakkan
   **di bawah** tombol submit — supaya tombol submit tidak bergeser saat pesan muncul
   (fokus tombol tidak boleh melorot dari bawah jari pengguna).
+- **Jarak antar field rapat** (sesuai mockup): jarak input email → label "Password" = 28px
+  (mockup 32px). `AuthField` memakai `gap-2` hanya antara label dan input (slot error menempel
+  ke input), dan form memakai `gap-3`.
+- **Ikon aplikasi 88px** (radius 24px, ikon dompet 44px) — kartu putih berdiri di atas gumpalan
+  cyan seperti di mockup. Judul `clamp(30px, 8.4vw, 44px)`. Ilustrasi 142px dan menempel tepi
+  kanan layar (`right: -20px`) seperti di mockup.
+- **Halaman muat satu layar** di 390×844 (mockup juga muat satu layar; halaman kita punya
+  tombol passkey tambahan yang tidak ada di mockup).
 
 ### 6.5 String
 

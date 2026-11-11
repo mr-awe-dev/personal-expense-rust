@@ -86,12 +86,13 @@ gelap di `.dark` (`web/src/styles/index.css`).
 | Token | Terang | Gelap | Dipakai untuk |
 |---|---|---|---|
 | `--login-bg` | gradien `#F4F9FE→#DCEEFC` | gradien `#081225→#0D1F3D` | latar halaman |
-| `--login-wave-top` / `--login-wave-top-deep` | `#B3E0FA` / `#7CC3EF` | `#1FB6E8` / `#0E7FB8` | ombak atas (gradasi) |
+| `--login-wave-top` / `--login-wave-top-deep` | `#B3E0FA` / `#8ECBF0` | `#2EC5F0` / `#1668A8` | ombak atas: gumpalan cyan kiri-atas + lens biru pekat kanan-atas |
+| `--login-wave-top-deep-dark` | `#6BB8E8` | `#0F4F85` | gradasi ujung lens biru pekat |
 | `--login-wave-bottom-a` / `--login-wave-bottom-b` | `#9FD8F7` / `#C9E9FB` | `#1B6FD4` / `#0D8AD6` | gelombang bawah |
 | `--login-title` / `--login-title-accent` | `#0F172A` / `#0DB1E8` | `#FFFFFF` / `#22C8F5` | judul & kata aksen |
 | `--login-subtitle` / `--login-label` | `#5B6B80` / `#0F172A` | `#9FB3C8` / `#FFFFFF` | subjudul & label form |
 | `--login-input-bg` / `--login-input-border` | `#FFFFFF` / `#E3EBF3` | `#16233F` / `#1F3352` | isi input |
-| `--login-placeholder` | `#94A3B8` | `#7C8BA3` | placeholder input |
+| `--login-placeholder` | `#64748B` | `#7C8BA3` | placeholder input |
 | `--login-panel-bg` / `--login-panel-border` | `#FFFFFF` / `#E3EBF3` | `transparent` / `transparent` | kartu form (hanya mode terang) |
 | `--login-divider` / `--login-link` | `#D8E3EC` / `#0DB1E8` | `#24406B` / `#22C8F5` | garis pembatas & tautan |
 | `--login-icon-card` / `--login-icon-glow` | `#FFFFFF` / cyan 35% | `#FFFFFF` / cyan 45% | kartu ikon aplikasi |
