@@ -142,6 +142,32 @@ test('status bar iOS tembus penuh di mode gelap', async ({ page }) => {
   expect(style).toBe('black-translucent')
 })
 
+test('mode terang: status bar tembus + pita biru di belakang status bar', async ({ page }) => {
+  await setTheme(page, 'light')
+  await stubSession(page)
+  await page.goto('/masuk')
+  await expect(page.locator('[data-qa="login-shell"]')).toBeVisible()
+  const style = await page
+    .locator('meta[name="apple-mobile-web-app-status-bar-style"]')
+    .getAttribute('content')
+  expect(style).toBe('black-translucent')
+  const band = await page.locator('[data-qa="login-status-band"]').evaluate((el) => {
+    const cs = getComputedStyle(el)
+    return { image: cs.backgroundImage, height: cs.height }
+  })
+  expect(band.image).toContain('gradient')
+})
+
+test('mode gelap: tanpa pita status bar tambahan', async ({ page }) => {
+  await setTheme(page, 'dark')
+  await stubSession(page)
+  await page.goto('/masuk')
+  const image = await page
+    .locator('[data-qa="login-status-band"]')
+    .evaluate((el) => getComputedStyle(el).backgroundImage)
+  expect(image).toBe('none')
+})
+
 test('tombol masuk menyala hanya setelah kedua field terisi', async ({ page }) => {
   await setTheme(page, 'dark')
   await stubSession(page)

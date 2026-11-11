@@ -95,6 +95,12 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <AuthTopWavesDesktop />
         <AuthBottomWaves />
       </div>
+      {/* Pita di belakang status bar iOS — hanya di mode terang (mode gelap: ombak sudah gelap). */}
+      <div
+        aria-hidden
+        data-qa="login-status-band"
+        className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[env(safe-area-inset-top)] bg-[image:var(--login-status-band)]"
+      />
       <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[1120px] flex-col justify-center gap-8 px-5 pb-[calc(3rem+env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+76px)] sm:px-6 lg:grid lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-[calc(env(safe-area-inset-top)+40px)]">
         {children}
       </div>

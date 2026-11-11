@@ -1825,6 +1825,26 @@ Validasi: typecheck/lint bersih, unit **67/67**, `build:check` **135,6 kB**, sui
 **33/33** (+2 tes: latar menutupi seluruh viewport, status bar iOS tembus penuh di mode gelap),
 e2e live **4/4**.
 
+**Mode terang juga tembus penuh + pita biru status bar (2026-11-11, lanjutan).** Owner memilih
+status bar iOS tembus penuh juga di mode terang, dengan **pita biru tua** di belakang teks status
+bar putih (iOS tidak menyediakan mode "tembus + teks gelap").
+
+- Hook baru `web/src/lib/use-status-bar-style.ts` — set meta `apple-mobile-web-app-status-bar-style`
+  per rute dan memulihkan nilai sebelumnya saat unmount. Dipakai `login-page.tsx` +
+  `reset-password-page.tsx` dengan nilai `black-translucent` (di mode gelap nilainya sama dengan
+  setelan global tema, jadi tidak berubah).
+- Pita status bar baru di `auth-shell.tsx` (`data-qa="login-status-band"`), tinggi
+  `env(safe-area-inset-top)` (0 di browser biasa → tidak terlihat), token
+  `--login-status-band`: mode terang gradasi `#075985 → #0369a1 → transparan` (putih di atas
+  biru tua terbaca), mode gelap `transparent` (ombak atas sudah gelap).
+- Catatan: `bg-[var(--x)]` di Tailwind v4 menghasilkan `background-color` — untuk nilai
+  gradasi harus pakai `bg-[image:var(--x)]`.
+
+Validasi: typecheck/lint bersih, unit **67/67**, `build:check` **135,7 kB**, suite visual
+**35/35** (+2 tes: mode terang status bar tembus + pita bergradasi, mode gelap tanpa pita),
+e2e live **4/4**. Screenshot simulasi notch: `web/tests/visual/out/login-light-notch.png`.
+
+
 
 
 

@@ -13,6 +13,7 @@ import { cn } from '~/lib/cn'
 import { ApiError, NetworkError } from '~/api/mutator'
 import { STRINGS } from '~/lib/strings'
 import { useThemeColor } from '~/lib/use-theme-color'
+import { useStatusBarStyle } from '~/lib/use-status-bar-style'
 import { useIsDark } from '~/lib/theme'
 import { isPasskeyCancelled, isWebAuthnAvailable, passkeyErrorText } from '~/lib/webauthn'
 
@@ -29,6 +30,8 @@ export default function LoginPage() {
   const dark = useIsDark()
   // theme-color per tema: navbar browser ikut warna latar halaman.
   useThemeColor(dark ? '#081225' : '#F4F9FE')
+  // Status bar iOS tembus penuh juga di mode terang (pita biru menemaninya).
+  useStatusBarStyle('black-translucent')
   const { status, login, loginWithPasskey } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()

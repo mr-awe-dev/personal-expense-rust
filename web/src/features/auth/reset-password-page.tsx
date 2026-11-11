@@ -14,6 +14,7 @@ import { forgotPassword, resetPassword } from '~/api/generated/pet'
 import { ApiError, NetworkError } from '~/api/mutator'
 import { STRINGS } from '~/lib/strings'
 import { useThemeColor } from '~/lib/use-theme-color'
+import { useStatusBarStyle } from '~/lib/use-status-bar-style'
 
 const emailSchema = z.object({
   email: z.email('Email tidak valid'),
@@ -35,6 +36,8 @@ type ResetValues = z.infer<typeof resetSchema>
 
 export default function ResetPasswordPage() {
   useThemeColor('#0DB1E8')
+  // Sama seperti halaman masuk: status bar iOS tembus penuh.
+  useStatusBarStyle('black-translucent')
   const { status } = useAuth()
   const navigate = useNavigate()
   const { show } = useToast()

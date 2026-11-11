@@ -71,6 +71,8 @@
   --login-cta-glow: rgb(13 177 232 / 0.45);
   --login-cta-off-bg: #dfe7f0;
   --login-cta-off-text: #93a1b4;
+  /* Pita status bar iOS (mode terang): biru tua di belakang teks status bar putih. */
+  --login-status-band: linear-gradient(180deg, #075985 0%, #0369a1 55%, rgb(3 105 161 / 0) 100%);
 
   /* Radius */
   --r-xl: 30px;
@@ -196,6 +198,8 @@
   --login-cta-glow: rgb(13 177 232 / 0.45);
   --login-cta-off-bg: #1c2b49;
   --login-cta-off-text: #8494b0;
+  /* Mode gelap: ombak atas sudah gelap → tanpa pita tambahan. */
+  --login-status-band: transparent;
 
   /* Shadow — hitam pekat di atas permukaan gelap */
   --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.45);
