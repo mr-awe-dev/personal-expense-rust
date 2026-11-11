@@ -47,6 +47,30 @@
   /* Hero Login — gradasi diagonal tetap saturasi biru (mockup: bawah tidak pucat) */
   --login-hero-gradient: linear-gradient(165deg, #0db1e8 0%, #22b5ea 45%, #3cc4f0 100%);
 
+  /* Halaman masuk — revisi 2026-11-11 (docs/revisi-tampilan-login.png).
+     Mode terang: langit pucat + gelombang biru muda; form di atas kartu putih. */
+  --login-bg: linear-gradient(180deg, #f4f9fe 0%, #e6f3fc 55%, #dceefc 100%);
+  --login-wave-top: #b3e0fa;
+  --login-wave-top-deep: #7cc3ef;
+  --login-wave-bottom-a: #9fd8f7;
+  --login-wave-bottom-b: #c9e9fb;
+  --login-title: #0f172a;
+  --login-title-accent: #0db1e8;
+  --login-subtitle: #5b6b80;
+  --login-label: #0f172a;
+  --login-input-bg: #ffffff;
+  --login-input-border: #e3ebf3;
+  --login-placeholder: #94a3b8;
+  --login-panel-bg: #ffffff;
+  --login-panel-border: #e3ebf3;
+  --login-divider: #d8e3ec;
+  --login-link: #0db1e8;
+  --login-icon-card: #ffffff;
+  --login-icon-glow: rgb(13 177 232 / 0.35);
+  --login-cta-from: #16c4f8;
+  --login-cta-to: #0ea5e9;
+  --login-cta-glow: rgb(13 177 232 / 0.45);
+
   /* Radius */
   --r-xl: 30px;
   --r-lg: 24px;
@@ -144,6 +168,30 @@
     var(--bg-app) 100%
   );
   --sky-gradient: linear-gradient(180deg, #1fb5ea 0%, #2a7fa3 55%, #0e2436 100%);
+
+  /* Halaman masuk — laut malam: navy pekat + gelombang cyan/biru.
+     Form duduk langsung di atas latar (tanpa kartu panel), sesuai referensi. */
+  --login-bg: linear-gradient(180deg, #081225 0%, #0a1428 45%, #0d1f3d 100%);
+  --login-wave-top: #1fb6e8;
+  --login-wave-top-deep: #0e7fb8;
+  --login-wave-bottom-a: #1b6fd4;
+  --login-wave-bottom-b: #0d8ad6;
+  --login-title: #ffffff;
+  --login-title-accent: #22c8f5;
+  --login-subtitle: #9fb3c8;
+  --login-label: #ffffff;
+  --login-input-bg: #16233f;
+  --login-input-border: #1f3352;
+  --login-placeholder: #7c8ba3;
+  --login-panel-bg: transparent;
+  --login-panel-border: transparent;
+  --login-divider: #24406b;
+  --login-link: #22c8f5;
+  --login-icon-card: #ffffff;
+  --login-icon-glow: rgb(34 200 245 / 0.45);
+  --login-cta-from: #16c4f8;
+  --login-cta-to: #0ea5e9;
+  --login-cta-glow: rgb(13 177 232 / 0.45);
 
   /* Shadow — hitam pekat di atas permukaan gelap */
   --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -355,6 +403,21 @@
 
 @utility login-hero-gradient {
   background: var(--login-hero-gradient);
+}
+
+@utility login-field {
+  background: var(--login-input-bg);
+  border-color: var(--login-input-border);
+  color: var(--login-title);
+
+  &::placeholder {
+    color: var(--login-placeholder);
+  }
+}
+
+@utility login-cta {
+  background-image: linear-gradient(90deg, var(--login-cta-from), var(--login-cta-to));
+  box-shadow: 0 10px 28px var(--login-cta-glow);
 }
 
 @layer components {

@@ -85,6 +85,9 @@ export const STRINGS = {
   auth: {
     loginTitle: 'Masuk',
     loginSubtitle: 'Gunakan email dan password akunmu.',
+    titleFirst: 'Personal',
+    titleAccent: 'Expense',
+    titleRest: 'Tracker',
     email: 'Email',
     password: 'Password',
     submit: 'Masuk',
@@ -99,7 +102,9 @@ export const STRINGS = {
     hidePassword: 'Sembunyikan password',
     or: 'atau',
     passkey: {
-      login: 'Masuk dengan passkey',
+      // Nama tombol TIDAK boleh memuat "Masuk": e2e memakai getByRole('button', { name: 'Masuk' })
+      // dengan pencocokan substring — dua tombol yang cocok memicu strict-mode error.
+      login: 'Gunakan passkey',
       pending: 'Menunggu passkey…',
     },
     resetTitle: 'Atur ulang password',

@@ -1,0 +1,65 @@
+import type { ComponentProps, ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react'
+
+/**
+ * Field formulir halaman autentikasi — label berikon di atas input pill.
+ *
+ * Ikon email/kunci duduk SEBAGIAN label (bukan di dalam input) mengikuti referensi
+ * `docs/revisi-tampilan-login.png`. Sisa props diteruskan ke `<input>` agar bisa dipakai
+ * langsung dengan `register()` react-hook-form.
+ */
+
+type AuthFieldProps = ComponentProps<'input'> & {
+  id: string
+  label: string
+  icon: LucideIcon
+  error?: string
+  trailing?: ReactNode
+}
+
+export function AuthField({ id, label, icon: Icon, error, trailing, ...inputProps }: AuthFieldProps) {
+  return (
+    <div data-qa="login-field" className="flex flex-col gap-2">
+      <label
+        htmlFor={id}
+        className="flex items-center gap-2 text-[15px] font-medium text-[var(--login-label)]"
+      >
+        <Icon aria-hidden strokeWidth={1.75} className="size-[18px]" />
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          data-qa="login-input"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className="h-14 w-full rounded-full border px-5 text-base outline-none transition-colors login-field focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-red-500"
+          {...inputProps}
+        />
+        {trailing ? (
+          <span className="absolute right-2 top-1/2 -translate-y-1/2">{trailing}</span>
+        ) : null}
+      </div>
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * Kartu pembungkus form. Di mode terang memakai kartu putih; di mode gelap transparan
+ * sehingga form duduk langsung di atas latar (sesuai referensi).
+ */
+export function AuthPanel({ children }: { children: ReactNode }) {
+  return (
+    <div
+      data-qa="login-panel"
+      className="w-full max-w-[420px] justify-self-center rounded-[28px] border border-[var(--login-panel-border)] bg-[var(--login-panel-bg)] p-6 shadow-card sm:p-8"
+    >
+      {children}
+    </div>
+  )
+}
