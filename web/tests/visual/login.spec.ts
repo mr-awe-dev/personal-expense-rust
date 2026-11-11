@@ -113,12 +113,32 @@ test('ilustrasi disembunyikan di layar sempit (< 360px)', async ({ page }) => {
   await expect(page.locator('[data-qa="login-illustration"]')).toBeHidden()
 })
 
+test('tombol masuk menyala hanya setelah kedua field terisi', async ({ page }) => {
+  await setTheme(page, 'dark')
+  await stubSession(page)
+  await page.goto('/masuk')
+  const cta = page.locator('[data-qa="login-submit"]')
+  await expect(cta).toBeDisabled()
+  await page.locator('#email').fill('budi@example.com')
+  await expect(cta).toBeDisabled()
+  await page.locator('#password').fill('rahasia-super-panjang')
+  await expect(cta).toBeEnabled()
+  const isLit = await cta.evaluate((el) => {
+    const style = getComputedStyle(el)
+    return style.backgroundImage.includes('gradient') && style.boxShadow !== 'none'
+  })
+  expect(isLit).toBe(true)
+})
+
 test('error validasi menggeser tombol masuk', async ({ page }) => {
   await setTheme(page, 'dark')
   await stubSession(page)
   await page.goto('/masuk')
   const cta = page.locator('[data-qa="login-submit"]')
   const before = await cta.boundingBox()
+  // Email tidak valid → zod gagal → pesan muncul di slot error (tinggi tetap).
+  await page.locator('#email').fill('bukan-email')
+  await page.locator('#password').fill('rahasia-super-panjang')
   await page.getByRole('button', { name: 'Masuk' }).click()
   await expect(page.getByRole('alert').first()).toBeVisible()
   const after = await cta.boundingBox()

@@ -69,6 +69,8 @@
   --login-cta-from: #16c4f8;
   --login-cta-to: #0ea5e9;
   --login-cta-glow: rgb(13 177 232 / 0.45);
+  --login-cta-off-bg: #dfe7f0;
+  --login-cta-off-text: #93a1b4;
 
   /* Radius */
   --r-xl: 30px;
@@ -192,6 +194,8 @@
   --login-cta-from: #16c4f8;
   --login-cta-to: #0ea5e9;
   --login-cta-glow: rgb(13 177 232 / 0.45);
+  --login-cta-off-bg: #1c2b49;
+  --login-cta-off-text: #8494b0;
 
   /* Shadow — hitam pekat di atas permukaan gelap */
   --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.45);

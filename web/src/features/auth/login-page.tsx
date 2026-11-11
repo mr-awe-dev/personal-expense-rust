@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
@@ -9,6 +9,7 @@ import { AuthBrand } from '~/components/layout/auth-brand'
 import { AuthField, AuthPanel } from '~/components/layout/auth-field'
 import { AuthShell } from '~/components/layout/auth-shell'
 import { Button } from '~/components/ui/button'
+import { cn } from '~/lib/cn'
 import { ApiError, NetworkError } from '~/api/mutator'
 import { STRINGS } from '~/lib/strings'
 import { useThemeColor } from '~/lib/use-theme-color'
@@ -37,11 +38,17 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
   })
+
+  // Tombol "Masuk" menyala (gradasi + glow) hanya setelah kedua field terisi.
+  // `useWatch` (bukan `watch()`) supaya aman di bawah React Compiler lint.
+  const [emailValue, passwordValue] = useWatch({ control, name: ['email', 'password'] })
+  const formReady = emailValue.trim().length > 0 && passwordValue.length > 0
 
   if (status === 'authenticated') {
     return <Navigate to={(location.state as LocationState)?.from ?? '/'} replace />
@@ -130,9 +137,14 @@ export default function LoginPage() {
           <Button
             type="submit"
             size="full"
-            disabled={isSubmitting}
+            disabled={isSubmitting || !formReady}
             data-qa="login-submit"
-            className="login-cta h-14 font-semibold text-white"
+            className={cn(
+              'h-14 font-semibold transition-all duration-200 disabled:opacity-100',
+              formReady
+                ? 'login-cta text-white'
+                : 'bg-[var(--login-cta-off-bg)] text-[var(--login-cta-off-text)] shadow-none',
+            )}
           >
             {isSubmitting ? STRINGS.auth.submitting : STRINGS.auth.submit}
             <ArrowRight aria-hidden strokeWidth={2} className="size-5" />

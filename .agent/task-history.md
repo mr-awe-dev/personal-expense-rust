@@ -1787,5 +1787,23 @@ layering background bagian atas belum mirip. Dua perbaikan:
 Validasi setelah penyempurnaan: typecheck/lint bersih, unit **67/67**, `build:check`
 **135,6 kB**, suite visual **30/30**, e2e live **4/4**.
 
+**Permintaan owner berikutnya (2026-11-11).** (a) Tombol "Masuk" harus **menyala** saat kedua
+inputan terisi; (b) layering background bawah disamakan dengan mockup.
+
+- Tombol submit: `useWatch({ control, name: ['email','password'] })` (bukan `watch()` — RHF
+  `watch()` memicu warning `react-hooks/incompatible-library` di bawah React Compiler). Sebelum
+  kedua field terisi tombol **redup** (token baru `--login-cta-off-bg` / `--login-cta-off-text`,
+  tanpa glow, `disabled`); setelah terisi tombol menyala: gradasi cyan + glow + `enabled`.
+  Token baru `--login-cta-off-bg` (terang `#DFE7F0`, gelap `#1C2B49`) dan `--login-cta-off-text`
+  (terang `#93A1B4`, gelap `#8494B0`).
+- Gelombang bawah: dua path baru — biru pekat meninggi dari kiri, biru terang merendah dari
+  kiri; berpotongan ~58% lebar, occupy 20% tinggi halaman (sebelumnya 18% dengan crest tinggi
+  di kedua sisi sehingga terbaca sebagai gumpalan blok). Sesuai mockup: puncak gelombang kanan
+  menyentuh baris "Lupa password?".
+
+Validasi: typecheck/lint bersih, unit **67/67**, `build:check` **135,6 kB**, suite visual
+**31/31** (+1 tes "tombol masuk menyala hanya setelah kedua field terisi"), e2e live **4/4**.
+
+
 
 

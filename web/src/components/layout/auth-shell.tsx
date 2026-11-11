@@ -60,21 +60,24 @@ function AuthTopWavesDesktop() {
   )
 }
 
-/** Dua gelombang menyilang di bagian bawah halaman. */
+/**
+ * Dua gelombang menyilang di bagian bawah — mengikuti mockup: gelombang biru pekat meninggi
+ * dari kiri ke kanan, gelombang biru terang merendah dari kiri, keduanya berpotongan ~58% lebar.
+ */
 function AuthBottomWaves() {
   return (
     <svg
       aria-hidden
       viewBox="0 0 390 200"
       preserveAspectRatio="none"
-      className="absolute inset-x-0 bottom-0 h-[18%] w-full"
+      className="absolute inset-x-0 bottom-0 h-[20%] w-full"
     >
       <path
-        d="M0 150 C90 108 168 162 252 126 C318 98 364 114 390 106 V200 H0 Z"
+        d="M0 106 C80 100 165 120 240 152 C300 176 348 190 390 195 V200 H0 Z"
         fill="var(--login-wave-bottom-a)"
       />
       <path
-        d="M0 114 C104 162 206 114 300 152 C348 172 374 176 390 170 V200 H0 Z"
+        d="M0 190 C100 184 190 158 265 120 C320 92 360 60 390 37 V200 H0 Z"
         fill="var(--login-wave-bottom-b)"
       />
     </svg>
