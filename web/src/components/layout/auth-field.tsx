@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import { cn } from '~/lib/cn'
 
 /**
  * Field formulir halaman autentikasi — label berikon di atas input pill.
@@ -17,7 +18,15 @@ type AuthFieldProps = ComponentProps<'input'> & {
   trailing?: ReactNode
 }
 
-export function AuthField({ id, label, icon: Icon, error, trailing, ...inputProps }: AuthFieldProps) {
+export function AuthField({
+  id,
+  label,
+  icon: Icon,
+  error,
+  trailing,
+  className,
+  ...inputProps
+}: AuthFieldProps) {
   return (
     <div data-qa="login-field" className="flex flex-col gap-2">
       <label
@@ -33,7 +42,10 @@ export function AuthField({ id, label, icon: Icon, error, trailing, ...inputProp
           data-qa="login-input"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="h-14 w-full rounded-full border px-5 text-base outline-none transition-colors login-field focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-red-500"
+          className={cn(
+            'h-14 w-full rounded-full border px-5 text-base outline-none transition-colors login-field focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-red-500',
+            className,
+          )}
           {...inputProps}
         />
         {trailing ? (

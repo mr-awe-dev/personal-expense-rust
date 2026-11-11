@@ -53,6 +53,16 @@ test('login desktop dua kolom', async ({ page }) => {
   await page.screenshot({ path: `${OUT}/login-desktop.png` })
 })
 
+test('reset password memakai shell yang sama', async ({ page }) => {
+  await setTheme(page, 'dark')
+  await stubSession(page)
+  await page.goto('/reset-password')
+  await expect(page.getByRole('heading', { name: 'Atur ulang password' })).toBeVisible()
+  await expect(page.locator('[data-qa="login-brand"]')).toBeVisible()
+  await expect(page.locator('[data-qa="login-panel"]')).toBeVisible()
+  await page.screenshot({ path: `${OUT}/reset-dark.png` })
+})
+
 test('login responsif tanpa overflow 320–1440', async ({ page }) => {  await setTheme(page, 'dark')
   await stubSession(page)
   for (const width of [320, 390, 640, 768, 1024, 1440]) {

@@ -3,11 +3,12 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { z } from 'zod'
-import { Eye, EyeOff, KeyRound, Lock, Mail, Wallet } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react'
 import { useAuth } from '~/features/auth/auth-provider'
+import { AuthBrand } from '~/components/layout/auth-brand'
+import { AuthField, AuthPanel } from '~/components/layout/auth-field'
+import { AuthShell } from '~/components/layout/auth-shell'
 import { Button } from '~/components/ui/button'
-import { Input } from '~/components/ui/input'
-import { Label } from '~/components/ui/label'
 import { useToast } from '~/components/toast'
 import { forgotPassword, resetPassword } from '~/api/generated/pet'
 import { ApiError, NetworkError } from '~/api/mutator'
@@ -105,141 +106,105 @@ export default function ResetPasswordPage() {
   })
 
   return (
-    <div className="flex min-h-dvh flex-col bg-bg-app">
-      {/* Hero sama dengan halaman masuk; alur 2 langkah: kirim kode ke email → atur password baru */}
-      <div className="relative isolate overflow-hidden login-hero-gradient">
-        <div className="relative z-10 mx-auto flex w-full max-w-md flex-col items-center px-6 pt-[calc(env(safe-area-inset-top)+56px)] pb-[104px] text-center">
-          <span className="grid size-24 place-items-center rounded-full bg-white shadow-card">
-            <Wallet aria-hidden strokeWidth={1.75} className="size-11 text-primary-500" />
-          </span>
-          <h1 className="mt-6 whitespace-nowrap text-[clamp(22px,7.3vw,34px)] font-semibold leading-tight tracking-[-0.01em] text-white">
-            {STRINGS.auth.resetTitle}
-          </h1>
-          <p className="mt-1 text-body-muted text-white/85">{STRINGS.auth.resetSubtitle}</p>
-        </div>
-        <svg
-          aria-hidden
-          viewBox="0 0 390 56"
-          preserveAspectRatio="none"
-          className="absolute inset-x-0 bottom-0 z-0 block h-14 w-full fill-bg-app"
-        >
-          <path d="M0 56V6C110 44 280 44 390 6V56Z" />
-        </svg>
-      </div>
+    <AuthShell>
+      <AuthBrand
+        titleFirst={STRINGS.auth.resetTitle}
+        titleAccent=""
+        titleRest=""
+        subtitle={STRINGS.auth.resetSubtitle}
+        illustration={false}
+      />
 
-      {step === 'email' ? (
-        <form
-          onSubmit={emailForm.handleSubmit(sendCode)}
-          noValidate
-          data-qa="reset-step-email"
-          className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-6 pb-6 pt-6"
-        >
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="reset-email">{STRINGS.auth.email}</Label>
-            <div className="relative">
-              <Mail
-                aria-hidden
-                strokeWidth={1.75}
-                className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-text-faint"
-              />
-              <Input
-                id="reset-email"
-                data-qa="reset-email"
-                type="email"
-                autoComplete="username"
-                inputMode="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                placeholder={STRINGS.auth.emailPlaceholder}
-                aria-invalid={emailForm.formState.errors.email ? true : undefined}
-                aria-describedby={emailForm.formState.errors.email ? 'reset-email-error' : undefined}
-                className="h-14 rounded-full bg-bg-surface pl-12 shadow-soft"
-                {...emailForm.register('email')}
-              />
-            </div>
-            {emailForm.formState.errors.email ? (
-              <p id="reset-email-error" role="alert" className="text-xs text-destructive">
-                {emailForm.formState.errors.email.message}
-              </p>
-            ) : null}
-          </div>
-
-          <div aria-live="assertive" className="mt-1">
-            {formError ? (
-              <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-                {formError}
-              </p>
-            ) : null}
-          </div>
-
-          <Button
-            type="submit"
-            size="full"
-            data-qa="reset-send-button"
-            disabled={emailForm.formState.isSubmitting}
-            className="font-semibold shadow-[0_10px_24px_rgb(13_177_232/0.35)]"
+      <AuthPanel>
+        {step === 'email' ? (
+          <form
+            onSubmit={emailForm.handleSubmit(sendCode)}
+            noValidate
+            data-qa="reset-step-email"
+            className="flex flex-col gap-5"
           >
-            {emailForm.formState.isSubmitting ? STRINGS.auth.resetSendSubmitting : STRINGS.auth.resetSendCode}
-          </Button>
+            <AuthField
+              id="reset-email"
+              label={STRINGS.auth.email}
+              icon={Mail}
+              type="email"
+              autoComplete="username"
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder={STRINGS.auth.emailPlaceholder}
+              error={emailForm.formState.errors.email?.message}
+              {...emailForm.register('email')}
+            />
 
-          <p className="mt-4 text-center text-sm">
-            <Link
-              to="/masuk"
-              className="rounded-full px-2 py-1 font-semibold text-primary-500 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring outline-none"
+            <div aria-live="assertive">
+              {formError ? (
+                <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+                  {formError}
+                </p>
+              ) : null}
+            </div>
+
+            <Button
+              type="submit"
+              size="full"
+              data-qa="reset-send-button"
+              disabled={emailForm.formState.isSubmitting}
+              className="login-cta h-14 font-semibold text-white"
             >
-              {STRINGS.auth.backToLogin}
-            </Link>
-          </p>
-        </form>
-      ) : (
-        <form
-          onSubmit={onSubmit}
-          noValidate
-          data-qa="reset-step-code"
-          className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-6 pb-6 pt-6"
-        >
-          <p
-            aria-live="polite"
-            data-qa="reset-code-sent"
-            className="rounded-lg bg-primary-500/10 p-3 text-sm text-text-muted"
-          >
-            {STRINGS.auth.resetCodeSent(sentEmail ?? '')}
-          </p>
+              {emailForm.formState.isSubmitting
+                ? STRINGS.auth.resetSendSubmitting
+                : STRINGS.auth.resetSendCode}
+              <ArrowRight aria-hidden strokeWidth={2} className="size-5" />
+            </Button>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="reset-code">{STRINGS.auth.resetCode}</Label>
-            <div className="relative">
-              <KeyRound
-                aria-hidden
-                strokeWidth={1.75}
-                className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-text-faint"
-              />
-              <Input
-                id="reset-code"
-                data-qa="reset-code"
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={8}
-                placeholder="12345678"
-                aria-invalid={resetForm.formState.errors.code ? true : undefined}
-                aria-describedby={resetForm.formState.errors.code ? 'reset-code-error' : undefined}
-                className="h-14 rounded-full bg-bg-surface pl-12 tracking-[0.35em] shadow-soft"
-                {...resetForm.register('code')}
-              />
+            <div className="flex items-center gap-3">
+              <span aria-hidden className="h-px flex-1 bg-[var(--login-divider)]" />
+              <Link
+                to="/masuk"
+                className="rounded-full px-2 py-1 text-sm font-semibold text-[var(--login-link)] underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring outline-none"
+              >
+                {STRINGS.auth.backToLogin}
+              </Link>
+              <span aria-hidden className="h-px flex-1 bg-[var(--login-divider)]" />
             </div>
-            {resetForm.formState.errors.code ? (
-              <p id="reset-code-error" role="alert" className="text-xs text-destructive">
-                {resetForm.formState.errors.code.message}
-              </p>
-            ) : null}
-            <p className="text-xs text-muted-foreground">
+          </form>
+        ) : (
+          <form
+            onSubmit={onSubmit}
+            noValidate
+            data-qa="reset-step-code"
+            className="flex flex-col gap-5"
+          >
+            <p
+              aria-live="polite"
+              data-qa="reset-code-sent"
+              className="rounded-lg bg-[var(--login-input-bg)] p-3 text-sm text-[var(--login-subtitle)]"
+            >
+              {STRINGS.auth.resetCodeSent(sentEmail ?? '')}
+            </p>
+
+            <AuthField
+              id="reset-code"
+              label={STRINGS.auth.resetCode}
+              icon={KeyRound}
+              autoComplete="one-time-code"
+              inputMode="numeric"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={8}
+              placeholder="12345678"
+              className="tracking-[0.35em]"
+              error={resetForm.formState.errors.code?.message}
+              {...resetForm.register('code')}
+            />
+
+            <div className="-mt-2 flex items-center gap-3 text-xs text-[var(--login-subtitle)]">
               <button
                 type="button"
                 data-qa="reset-resend-button"
                 onClick={() => void resendCode()}
-                className="font-semibold text-primary-500 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                className="font-semibold text-[var(--login-link)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
               >
                 {STRINGS.auth.resetResend}
               </button>
@@ -252,115 +217,78 @@ export default function ResetPasswordPage() {
               >
                 {STRINGS.auth.resetUseOtherEmail}
               </button>
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="reset-new-password">{STRINGS.auth.newPassword}</Label>
-            <div className="relative">
-              <Lock
-                aria-hidden
-                strokeWidth={1.75}
-                className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-text-faint"
-              />
-              <Input
-                id="reset-new-password"
-                data-qa="reset-new-password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="new-password"
-                placeholder={STRINGS.auth.passwordPlaceholder}
-                aria-invalid={resetForm.formState.errors.newPassword ? true : undefined}
-                aria-describedby={
-                  resetForm.formState.errors.newPassword
-                    ? 'reset-new-password-error'
-                    : undefined
-                }
-                className="h-14 rounded-full bg-bg-surface pl-12 pr-12 shadow-soft"
-                {...resetForm.register('newPassword')}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((current) => !current)}
-                aria-label={showPassword ? STRINGS.auth.hidePassword : STRINGS.auth.showPassword}
-                className="absolute right-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full text-text-faint outline-none transition-colors hover:text-text-muted focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {showPassword ? (
-                  <Eye aria-hidden strokeWidth={1.75} className="size-5" />
-                ) : (
-                  <EyeOff aria-hidden strokeWidth={1.75} className="size-5" />
-                )}
-              </button>
             </div>
-            {resetForm.formState.errors.newPassword ? (
-              <p id="reset-new-password-error" role="alert" className="text-xs text-destructive">
-                {resetForm.formState.errors.newPassword.message}
-              </p>
-            ) : null}
-          </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="reset-confirm-password">{STRINGS.auth.confirmPassword}</Label>
-            <div className="relative">
-              <Lock
-                aria-hidden
-                strokeWidth={1.75}
-                className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-text-faint"
-              />
-              <Input
-                id="reset-confirm-password"
-                data-qa="reset-confirm-password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="new-password"
-                placeholder={STRINGS.auth.confirmPassword}
-                aria-invalid={resetForm.formState.errors.confirmPassword ? true : undefined}
-                aria-describedby={
-                  resetForm.formState.errors.confirmPassword
-                    ? 'reset-confirm-password-error'
-                    : undefined
-                }
-                className="h-14 rounded-full bg-bg-surface pl-12 shadow-soft"
-                {...resetForm.register('confirmPassword')}
-              />
+            <AuthField
+              id="reset-new-password"
+              label={STRINGS.auth.newPassword}
+              icon={Lock}
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              placeholder={STRINGS.auth.passwordPlaceholder}
+              error={resetForm.formState.errors.newPassword?.message}
+              {...resetForm.register('newPassword')}
+              trailing={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((current) => !current)}
+                  aria-label={showPassword ? STRINGS.auth.hidePassword : STRINGS.auth.showPassword}
+                  className="grid size-10 place-items-center rounded-full text-text-faint outline-none transition-colors hover:text-text-muted focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {showPassword ? (
+                    <Eye aria-hidden strokeWidth={1.75} className="size-5" />
+                  ) : (
+                    <EyeOff aria-hidden strokeWidth={1.75} className="size-5" />
+                  )}
+                </button>
+              }
+            />
+
+            <AuthField
+              id="reset-confirm-password"
+              label={STRINGS.auth.confirmPassword}
+              icon={Lock}
+              type="password"
+              autoComplete="new-password"
+              placeholder={STRINGS.auth.confirmPassword}
+              error={resetForm.formState.errors.confirmPassword?.message}
+              {...resetForm.register('confirmPassword')}
+            />
+
+            <div aria-live="assertive">
+              {formError ? (
+                <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+                  {formError}
+                </p>
+              ) : null}
             </div>
-            {resetForm.formState.errors.confirmPassword ? (
-              <p
-                id="reset-confirm-password-error"
-                role="alert"
-                className="text-xs text-destructive"
-              >
-                {resetForm.formState.errors.confirmPassword.message}
-              </p>
-            ) : null}
-          </div>
 
-          <div aria-live="assertive" className="mt-1">
-            {formError ? (
-              <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-                {formError}
-              </p>
-            ) : null}
-          </div>
-
-          <Button
-            type="submit"
-            size="full"
-            data-qa="reset-submit-button"
-            disabled={resetForm.formState.isSubmitting}
-            className="font-semibold shadow-[0_10px_24px_rgb(13_177_232/0.35)]"
-          >
-            {resetForm.formState.isSubmitting ? STRINGS.auth.resetSubmitting : STRINGS.auth.resetSubmit}
-          </Button>
-
-          <p className="mt-4 text-center text-sm">
-            <Link
-              to="/masuk"
-              className="rounded-full px-2 py-1 font-semibold text-primary-500 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring outline-none"
+            <Button
+              type="submit"
+              size="full"
+              data-qa="reset-submit-button"
+              disabled={resetForm.formState.isSubmitting}
+              className="login-cta h-14 font-semibold text-white"
             >
-              {STRINGS.auth.backToLogin}
-            </Link>
-          </p>
-        </form>
-      )}
-    </div>
+              {resetForm.formState.isSubmitting
+                ? STRINGS.auth.resetSubmitting
+                : STRINGS.auth.resetSubmit}
+              <ArrowRight aria-hidden strokeWidth={2} className="size-5" />
+            </Button>
+
+            <div className="flex items-center gap-3">
+              <span aria-hidden className="h-px flex-1 bg-[var(--login-divider)]" />
+              <Link
+                to="/masuk"
+                className="rounded-full px-2 py-1 text-sm font-semibold text-[var(--login-link)] underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring outline-none"
+              >
+                {STRINGS.auth.backToLogin}
+              </Link>
+              <span aria-hidden className="h-px flex-1 bg-[var(--login-divider)]" />
+            </div>
+          </form>
+        )}
+      </AuthPanel>
+    </AuthShell>
   )
 }
