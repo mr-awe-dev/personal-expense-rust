@@ -78,6 +78,28 @@ Tulis sebagai CSS variables, petakan ke Tailwind (`@theme`). Komponen hanya mema
 
 Badge "-3%": bg `--red-100`, teks `--red-500`. Pill bulan: bg `--pink-100`, teks `--pink-text`. Latar kartu putih di atas `--bg-app` hanya dibedakan oleh bayangan lembut, tanpa border.
 
+**Token halaman masuk (revisi 2026-11-11, `docs/revisi-tampilan-login.png`)** — keluarga
+`--login-*` terpisah, karena halaman masuk punya latar sendiri (laut malam / langit pucat)
+yang tidak cocok dengan `--bg-app`. Semua token ditulis ganda: nilai terang di `:root`, nilai
+gelap di `.dark` (`web/src/styles/index.css`).
+
+| Token | Terang | Gelap | Dipakai untuk |
+|---|---|---|---|
+| `--login-bg` | gradien `#F4F9FE→#DCEEFC` | gradien `#081225→#0D1F3D` | latar halaman |
+| `--login-wave-top` / `--login-wave-top-deep` | `#B3E0FA` / `#7CC3EF` | `#1FB6E8` / `#0E7FB8` | ombak atas (gradasi) |
+| `--login-wave-bottom-a` / `--login-wave-bottom-b` | `#9FD8F7` / `#C9E9FB` | `#1B6FD4` / `#0D8AD6` | gelombang bawah |
+| `--login-title` / `--login-title-accent` | `#0F172A` / `#0DB1E8` | `#FFFFFF` / `#22C8F5` | judul & kata aksen |
+| `--login-subtitle` / `--login-label` | `#5B6B80` / `#0F172A` | `#9FB3C8` / `#FFFFFF` | subjudul & label form |
+| `--login-input-bg` / `--login-input-border` | `#FFFFFF` / `#E3EBF3` | `#16233F` / `#1F3352` | isi input |
+| `--login-placeholder` | `#94A3B8` | `#7C8BA3` | placeholder input |
+| `--login-panel-bg` / `--login-panel-border` | `#FFFFFF` / `#E3EBF3` | `transparent` / `transparent` | kartu form (hanya mode terang) |
+| `--login-divider` / `--login-link` | `#D8E3EC` / `#0DB1E8` | `#24406B` / `#22C8F5` | garis pembatas & tautan |
+| `--login-icon-card` / `--login-icon-glow` | `#FFFFFF` / cyan 35% | `#FFFFFF` / cyan 45% | kartu ikon aplikasi |
+| `--login-cta-from` / `--login-cta-to` / `--login-cta-glow` | `#16C4F8` / `#0EA5E9` | sama | tombol utama |
+
+Utility turunan: `@utility login-field` (warna isi input + placeholder) dan
+`@utility login-cta` (gradasi tombol + glow). Komponen tidak boleh memakai hex literal.
+
 ### 3.1 Tipografi
 
 **Font terkunci: Plus Jakarta Sans** (variable, subset latin). Pasang dengan `@fontsource-variable/plus-jakarta-sans`, `font-display: swap`, preload. Fallback `system-ui, sans-serif`. Tidak perlu halaman uji font. Angka uang: `font-variant-numeric: tabular-nums`.

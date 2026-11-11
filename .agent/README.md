@@ -368,6 +368,21 @@ Ordered; re-verify against source before acting on any item.
      repo git NESTED di `api/` (deploy-mirror dengan pesan `[MAIN]`, HEAD `295b891`) — lihat
      `known-issues.md` "Nested git repository under `api/`". Rencana mitigasi latency-WARN login
      prod (Hikari fixed-pool + keepalive) DITANGGUHKAN menunggu keputusan owner.
+ 34. ~~**Revisi halaman login sesuai referensi `docs/revisi-tampilan-login.png`**~~ — **Done**
+     (2026-11-11): `82ccd56` feat(web) + `c8ed1fb` feat(web). Mode gelap mengikuti mockup (laut
+     malam + ombak, ikon kartu, judul 2 baris "Personal / Expense Tracker" dengan "Expense"
+     aksen cyan, ikon pindah ke samping label, tombol gradien + glow, "Lupa password?" diapit
+     garis); mode terang (langit pucat + panel putih) dan responsif (1 kolom <1024px, 2 kolom
+     desktop). Token baru `--login-*` + utility `login-field`/`login-cta`; komponen baru
+     `web/src/components/layout/auth-{shell,brand,field}.tsx`; `/reset-password` ikut shell yang
+     sama. **`STRINGS.auth.passkey.login` diubah "Gunakan passkey"** (e2e `getByRole('button',
+     { name: 'Masuk' })` substring → dua tombol "Masuk" = strict-mode error). Validasi: web
+     typecheck/lint bersih, **67/67** unit, build **135,7 kB/150 kB**, suite visual **25/25**
+     (5 tes baru `web/tests/visual/login.spec.ts`), e2e live **4/4** (user sekali-pakai
+     `e2e-ui@example.com`; password owner tidak disentuh). Catatan lingkungan: **`pnpm` tidak bisa
+     dipakai di mesin ini** (shim nvm "CommandNotFound", `corepack pnpm` hang) → pakai
+     `npm --prefix web run …` + `web\node_modules\.bin\playwright.cmd`, dev server vite
+     dijalankan manual. Desain/rencana: `docs/superpowers/specs|plans/2026-11-11-login-page-redesign*`.
 
 ## Required task workflow
 

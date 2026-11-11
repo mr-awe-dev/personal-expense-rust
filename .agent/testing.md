@@ -54,7 +54,7 @@ Config: `web/playwright.config.ts` — `testDir: ./e2e`, device `Pixel 7`, `base
 `PET_BASE_URL` (default `http://localhost`), credentials from `PET_EMAIL` / `PET_PASSWORD`,
 `workers: 1`, `retries: 1` in CI.
 
-### Web visual QA (Playwright) — `web/tests/visual/`, 5 specs / 20 tests (run 2026-10-31: 20/20)
+### Web visual QA (Playwright) — `web/tests/visual/`, 6 specs / 25 tests (run 2026-11-11: 25/25)
 Config terpisah `web/playwright.visual.config.ts`: viewport **390×844**, `deviceScaleFactor: 2`,
 `reducedMotion: reduce`, `webServer` menjalankan `pnpm dev` (reuse jika sudah jalan). Tidak butuh
 API/stack — semua respons di-stub via `page.route` (`/api/v1/me`, `/summary**`, `/receipts/scan`,
@@ -72,9 +72,21 @@ API/stack — semua respons di-stub via `page.route` (`/api/v1/me`, `/summary**`
   lebar 1120±4 terpusat); **wheel picker rentang tanggal** (3 listbox, preset → apply →
   trigger tanpa elipsis, sort sheet); Hari Ini responsif (overflow 320–1440 + screenshot
   desktop 1280).
+- `login.spec.ts` (5 specs, baru 2026-11-11): halaman `/masuk` versi revisi — mode gelap
+  (heading "Personal Expense Tracker" + `[data-qa="login-brand"/"login-title"/"login-illustration"]`
+  + 2 `[data-qa="login-field"]`), mode terang, desktop 1280 dua kolom, `/reset-password` memakai
+  shell yang sama, dan overflow 320–1440. Semua respons `/api/v1/me` di-stub 401.
 
 Run: `pnpm exec playwright test --config playwright.visual.config.ts` (butuh `pnpm e2e:install`
 sekali bila browser belum terpasang).
+
+**Environment (mesin ini, 2026-11-11): `pnpm` TIDAK bisa dipakai** — shim nvm mengembalikan
+"CommandNotFound" dan `corepack pnpm` menggantung (butuh unduhan). Setara yang dipakai:
+`npm --prefix web run <typecheck|lint|test|build:check>` dan `web\node_modules\.bin\playwright.cmd
+test --config playwright.visual.config.ts`. Karena `webServer` di config visual memanggil
+`pnpm dev`, dev server harus dijalankan manual lebih dulu (rely `reuseExistingServer: true`):
+`node web\node_modules\vite\bin\vite.js` dari folder `web` (log ke file temp).
+
 
 ### API tests (JUnit 5 + Spring Boot Test + Testcontainers)
 - `api/src/test/java/com/fastwork/expense/PostgresIntegrationTest.java` — abstract base with a

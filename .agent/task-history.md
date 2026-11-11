@@ -1694,3 +1694,53 @@ docs spec baris "Lupa password" diperbarui, keputusan D40.
 **Penemuan lingkungan:** repo git **nested** di `api/` (deploy-mirror riwayat `[MAIN]`,
 HEAD `295b891`) yang sempat menyesatkan pembacaan status/log — `known-issues.md` "Nested git
 repository under `api/`"; git kini selalu dijalankan dari root repo (HEAD `ac859d1`).
+
+## Revisi halaman login sesuai referensi `docs/revisi-tampilan-login.png` (2026-11-11)
+
+Permintaan owner: halaman `/masuk` mengikuti mockup referensi (mode gelap, mobile), mode terang
+disesuaikan, dan responsif. Referensi dipakai sebagai **pola**, bukan aset: ilustrasi 3D di
+mockup (kartu bar chart + koin "Rp") digambar ulang sebagai SVG milik sendiri (aturan repo:
+jangan mereproduksi gambar referensi).
+
+**Desain & rencana:** `docs/superpowers/specs/2026-11-11-login-page-redesign-design.md` +
+`docs/superpowers/plans/2026-11-11-login-page-redesign.md` (3 task; disetujui owner — pendekatan
+"token + SVG inline", bukan aset gambar).
+
+**Web (`82ccd56` + `c8ed1fb`).**
+
+- Token baru keluarga `--login-*` di `web/src/styles/index.css` (nilai terang di `:root`, gelap
+  di `.dark`) + dua utility: `@utility login-field` (isi input + placeholder) dan
+  `@utility login-cta` (gradasi tombol + glow). Kartu panel **transparan di mode gelap** (form
+  duduk di atas laut malam, sesuai mockup); panel putih hanya di mode terang.
+- Komponen baru `web/src/components/layout/`: `auth-shell.tsx` (latar ombak atas bergradasi +
+  dua gelombang bawah + kerangka responsif), `auth-brand.tsx` (ikon kartu, judul 2 baris, subjudul,
+  ilustrasi SVG kartu grafik + koin "Rp"), `auth-field.tsx` (`AuthField` label berikon di atas
+  input pill + pesan error; `AuthPanel` kartu form).
+- `login-page.tsx` dirakit ulang: ikon dipindah **dari dalam input ke samping label**, judul
+  "Personal / Expense Tracker" dengan "Expense" aksen cyan, tombol "Masuk →" gradasian, blok
+  passkey, "Lupa password?" diapit garis.
+- `reset-password-page.tsx` memakai shell/brand/field yang sama (2 langkah tetap utuh).
+- **Aksesibilitas (penting):** `STRINGS.auth.passkey.login` diubah "Masuk dengan passkey" →
+  **"Gunakan passkey"**; e2e memakai `getByRole('button', { name: 'Masuk' })` dengan pencocokan
+  substring sehingga dua tombol yang cocok memicu strict-mode error.
+- `STRINGS.auth` tambah `titleFirst/titleAccent/titleRest`; `<h1>` tetap satu elemen → accessible
+  name "Personal Expense Tracker" (syarat e2e).
+- QA visual baru `web/tests/visual/login.spec.ts` (5 tes: gelap, terang, desktop 2 kolom,
+  reset-password, responsif 320–1440 tanpa overflow).
+
+**Validasi (aktual):** `npm --prefix web run typecheck` bersih; `lint` bersih; `test` **67/67**;
+`build:check` **135,7 kB gzip < 150 kB** (total JS 236,2 kB); suite visual **25/25** (termasuk
+5 tes baru + `smoke-login` lama yang kini memotret desain baru); e2e live **4/4** terhadap stack
+Compose (`http://localhost`) memakai user sekali-pakai `e2e-ui@example.com` (dibuat via CLI
+`create-user`; password akun owner tidak disentuh). Screenshot `login-dark/light/desktop` +
+`reset-dark` diinspeksi mata dan disesuaikan berulang (gelombang diubah dari dua elips
+berpotongan → satu ombak bergradasi karena iris/cusp di tengah atas; ikon & ilustrasi digeser
+agar "Expense" tidak tenggelam di ombak; gelombang bawah diturunkan agar "Lupa password?"
+tetap di atas ombak).
+
+**Catatan lingkungan (penting):** `pnpm` **tidak bisa dipakai** di mesin ini — shim nvm
+"CommandNotFound" dan `corepack pnpm` menggantung (butuh unduhan). Semua perintah web memakai
+`npm --prefix web run <script>` + `web\node_modules\.bin\playwright.cmd`; dev server dijalankan
+manual (`node web/node_modules/vite/bin/vite.js`) karena `webServer` di config visual memanggil
+`pnpm dev` (`reuseExistingServer: true` → aman bila server sudah hidup).
+
