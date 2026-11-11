@@ -183,7 +183,7 @@ export default function ResetPasswordPage() {
             <p
               aria-live="polite"
               data-qa="reset-code-sent"
-              className="rounded-lg bg-[var(--login-input-bg)] p-3 text-sm text-[var(--login-subtitle)]"
+              className="rounded-lg bg-[var(--login-input-bg)] p-3 text-sm text-[var(--login-muted)]"
             >
               {STRINGS.auth.resetCodeSent(sentEmail ?? '')}
             </p>
@@ -203,7 +203,7 @@ export default function ResetPasswordPage() {
               {...resetForm.register('code')}
             />
 
-            <div className="-mt-2 flex items-center gap-3 text-xs text-[var(--login-subtitle)]">
+            <div className="-mt-2 flex items-center gap-3 text-xs text-[var(--login-muted)]">
               <button
                 type="button"
                 data-qa="reset-resend-button"

@@ -3,10 +3,10 @@ import type { LucideIcon } from 'lucide-react'
 import { cn } from '~/lib/cn'
 
 /**
- * Field formulir halaman autentikasi — label berikon di atas input pill.
+ * Field formulir halaman autentikasi — label berikon di atas input.
  *
  * Ikon email/kunci duduk SEBAGIAN label (bukan di dalam input) mengikuti referensi
- * `docs/revisi-tampilan-login.png`. Sisa props diteruskan ke `<input>` agar bisa dipakai
+ * `docs/design/login-reference.png`. Sisa props diteruskan ke `<input>` agar bisa dipakai
  * langsung dengan `register()` react-hook-form.
  */
 
@@ -31,7 +31,7 @@ export function AuthField({
     <div data-qa="login-field" className="flex flex-col">
       <label
         htmlFor={id}
-        className="flex items-center gap-2 text-[15px] font-medium text-[var(--login-label)]"
+        className="flex items-center gap-2 text-[15px] font-medium text-[var(--login-foreground)]"
       >
         <Icon aria-hidden strokeWidth={1.75} className="size-[18px]" />
         {label}
@@ -43,7 +43,7 @@ export function AuthField({
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
           className={cn(
-            'h-14 w-full rounded-full border px-5 text-base outline-none transition-colors login-field focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-red-500',
+            'h-14 w-full rounded-full border px-5 text-base outline-none transition-colors duration-200 login-field focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-red-500',
             // Ruang untuk tombol tambahan (mis. tombol mata) supaya teks tidak tertutupi.
             trailing && 'pr-14',
             className,
@@ -68,14 +68,14 @@ export function AuthField({
 }
 
 /**
- * Kartu pembungkus form. Di mode terang memakai kartu putih; di mode gelap transparan
- * sehingga form duduk langsung di atas latar (sesuai referensi).
+ * Permukaan form — kaca halus di mode gelap (transparan + blur + border tipis), kartu putih
+ * di mode terang. Bukan kartu keras: referensinya form melayang di atas latar.
  */
 export function AuthPanel({ children }: { children: ReactNode }) {
   return (
     <div
       data-qa="login-panel"
-      className="w-full max-w-[420px] justify-self-center rounded-[28px] border border-[var(--login-panel-border)] bg-[var(--login-panel-bg)] p-6 shadow-card sm:p-8"
+      className="login-fade login-rise-delay w-full max-w-[420px] justify-self-center rounded-[28px] border border-[var(--login-panel-border)] bg-[var(--login-panel-bg)] p-6 shadow-[var(--login-panel-shadow)] backdrop-blur-xl sm:p-8"
     >
       {children}
     </div>

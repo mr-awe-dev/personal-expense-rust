@@ -220,11 +220,35 @@ test('reset password memakai shell yang sama', async ({ page }) => {
   await page.screenshot({ path: `${OUT}/reset-dark.png` })
 })
 
+test('pengalih tema: ganti tema, pilihan tersimpan setelah reload', async ({ page }) => {
+  await stubSession(page)
+  await page.goto('/masuk')
+  const toggle = page.locator('[data-qa="auth-theme-toggle"]')
+  await expect(toggle).toBeVisible()
+
+  await toggle.getByRole('button', { name: 'Terang' }).click()
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('pet.theme'))).toBe('light')
+  await expect(toggle.getByRole('button', { name: 'Terang' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  await page.reload()
+  await expect(toggle.getByRole('button', { name: 'Terang' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  const isDark = await page.evaluate(() =>
+    document.documentElement.classList.contains('dark'),
+  )
+  expect(isDark).toBe(false)
+})
+
 test('login responsif tanpa overflow 320–1440 di kedua tema', async ({ page }) => {
   await stubSession(page)
   for (const mode of ['dark', 'light'] as const) {
     await setTheme(page, mode)
-    for (const width of [320, 390, 640, 768, 1024, 1440]) {
+    for (const width of [320, 375, 390, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 844 })
       await page.goto('/masuk')
       await page.waitForTimeout(200)

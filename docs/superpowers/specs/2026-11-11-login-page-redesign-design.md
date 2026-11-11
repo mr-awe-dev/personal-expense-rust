@@ -73,21 +73,29 @@ Komponen baru `web/src/components/layout/auth-hero.tsx`:
 Halaman `login-page.tsx` memakai `AuthHero` yang sama dengan `reset-password-page.tsx` agar
 konsisten; judul/subjudul tiap halaman tetap dari `STRINGS`.
 
-### 6.2 Visual per tema
+### 6.2 Visual per tema (revisi "premium fintech", 2026-11-11)
 
-| Elemen | Gelap | Terang |
+Referensi: `docs/design/login-reference.png`. Palet mengikuti brief premium-fintech; token tetap
+dipisah per tema (bukan inversi).
+
+| Token | Gelap | Terang |
 |---|---|---|
-| Latar | navy pekat `#0a1428` → `#0d1f3d` | langit pucat `#f4f9fe` → `#e6f3fc` |
-| Ombak atas (2 bentuk) | cyan `#2ec5f0` (gumpalan kiri-atas) + biru pekat `#1668a8` → `#0f4f85` (lens kanan-atas) | `#b3e0fa` + `#8ecbf0` → `#6bb8e8` |
-| Gelombang bawah | biru `#1b6fd4` / `#0d8ad6` | `#9fd8f7` / `#c9e9fb` |
-| Judul | "Personal"/"Tracker" putih, "Expense" gradien cyan | "Personal"/"Tracker" `#0f172a`, "Expense" `#0db1e8` |
-| Subjudul | `#9fb3c8` | `#5b6b80` |
-| Label + ikon | putih | `#0f172a` |
-| Input | `#16233f`, tanpa border | `#ffffff`, border `#e3ebf3` + shadow halus |
-| Placeholder | `#7c8ba3` | `#64748b` (≥4,5:1 di atas putih) |
-| Tombol | gradien `#16c4f8` → `#0ea5e9` + glow cyan | sama |
-| "Lupa password?" | `#22c8f5` | `#0db1e8` |
-| Garis pembatas | `#24406b` | `#d8e3ec` |
+| `--login-bg` | `#070D1C → #0B1428 → #101B32` | `#F5F8FC → #EEF4FB → #E6EEFA` |
+| `--login-surface` / `--login-foreground` | `#101B32` / `#FFFFFF` | `#FFFFFF` / `#101828` |
+| `--login-muted` | `#8A9BB8` | `#64748B` |
+| `--login-border` | `#1E2A45` | `#E2E8F0` |
+| `--login-accent` (cyan) | `#16C7F3` | `#06B6D4` |
+| `--login-accent-blue` | `#1677FF` | `#1677FF` |
+| `--login-input-bg` / `--login-input-border` | `#101B32` / `#22304F` | `#FFFFFF` / `#E2E8F0` |
+| `--login-placeholder` | `#94A3B8` (6,7:1) | `#64748B` (4,8:1) |
+| `--login-focus` | `#1677FF` | `#1677FF` |
+| `--login-cta-from` → `--login-cta-to` | `#16C7F3 → #1677FF` | sama |
+| `--login-panel-bg` / `--login-panel-border` | `rgb(255 255 255 / .03)` / `rgb(255 255 255 / .06)` | `rgb(255 255 255 / .82)` / `#E2E8F0` |
+| Ombak atas | `#16C7F3` + `#1677FF` | `#CFE9FA` + `#A9D7F4` |
+| Gelombang bawah | `#1677FF` + `#16C7F3` | `#B7E0F8` + `#D6ECFB` |
+
+Judul "Expense" memakai `--login-accent`; ikon label memakai foreground; tautan
+"Lupa password?" memakai `--login-link` (= accent per tema).
 
 Semua warna masuk sebagai token `--login-*`; komponen tidak boleh hex literal.
 
@@ -123,6 +131,34 @@ token `--login-panel-bg` = `transparent` dan `--login-panel-border` = `transpare
   kanan layar (`right: -20px`) seperti di mockup.
 - **Halaman muat satu layar** di 390×844 (mockup juga muat satu layar; halaman kita punya
   tombol passkey tambahan yang tidak ada di mockup).
+
+### 6.6 Brand, ilustrasi, dan panel (revisi premium fintech)
+
+- **Ikon aplikasi**: dompet (lucide `Wallet`) di dalam kartu 88px radius 24px + glow cyan.
+- **Judul**: "Personal" / "Expense Tracker" (kata "Expense" cyan), `clamp(30px, 8.4vw, 44px)`.
+- **Ilustrasi**: SVG buatan sendiri — struk kertas miring + dompet miring + koin "Rp" + kilau,
+  142px di mobile (menempel tepi kanan layar) dan 220px di desktop. Warna dari token
+  (`--login-accent`, `--login-accent-blue`, `--login-illustration-paper`) supaya ikut tema.
+- **Panel form**: "kaca halus" — `rgb(255 255 255 / .03)` + border `rgb(255 255 255 / .06)` +
+  `backdrop-blur-xl` di mode gelap (nyaris tak terlihat, sesuai referensi: form melayang di
+  atas latar); kartu putih 82% + border `#E2E8F0` di mode terang.
+
+### 6.7 Pengalih tema di halaman auth
+
+Pilihan Terang/Gelap/Sistem dalam pil kecil di pojok kanan atas (`auth-theme-toggle.tsx`),
+memakai `lib/theme.ts` yang sudah ada: preferensi tersimpan di `localStorage` (`pet.theme`),
+mode sistem dihormati, dan `public/theme-init.js` menerapkan tema sebelum paint pertama
+(anti-FOUC). Transisi ganti tema memakai riak View Transitions yang sudah ada.
+
+### 6.8 Animasi (semuanya tunduk `prefers-reduced-motion`)
+
+| Animasi | Detail |
+|---|---|
+| Masuk halaman | Identitas naik halus (`login-rise`, 240ms, delay 0); panel form **fade saja** (`login-fade`) — tidak boleh menggeser tombol submit dari bawah jari pengguna |
+| Latar | Ombak bergeser sangat lambat (`login-drift`, 28s, alternate) — dimatikan saat reduced motion |
+| Fokus input | Border → `--login-focus` + ring 2px, transisi 200ms |
+| Tombol | Hover/press bawaan komponen `Button` + gradien cyan→blue |
+| Matikan/nyalakan password | Ikon mata berganti dengan animasi kecil (`auth-eye-swap`) |
 
 ### 6.5 String
 

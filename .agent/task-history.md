@@ -1844,6 +1844,45 @@ Validasi: typecheck/lint bersih, unit **67/67**, `build:check` **135,7 kB**, sui
 **35/35** (+2 tes: mode terang status bar tembus + pita bergradasi, mode gelap tanpa pita),
 e2e live **4/4**. Screenshot simulasi notch: `web/tests/visual/out/login-light-notch.png`.
 
+## Redesign login "premium fintech" (2026-11-11, task ui-engineering)
+
+Task: redesign halaman login berdasarkan `docs/design/login-reference.png` (mockup yang sama,
+dipulihkan dari git karena working tree owner's menghapus path lamanya) + brief premium
+fintech (palet, glassmorphism, brand+ilustrasi, theme toggle, animasi, responsif).
+
+**Token baru (palet brief, per tema):** gelap `--login-bg #070D1C→#101B32`, surface `#101B32`,
+foreground `#FFFFFF`, muted `#8A9BB8`, border `#1E2A45`, aksen cyan `#16C7F3`, aksen biru
+`#1677FF`; terang `#F5F8FC`, surface `#FFFFFF`, foreground `#101828`, muted `#64748B`, border
+`#E2E8F0`, cyan `#06B6D4`, biru `#1677FF`. Placeholder gelap `#94A3B8` (6,7:1), terang
+`#64748B` (4,8:1) — keduanya ≥4,5:1. Token lama (`--login-title`, `--login-subtitle`,
+`--login-label`, `--login-panel-bg/border`) diganti nama → semua komponen auth diperbarui.
+
+**Perubahan:**
+- `auth-brand.tsx`: ilustrasi BARU (struk kertas + dompet + koin "Rp" + kilau) menggantikan
+  kartu bar-chart; warna ilustrasi dari token (ikut tema).
+- `auth-field.tsx`: `AuthPanel` jadi "kaca halus" (dark `rgb(255 255 255/.03)` + border 6% +
+  blur; light kartu putih 82% + border) — nyaris tak terlihat di gelap, sesuai referensi.
+- `auth-theme-toggle.tsx` (BARU): pil Terang/Gelap/Sistem di pojok kanan atas, memakai
+  `lib/theme.ts` (localStorage `pet.theme` + mode sistem + anti-FOUC `theme-init.js`).
+- `auth-shell.tsx`: `--ring` di-override ke `--login-focus` (focus ring senada), latar punya
+  drift lambat (`login-drift`), pita status bar iOS tetap.
+- Animasi: identitas naik halus (`login-rise`), panel form **fade saja** (`login-fade`) —
+  penting: versi awal memakai `login-rise` pada panel sehingga tombol submit bergeser 14px
+  tepat setelah halaman tampil (memicu flaky test + UX buruk: tombol melorot dari bawah jari).
+  Ikon mata punya animasi kecil (`auth-eye-swap`); semua tunduk `prefers-reduced-motion`
+  (jeda animasi ikut dinolkan agar konten tidak melompat).
+
+**Validasi:** typecheck/lint bersih, unit **67/67**, `build:check` **135,7 kB/150**, suite
+visual **36/36** (+1 tes pengalih tema: ganti tema + bertahan setelah reload; sweep overflow
+320/375/390/430/768/1024/1440 di dua tema), e2e live **4/4**. Empat kali jalan visual
+berturut-turut stabil (16/16) setelah perbaikan fade-only.
+
+**Catatan lingkungan (penting):** watcher Vite di mesin ini mati setelah beberapa jam →
+dev server menyajikan modul basi tanpa error (screenshot tampak "tidak berubah"). Gejalanya:
+`curl http://localhost:5173/src/...` masih berisi kode lama. Solusi: **matikan proses vite lama
+dan jalankan ulang** (`Get-CimInstance Win32_Process -Filter "Name='node.exe'" | ? { $_.CommandLine -like "*vite*" } | % { Stop-Process -Id $_.ProcessId -Force }`) lalu start ulang `node web/node_modules/vite/bin/vite.js`.
+
+
 
 
 

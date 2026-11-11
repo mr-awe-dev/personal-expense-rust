@@ -45,34 +45,40 @@
   /* Hero langit Goals */
   --sky-gradient: linear-gradient(180deg, #1fb5ea 0%, #5cc8f0 55%, #c4e8f7 100%);
 
-  /* Halaman masuk — revisi 2026-11-11 (docs/revisi-tampilan-login.png).
-     Mode terang: langit pucat + gelombang biru muda; form di atas kartu putih. */
-  --login-bg: linear-gradient(180deg, #f4f9fe 0%, #e6f3fc 55%, #dceefc 100%);
-  --login-wave-top: #b3e0fa;
-  --login-wave-top-deep: #8ecbf0;
-  --login-wave-top-deep-dark: #6bb8e8;
-  --login-wave-bottom-a: #9fd8f7;
-  --login-wave-bottom-b: #c9e9fb;
-  --login-title: #0f172a;
-  --login-title-accent: #0db1e8;
-  --login-subtitle: #5b6b80;
-  --login-label: #0f172a;
+  /* Halaman masuk — premium fintech (docs/design/login-reference.png).
+     Mode terang: langit pucat + bentuk biru tipis; form di atas permukaan putih. */
+  --login-bg: linear-gradient(180deg, #f5f8fc 0%, #eef4fb 55%, #e6eefa 100%);
+  --login-surface: #ffffff;
+  --login-surface-glass: rgb(255 255 255 / 0.82);
+  --login-panel-bg: rgb(255 255 255 / 0.82);
+  --login-panel-border: #e2e8f0;
+  --login-foreground: #101828;
+  --login-muted: #64748b;
+  --login-border: #e2e8f0;
+  --login-accent: #06b6d4;
+  --login-accent-blue: #1677ff;
   --login-input-bg: #ffffff;
-  --login-input-border: #e3ebf3;
+  --login-input-border: #e2e8f0;
   --login-placeholder: #64748b;
-  --login-panel-bg: #ffffff;
-  --login-panel-border: #e3ebf3;
-  --login-divider: #d8e3ec;
-  --login-link: #0db1e8;
+  --login-focus: #1677ff;
+  --login-divider: #e2e8f0;
+  --login-link: #06b6d4;
   --login-icon-card: #ffffff;
-  --login-icon-glow: rgb(13 177 232 / 0.35);
-  --login-cta-from: #16c4f8;
-  --login-cta-to: #0ea5e9;
-  --login-cta-glow: rgb(13 177 232 / 0.45);
-  --login-cta-off-bg: #dfe7f0;
-  --login-cta-off-text: #93a1b4;
-  /* Pita status bar iOS (mode terang): biru tua di belakang teks status bar putih. */
-  --login-status-band: linear-gradient(180deg, #075985 0%, #0369a1 55%, rgb(3 105 161 / 0) 100%);
+  --login-icon-glow: rgb(22 119 255 / 0.2);
+  --login-panel-shadow: 0 18px 50px rgb(16 24 40 / 0.08);
+  --login-cta-from: #16c7f3;
+  --login-cta-to: #1677ff;
+  --login-cta-glow: rgb(22 119 255 / 0.3);
+  --login-cta-off-bg: #e8eef6;
+  --login-cta-off-text: #94a3b8;
+  --login-wave-top: #cfe9fa;
+  --login-wave-top-deep: #a9d7f4;
+  --login-wave-top-deep-dark: #8cc7ee;
+  --login-wave-bottom-a: #b7e0f8;
+  --login-wave-bottom-b: #d6ecfb;
+  /* Kertas struk pada ilustrasi (terang: putih; gelap: putih semi-transparan). */
+  --login-illustration-paper: #ffffff;  /* Pita status bar iOS (mode terang): biru tua di belakang teks status bar putih. */
+  --login-status-band: linear-gradient(180deg, #0b3f7a 0%, #0f5aa8 55%, rgb(15 90 168 / 0) 100%);
 
   /* Radius */
   --r-xl: 30px;
@@ -172,32 +178,40 @@
   );
   --sky-gradient: linear-gradient(180deg, #1fb5ea 0%, #2a7fa3 55%, #0e2436 100%);
 
-  /* Halaman masuk — laut malam: navy pekat + gelombang cyan/biru.
-     Form duduk langsung di atas latar (tanpa kartu panel), sesuai referensi. */
-  --login-bg: linear-gradient(180deg, #081225 0%, #0a1428 45%, #0d1f3d 100%);
-  --login-wave-top: #2ec5f0;
-  --login-wave-top-deep: #1668a8;
-  --login-wave-top-deep-dark: #0f4f85;
-  --login-wave-bottom-a: #1b6fd4;
-  --login-wave-bottom-b: #0d8ad6;
-  --login-title: #ffffff;
-  --login-title-accent: #22c8f5;
-  --login-subtitle: #9fb3c8;
-  --login-label: #ffffff;
-  --login-input-bg: #16233f;
-  --login-input-border: #1f3352;
-  --login-placeholder: #7c8ba3;
-  --login-panel-bg: transparent;
-  --login-panel-border: transparent;
-  --login-divider: #24406b;
-  --login-link: #22c8f5;
+  /* Halaman masuk — premium fintech: navy pekat + bentuk cyan/biru.
+     Form duduk di atas permukaan kaca halus (bukan kartu keras). */
+  --login-bg: linear-gradient(180deg, #070d1c 0%, #0b1428 50%, #101b32 100%);
+  --login-surface: #101b32;
+  --login-surface-glass: rgb(7 13 28 / 0.45);
+  /* Panel form — kaca nyaris tak terlihat (referensi: form melayang di atas latar). */
+  --login-panel-bg: rgb(255 255 255 / 0.03);
+  --login-panel-border: rgb(255 255 255 / 0.06);
+  --login-foreground: #ffffff;
+  --login-muted: #8a9bb8;
+  --login-border: #1e2a45;
+  --login-accent: #16c7f3;
+  --login-accent-blue: #1677ff;
+  --login-input-bg: #101b32;
+  --login-input-border: #22304f;
+  --login-placeholder: #94a3b8;
+  --login-focus: #1677ff;
+  --login-divider: #1e2a45;
+  --login-link: #16c7f3;
   --login-icon-card: #ffffff;
-  --login-icon-glow: rgb(34 200 245 / 0.45);
-  --login-cta-from: #16c4f8;
-  --login-cta-to: #0ea5e9;
-  --login-cta-glow: rgb(13 177 232 / 0.45);
-  --login-cta-off-bg: #1c2b49;
-  --login-cta-off-text: #8494b0;
+  --login-icon-glow: rgb(22 199 243 / 0.3);
+  --login-panel-shadow: 0 18px 50px rgb(8 15 35 / 0.28);
+  --login-cta-from: #16c7f3;
+  --login-cta-to: #1677ff;
+  --login-cta-glow: rgb(22 119 255 / 0.32);
+  --login-cta-off-bg: #16223c;
+  --login-cta-off-text: #64748b;
+  --login-wave-top: #16c7f3;
+  --login-wave-top-deep: #1677ff;
+  --login-wave-top-deep-dark: #0b3f9e;
+  --login-wave-bottom-a: #1677ff;
+  --login-wave-bottom-b: #16c7f3;
+  /* Kertas struk pada ilustrasi — putih semi-transparan di atas navy. */
+  --login-illustration-paper: rgb(255 255 255 / 0.92);
   /* Mode gelap: ombak atas sudah gelap → tanpa pita tambahan. */
   --login-status-band: transparent;
 
@@ -412,16 +426,49 @@
 @utility login-field {
   background: var(--login-input-bg);
   border-color: var(--login-input-border);
-  color: var(--login-title);
+  color: var(--login-foreground);
 
   &::placeholder {
     color: var(--login-placeholder);
   }
+
+  &:focus-visible {
+    border-color: var(--login-focus);
+  }
+}
+
+/* Permukaan kaca halus — transparan + blur + border tipis (bukan kartu keras). */
+@utility login-glass {
+  background: var(--login-surface-glass);
+  border-color: var(--login-border);
+  backdrop-filter: blur(18px);
 }
 
 @utility login-cta {
   background-image: linear-gradient(90deg, var(--login-cta-from), var(--login-cta-to));
   box-shadow: 0 10px 28px var(--login-cta-glow);
+}
+
+/* Konten halaman auth naik perlahan saat tampil. Tanpa fill-mode permanen supaya
+   tidak menahan stacking context (toast/dialog tetap di atas). */
+@utility login-rise {
+  animation: login-rise var(--motion-duration-enter) var(--motion-ease-enter) backwards;
+}
+
+/* Panel form: HANYA fade — tidak boleh menggeser tombol submit di bawah jari
+   pengguna tepat setelah halaman tampil. */
+@utility login-fade {
+  animation: login-fade var(--motion-duration-enter) var(--motion-ease-enter) backwards;
+}
+
+/* Jeda kecil untuk kolom form (muncul sedikit setelah identitas). */
+@utility login-rise-delay {
+  animation-delay: 90ms;
+}
+
+/* Pergeser sangat lambat bentuk latar. */
+@utility login-drift {
+  animation: login-drift 28s var(--motion-ease-standard) infinite alternate;
 }
 
 @layer components {
@@ -541,6 +588,59 @@
     to {
       opacity: 1;
       transform: translateY(0);
+    }
+  }
+
+  /* Halaman auth: masuk dengan naik lembut + latar bergerak sangat lambat */
+  @keyframes login-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes login-drift {
+    from {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+      transform: translate3d(-2%, 1.5%, 0) scale(1.05);
+    }
+  }
+
+  @keyframes login-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* Ikon mata password: pergantian kecil saat status tampil/sembunyi berubah. */  @keyframes auth-eye-swap {
+    from {
+      opacity: 0;
+      transform: scale(0.82) rotate(-8deg);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) rotate(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .login-drift {
+      animation: none;
+    }
+
+    /* Jeda animasi ikut dimatikan supaya konten tidak "melompat" saat reduced motion. */
+    .login-rise,
+    .login-rise-delay {
+      animation-delay: 0ms !important;
     }
   }
 

@@ -129,12 +129,22 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => setShowPassword((current) => !current)}
                 aria-label={showPassword ? STRINGS.auth.hidePassword : STRINGS.auth.showPassword}
-                className="grid size-10 place-items-center rounded-full text-text-faint outline-none transition-colors hover:text-text-muted focus-visible:ring-2 focus-visible:ring-ring"
+                className="grid size-10 place-items-center rounded-full text-text-faint outline-none transition-colors duration-150 hover:text-text-muted focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {showPassword ? (
-                  <Eye aria-hidden strokeWidth={1.75} className="size-5" />
+                  <Eye
+                    key="on"
+                    aria-hidden
+                    strokeWidth={1.75}
+                    className="size-5 animate-[auth-eye-swap_200ms_ease-out]"
+                  />
                 ) : (
-                  <EyeOff aria-hidden strokeWidth={1.75} className="size-5" />
+                  <EyeOff
+                    key="off"
+                    aria-hidden
+                    strokeWidth={1.75}
+                    className="size-5 animate-[auth-eye-swap_200ms_ease-out]"
+                  />
                 )}
               </button>
             }
@@ -168,7 +178,7 @@ export default function LoginPage() {
 
           {passkeyAvailable ? (
             <div className="flex flex-col gap-3" data-qa="passkey-login">
-              <div className="flex items-center gap-3 text-xs text-[var(--login-subtitle)]">
+              <div className="flex items-center gap-3 text-xs text-[var(--login-muted)]">
                 <span aria-hidden className="h-px flex-1 bg-[var(--login-divider)]" />
                 <span>{STRINGS.auth.or}</span>
                 <span aria-hidden className="h-px flex-1 bg-[var(--login-divider)]" />
@@ -180,7 +190,7 @@ export default function LoginPage() {
                 data-qa="passkey-login-button"
                 disabled={passkeyBusy || isSubmitting}
                 onClick={() => void handlePasskey()}
-                className="border-[var(--login-divider)] bg-transparent text-[var(--login-label)]"
+                className="border-[var(--login-input-border)] bg-transparent text-[var(--login-foreground)] hover:bg-[var(--login-surface)]"
               >
                 <Fingerprint aria-hidden strokeWidth={1.75} />
                 {passkeyBusy ? STRINGS.auth.passkey.pending : STRINGS.auth.passkey.login}
