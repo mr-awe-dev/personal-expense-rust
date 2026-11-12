@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -21,12 +22,17 @@ import com.fastwork.expense.user.UserService;
 class PasswordResetServiceUnitTest {
 
     private PasswordResetService service(UserRepository userRepository) {
+        return service(userRepository, mock(LoginRateLimiter.class));
+    }
+
+    private PasswordResetService service(
+            UserRepository userRepository, LoginRateLimiter rateLimiter) {
         return new PasswordResetService(
                 mock(PasswordResetRepository.class),
                 userRepository,
                 mock(UserService.class),
                 mock(PasswordEncoder.class),
-                mock(LoginRateLimiter.class),
+                rateLimiter,
                 mock(JdbcClient.class),
                 mock(EmailSender.class));
     }
@@ -67,5 +73,29 @@ class PasswordResetServiceUnitTest {
         assertThat(PasswordResetService.OTP_SPAN).isEqualTo(90_000_000);
         assertThat(PasswordResetService.OTP_MIN_INCLUSIVE + PasswordResetService.OTP_SPAN)
                 .isEqualTo(100_000_000);
+    }
+
+    /**
+     * Permintaan kode dan penukaran kode memakai dua aksi terpisah, jadi bucket per-email untuk
+     * "reset-request" tidak ikut menghabiskan kuota "reset-consume" (dan sebaliknya). Limiter tidak
+     * lagi menerima IP: kuncinya email + aksi.
+     */
+    @Test
+    void requestDanConsumeMemakaiAksiTerpisah() {
+        LoginRateLimiter rateLimiter = mock(LoginRateLimiter.class);
+        PasswordResetService service = service(mock(UserRepository.class), rateLimiter);
+
+        service.request("  Pelaku@Contoh.COM  ", "203.0.113.9");
+        verify(rateLimiter).assertAttemptAllowedFor("pelaku@contoh.com", "reset-request");
+
+        assertThatThrownBy(
+                        () ->
+                                service.consume(
+                                        new ResetPasswordRequest(
+                                                "pelaku@contoh.com", "12345678", "password-baru-12345"),
+                                        "203.0.113.9"))
+                .isInstanceOf(ApiException.class);
+        verify(rateLimiter).assertAttemptAllowedFor("pelaku@contoh.com", "reset-consume");
+        verify(rateLimiter).recordFailure("pelaku@contoh.com", "reset-consume");
     }
 }

@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 
 import com.fastwork.expense.common.ApiException;
@@ -19,8 +20,13 @@ import io.github.bucket4j.EstimationProbe;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Rate limiter percobaan login: batas per-IP per menit, batas per-email per jendela 15 menit, dan
- * delay progresif per-email setelah kegagalan (reset saat sukses). In-memory, per instance.
+ * Rate limiter percobaan login: batas global per menit untuk seluruh percobaan, batas per-email per
+ * jendela 15 menit, dan delay progresif per-email setelah kegagalan (reset saat sukses). In-memory,
+ * per instance.
+ *
+ * <p>IP klien TIDAK lagi menjadi kunci bucket mana pun: di balik reverse proxy, header {@code
+ * X-Forwarded-For} bisa dikendalikan penyerang sehingga kunci berbasis IP bisa dilewati dengan
+ * memutar header. IP hanya dipakai sebagai telemetri di log, bukan sebagai kunci keamanan.
  */
 @Component
 @ConfigurationProperties(prefix = "app.rate-limit")
@@ -33,12 +39,17 @@ public class LoginRateLimiter {
     private static final Duration EMAIL_WINDOW = Duration.ofMinutes(15);
 
     private boolean enabled = true;
-    private int ipRequestsPerMinute = 20;
+    private int globalRequestsPerMinute = 60;
     private int emailRequestsPerWindow = 5;
     private long delayBaseMs = 500;
     private long delayMaxMs = 8000;
 
-    private final Map<String, Bucket> ipBuckets = new ConcurrentHashMap<>();
+    /**
+     * Bucket global: satu instance untuk seluruh percobaan (bukan per-key). Sengaja non-final
+     * karena dibangun ulang saat {@link #setGlobalRequestsPerMinute(int)} dipanggil.
+     */
+    private volatile Bucket globalBucket = fixedWindowBucket(60, Duration.ofMinutes(1));
+
     private final Map<String, EmailState> emailStates = new ConcurrentHashMap<>();
 
     private static final class EmailState {
@@ -47,22 +58,22 @@ public class LoginRateLimiter {
         volatile int consecutiveFailures;
     }
 
-    public void assertAttemptAllowed(String clientIp, String email) {
-        assertAttemptAllowed(clientIp, email, "login");
+    /** Pemeriksaan percobaan login biasa (aksi default {@code login}). */
+    public void assertAttemptAllowed(String email) {
+        assertAttemptAllowedFor(email, "login");
     }
 
-    public void assertAttemptAllowed(String clientIp, String email, String action) {
+    /**
+     * Pemeriksaan percobaan masuk untuk aksi tertentu. Bucket global selalu dikonsumsi; bucket
+     * per-email hanya diperiksa bila email tersedia (login passkey tidak membawa email).
+     */
+    public void assertAttemptAllowedFor(@Nullable String email, String action) {
         if (!enabled) {
             return;
         }
-        Bucket ipBucket =
-                ipBuckets.computeIfAbsent(
-                        clientIp,
-                        key -> fixedWindowBucket(ipRequestsPerMinute, Duration.ofMinutes(1)));
-        if (!ipBucket.tryConsume(1)) {
-            log.warn("Rate limit IP (per menit): ip={}", clientIp);
-            throw ApiException.rateLimited(
-                    60, "Terlalu banyak percobaan dari jaringan ini. Coba lagi nanti.");
+        if (!globalBucket.tryConsume(1)) {
+            log.warn("Rate limit global (per menit): action={}", action);
+            throw ApiException.rateLimited(60, "Terlalu banyak percobaan masuk. Coba lagi nanti.");
         }
         if (email == null || email.isBlank()) {
             return;
@@ -161,8 +172,10 @@ public class LoginRateLimiter {
         this.enabled = enabled;
     }
 
-    public void setIpRequestsPerMinute(int ipRequestsPerMinute) {
-        this.ipRequestsPerMinute = ipRequestsPerMinute;
+    /** Mengatur kapasitas bucket global per menit; bucket dibangun ulang dengan nilai baru. */
+    public void setGlobalRequestsPerMinute(int globalRequestsPerMinute) {
+        this.globalRequestsPerMinute = globalRequestsPerMinute;
+        this.globalBucket = fixedWindowBucket(globalRequestsPerMinute, Duration.ofMinutes(1));
     }
 
     public void setEmailRequestsPerWindow(int emailRequestsPerWindow) {

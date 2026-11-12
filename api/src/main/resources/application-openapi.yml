@@ -33,7 +33,7 @@ app:
     languages: ind+eng
   rate-limit:
     enabled: false
-    ip-requests-per-minute: 20
+    global-requests-per-minute: 60
     email-requests-per-window: 5
     delay-base-ms: 500
     delay-max-ms: 8000

@@ -106,7 +106,7 @@ class AuthUnitTest {
                 .isInstanceOfSatisfying(
                         ApiException.class,
                         ex -> assertThat(ex.getMessage()).isEqualTo("Email atau password salah"));
-        verify(rateLimiter).assertAttemptAllowed(any(), org.mockito.ArgumentMatchers.eq(""));
+        verify(rateLimiter).assertAttemptAllowed(eq(""));
         verify(rateLimiter).recordFailure("");
     }
 
@@ -129,7 +129,7 @@ class AuthUnitTest {
     }
 
     @Test
-    void forwardedForUsesFirstClientIp() {
+    void ipForwardedHanyaDipakaiUntukLog() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("X-Forwarded-For", " 203.0.113.10, 10.0.0.1");
         request.addHeader("User-Agent", "JUnit");
@@ -145,11 +145,15 @@ class AuthUnitTest {
                                         new MockHttpServletResponse()))
                 .isInstanceOf(ApiException.class);
 
-        verify(rateLimiter).assertAttemptAllowed(request.getRemoteAddr(), "a@b.c");
+        // Limiter tidak lagi menerima IP: hanya email (bucket global + bucket per-email).
+        verify(rateLimiter).assertAttemptAllowed("a@b.c");
+        // IP tetap tercatat sebagai telemetri di log.
+        assertThat(logAppender.list)
+                .anyMatch(e -> e.getFormattedMessage().contains("ip=203.0.113.10"));
     }
 
     @Test
-    void realIpHeaderIsAcceptedWhenForwardedForIsAbsent() {
+    void ipRealIpHanyaDipakaiUntukLog() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("X-Real-IP", "203.0.113.20");
 
@@ -164,7 +168,9 @@ class AuthUnitTest {
                                         new MockHttpServletResponse()))
                 .isInstanceOf(ApiException.class);
 
-        verify(rateLimiter).assertAttemptAllowed(request.getRemoteAddr(), "a@b.c");
+        verify(rateLimiter).assertAttemptAllowed("a@b.c");
+        assertThat(logAppender.list)
+                .anyMatch(e -> e.getFormattedMessage().contains("ip=203.0.113.20"));
     }
 
     @Test
@@ -503,6 +509,9 @@ class AuthUnitTest {
                                         new MockHttpServletResponse()))
                 .isInstanceOf(ApiException.class);
 
-        verify(rateLimiter).assertAttemptAllowed("192.168.1.10", "a@b.c");
+        verify(rateLimiter).assertAttemptAllowed("a@b.c");
+        // Tanpa header proxy, IP telemetri jatuh ke alamat remote.
+        assertThat(logAppender.list)
+                .anyMatch(e -> e.getFormattedMessage().contains("ip=192.168.1.10"));
     }
 }

@@ -208,9 +208,10 @@ public class PasskeyService {
     public LoginResponse login(
             String body, HttpServletRequest request, HttpServletResponse response) {
         requireEnabled();
-        String ip = resolveClientIp(request);
+        // IP hanya telemetri: bukan kunci bucket rate limiter (header proxy bisa dipalsukan).
+        String ip = AuditLog.clientIp(request);
         log.info(AUTH_MARKER, "Passkey login attempt: ip={}", ip);
-        rateLimiter.assertAttemptAllowed(ip, null, "passkey-login");
+        rateLimiter.assertAttemptAllowedFor(null, "passkey-login");
 
         HttpSession session = request.getSession(false);
         String storedRequest =
@@ -361,22 +362,6 @@ public class PasskeyService {
             log.warn("Body assertion passkey tidak valid: {}", ex.getMessage());
             throw ApiException.badRequest("PASSKEY_INVALID", "Data passkey tidak valid");
         }
-    }
-
-    /**
-     * IP asli klien di belakang Caddy/Function Cloudflare; pola sama dengan
-     * {@code AuthService.resolveClientIp}.
-     */
-    private String resolveClientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isEmpty()) {
-            return forwarded.split(",")[0].trim();
-        }
-        String realIp = request.getHeader("X-Real-IP");
-        if (realIp != null && !realIp.isEmpty()) {
-            return realIp;
-        }
-        return request.getRemoteAddr();
     }
 
     static String maskEmail(String email) {

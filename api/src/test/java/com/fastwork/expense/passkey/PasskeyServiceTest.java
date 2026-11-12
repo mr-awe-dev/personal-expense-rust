@@ -213,39 +213,40 @@ class PasskeyServiceTest {
     }
 
     @Test
-    void loginResolvesClientIpFromForwardedHeaders() {
-        MockHttpServletRequest forwarded = new MockHttpServletRequest();
-        forwarded.addHeader("X-Forwarded-For", "1.2.3.4, 5.6.7.8");
+    void limiterPasskeyTidakDiberiIp() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("X-Forwarded-For", "1.2.3.4, 5.6.7.8");
         assertApiException(
-                () -> service.login("{}", forwarded, new MockHttpServletResponse()),
+                () -> service.login("{}", request, new MockHttpServletResponse()),
                 400,
                 "PASSKEY_INCOMPLETE");
-        verify(rateLimiter).assertAttemptAllowed("1.2.3.4", null, "passkey-login");
+        // Limiter hanya menerima aksi: tanpa email dan tanpa IP.
+        verify(rateLimiter).assertAttemptAllowedFor(null, "passkey-login");
+    }
 
-        MockHttpServletRequest realIp = new MockHttpServletRequest();
-        realIp.addHeader("X-Real-IP", "9.9.9.9");
-        assertApiException(
-                () -> service.login("{}", realIp, new MockHttpServletResponse()),
-                400,
-                "PASSKEY_INCOMPLETE");
-        verify(rateLimiter).assertAttemptAllowed("9.9.9.9", null, "passkey-login");
+    @Test
+    void ipForwardedHanyaDipakaiUntukLog() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("X-Forwarded-For", "1.2.3.4");
 
-        MockHttpServletRequest remote = new MockHttpServletRequest();
-        remote.setRemoteAddr("127.0.0.1");
-        assertApiException(
-                () -> service.login("{}", remote, new MockHttpServletResponse()),
-                400,
-                "PASSKEY_INCOMPLETE");
-        verify(rateLimiter).assertAttemptAllowed("127.0.0.1", null, "passkey-login");
+        Logger logger = (Logger) LoggerFactory.getLogger(PasskeyService.class);
+        ListAppender<ILoggingEvent> logAppender = new ListAppender<>();
+        logAppender.start();
+        logAppender.list.clear();
+        logger.addAppender(logAppender);
+        try {
+            assertApiException(
+                    () -> service.login("{}", request, new MockHttpServletResponse()),
+                    400,
+                    "PASSKEY_INCOMPLETE");
+        } finally {
+            logger.detachAppender(logAppender);
+            logAppender.stop();
+        }
 
-        // Header ada tetapi kosong, jatuh ke remoteAddr (bukan string kosong).
-        MockHttpServletRequest emptyForwarded = new MockHttpServletRequest();
-        emptyForwarded.addHeader("X-Forwarded-For", "");
-        emptyForwarded.addHeader("X-Real-IP", "");
-        assertApiException(
-                () -> service.login("{}", emptyForwarded, new MockHttpServletResponse()),
-                400,
-                "PASSKEY_INCOMPLETE");
+        // IP hanya telemetri di log; tidak pernah jadi kunci bucket.
+        assertThat(logAppender.list)
+                .anyMatch(e -> e.getFormattedMessage().contains("ip=1.2.3.4"));
     }
 
     @Test

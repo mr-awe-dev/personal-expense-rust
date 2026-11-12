@@ -26,7 +26,7 @@ import com.fastwork.expense.user.UserRepository;
 @SpringBootTest(
         properties = {
             "app.rate-limit.enabled=true",
-            "app.rate-limit.ip-requests-per-minute=50",
+            "app.rate-limit.global-requests-per-minute=50",
             "app.rate-limit.email-requests-per-window=5",
             "app.rate-limit.delay-base-ms=2000",
             "app.rate-limit.delay-max-ms=2000"

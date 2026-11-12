@@ -46,7 +46,8 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
-  forward-headers-strategy: framework
+  # Header proxy tidak dipercaya: IP klien hanya telemetri, bukan kunci keamanan.
+  forward-headers-strategy: none
   shutdown: graceful
   servlet:
     session:
@@ -106,7 +107,7 @@ app:
     from-name: ${EMAIL_FROM_NAME:Personal Expense}
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED}
-    ip-requests-per-minute: ${RATE_LIMIT_IP_PER_MINUTE}
+    global-requests-per-minute: ${RATE_LIMIT_GLOBAL_PER_MINUTE:60}
     email-requests-per-window: ${RATE_LIMIT_EMAIL_PER_WINDOW}
     delay-base-ms: ${RATE_LIMIT_DELAY_BASE_MS}
     delay-max-ms: ${RATE_LIMIT_DELAY_MAX_MS}

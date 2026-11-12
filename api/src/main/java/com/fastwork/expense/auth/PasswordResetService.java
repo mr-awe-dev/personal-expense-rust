@@ -69,7 +69,7 @@ public class PasswordResetService {
     @Transactional
     public void request(String email, String clientIp) {
         String normalized = UserService.normalizeEmail(email);
-        rateLimiter.assertAttemptAllowed(clientIp, normalized, "reset");
+        rateLimiter.assertAttemptAllowedFor(normalized, "reset-request");
         User user = userRepository.findByEmail(normalized).orElse(null);
         if (user == null) {
             log.info(
@@ -137,7 +137,7 @@ public class PasswordResetService {
     @Transactional
     public void consume(ResetPasswordRequest request, String clientIp) {
         String email = UserService.normalizeEmail(request.email());
-        rateLimiter.assertAttemptAllowed(clientIp, email, "reset");
+        rateLimiter.assertAttemptAllowedFor(email, "reset-consume");
         User user = userRepository.findByEmail(email).orElse(null);
         PasswordReset token =
                 user == null
@@ -149,7 +149,7 @@ public class PasswordResetService {
                                         Instant.now())
                                 .orElse(null);
         if (token == null) {
-            rateLimiter.recordFailure(email, "reset");
+            rateLimiter.recordFailure(email, "reset-consume");
             log.warn(
                     AUTH_MARKER,
                     "Reset rejected (invalid code): email={}, ip={}",
@@ -165,7 +165,7 @@ public class PasswordResetService {
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         userRepository.saveAndFlush(user);
         int sessions = invalidateSessions(email);
-        rateLimiter.recordSuccess(email, "reset");
+        rateLimiter.recordSuccess(email, "reset-consume");
         log.info(
                 AUTH_MARKER,
                 "Reset consumed: userId={}, email={}, ip={}, sessionsInvalidated={}",

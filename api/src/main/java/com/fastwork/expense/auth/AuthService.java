@@ -61,7 +61,7 @@ public class AuthService {
                 ipAddress,
                 userAgent);
 
-        rateLimiter.assertAttemptAllowed(httpRequest.getRemoteAddr(), email);
+        rateLimiter.assertAttemptAllowed(email);
 
         Authentication authentication;
         try {

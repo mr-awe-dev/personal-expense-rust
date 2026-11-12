@@ -17,6 +17,11 @@ export const onRequest = async (context: ProxyContext): Promise<Response> => {
   const headers = new Headers(request.headers)
   headers.delete('host')
 
+  // Header proxy dari penyerang (X-Forwarded-For milik browser) ditimpa, bukan diteruskan.
+  // Cloudflare yang menyetel CF-Connecting-IP, sehingga nilainya tidak bisa dikendalikan klien.
+  const clientIp = request.headers.get('CF-Connecting-IP')
+  headers.set('X-Forwarded-For', clientIp ?? 'unknown')
+
   const init: RequestInit = {
     method: request.method,
     headers,
