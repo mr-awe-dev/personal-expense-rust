@@ -3,21 +3,29 @@ package com.fastwork.expense.user;
 import java.time.ZoneId;
 import java.util.Locale;
 
+import org.slf4j.Marker;
+import org.slf4j.MarkerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fastwork.expense.auth.SessionInvalidator;
 import com.fastwork.expense.common.ApiException;
+import com.fastwork.expense.common.AuditLog;
 import com.fastwork.expense.common.UuidV7;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UserService {
 
     public static final int MIN_PASSWORD_LENGTH = 12;
+
+    /** Marker log khusus auth, konsisten dengan AuthService dan PasswordResetService. */
+    private static final Marker AUTH_MARKER = MarkerFactory.getMarker("AUTH");
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -41,7 +49,8 @@ public class UserService {
     /**
      * Mengganti password milik pengguna yang sedang masuk. Setelah hash baru tersimpan, seluruh
      * sesi lain milik pengguna ini ikut diakhiri; sesi yang sedang aktif dikecualikan agar pengguna
-     * tidak kehilangan aksesnya sendiri.
+     * tidak kehilangan aksesnya sendiri. Id sesi yang dikecualikan adalah id LAMA — pemanggil
+     * memutar id sesinya sendiri setelah method ini selesai.
      */
     @Transactional
     public void changePassword(
@@ -52,7 +61,13 @@ public class UserService {
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.saveAndFlush(user);
-        sessionInvalidator.invalidateOthers(user.getEmail(), currentSessionId);
+        int sessions = sessionInvalidator.invalidateOthers(user.getEmail(), currentSessionId);
+        log.info(
+                AUTH_MARKER,
+                "Password diganti: userId={}, email={}, sessionsInvalidated={}",
+                user.getId(),
+                AuditLog.maskEmail(user.getEmail()),
+                sessions);
     }
 
     @Transactional

@@ -195,11 +195,12 @@ class AuthFlowTest extends PostgresIntegrationTest {
     }
 
     /**
-     * Ganti password harus mengakhiri sesi milik perangkat lain, tapi sesi perangkat yang melakukan
-     * permintaan tetap hidup (pemilik tidak boleh kehilangan aksesnya sendiri).
+     * Ganti password harus: (1) mengakhiri sesi milik perangkat lain, (2) memutar id sesi perangkat
+     * yang meminta sehingga cookie lamanya ikut mati, (3) menjaga perangkat yang meminta tetap
+     * terautentikasi lewat cookie baru di response.
      */
     @Test
-    void gantiPasswordMengakhiriSessionLainTapiMenjagaSessionSendiri() throws Exception {
+    void gantiPasswordMengakhiriSessionLainDanMerotasiIdSesiPermintaan() throws Exception {
         Cookie perangkatLain = login("pemilik@example.com", PASSWORD, 200);
         Cookie perangkatIni = login("pemilik@example.com", PASSWORD, 200);
         // Id sesi pada cookie harus sama dengan SESSION_ID di SPRING_SESSION; kalau tidak,
@@ -207,24 +208,40 @@ class AuthFlowTest extends PostgresIntegrationTest {
         String primaryIdSendiri = primaryIdSesi(idSesiMentah(perangkatIni));
         assertThat(primaryIdSendiri).isNotNull();
 
-        mockMvc.perform(
-                        authorized(post("/api/v1/auth/change-password"), perangkatIni)
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(
-                                        json(
-                                                """
+        MvcResult hasil =
+                mockMvc.perform(
+                                authorized(post("/api/v1/auth/change-password"), perangkatIni)
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(
+                                                json(
+                                                        """
                     {"currentPassword":"%s","newPassword":"PasswordBaru12345"}"""
-                                                        .formatted(PASSWORD))))
-                .andExpect(status().isNoContent());
+                                                                .formatted(PASSWORD))))
+                        .andExpect(status().isNoContent())
+                        .andReturn();
 
+        // Response memuat cookie sesi baru: id sesi sudah dirotasi.
+        Cookie sesiBaru = sessionCookie(hasil);
+        assertThat(sesiBaru).isNotNull();
+        assertThat(sesiBaru.getValue()).isNotEqualTo(perangkatIni.getValue());
+
+        // Cookie lama perangkat ini tidak lagi otoritatif.
+        mockMvc.perform(get("/api/v1/me").cookie(perangkatIni))
+                .andExpect(status().isUnauthorized());
+        // Cookie baru dari response tetap sah: pengguna tidak logout karena ganti password.
+        mockMvc.perform(get("/api/v1/me").cookie(sesiBaru)).andExpect(status().isOk());
+        // Perangkat lain ikut mati.
         mockMvc.perform(get("/api/v1/me").cookie(perangkatLain))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/v1/me").cookie(perangkatIni)).andExpect(status().isOk());
+        // Password baru berlaku untuk login baru.
+        login("pemilik@example.com", "PasswordBaru12345", 200);
 
         // Baris sesi perangkat lain benar-benar dihapus dari database.
         assertThat(primaryIdSesi(idSesiMentah(perangkatLain))).isNull();
-        // Sesi sendiri tidak dihapus lalu dibuat ulang (primary id baris tetap sama).
-        assertThat(primaryIdSesi(idSesiMentah(perangkatIni))).isEqualTo(primaryIdSendiri);
+        // Baris sesi sendiri tidak dihapus lalu dibuat ulang: primary id tetap sama, hanya
+        // SESSION_ID yang berubah karena rotasi.
+        assertThat(primaryIdSesi(idSesiMentah(perangkatIni))).isNull();
+        assertThat(primaryIdSesi(idSesiMentah(sesiBaru))).isEqualTo(primaryIdSendiri);
     }
 
     @Test

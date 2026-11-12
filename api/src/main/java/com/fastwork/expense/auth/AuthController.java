@@ -2,6 +2,7 @@ package com.fastwork.expense.auth;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -46,18 +47,29 @@ public class AuthController {
         authService.logout(httpRequest, httpResponse);
     }
 
+    /**
+     * Ganti password milik pengguna yang sedang masuk. Sesi milik perangkat lain diakhiri di dalam
+     * {@link UserService#changePassword}; setelah itu id sesi perangkat ini dirotasi supaya cookie
+     * lama (yang bisa saja bocor) tidak lagi berlaku.
+     */
     @PostMapping("/change-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Ganti password milik pengguna yang sedang masuk")
     public void changePassword(
             @Valid @RequestBody ChangePasswordRequest request, HttpServletRequest httpRequest) {
+        HttpSession session = httpRequest.getSession(false);
         userService.changePassword(
                 currentUser.get(),
                 request.currentPassword(),
                 request.newPassword(),
-                httpRequest.getSession(false) == null
-                        ? null
-                        : httpRequest.getSession(false).getId());
+                session == null ? null : session.getId());
+        // Rotasi SETELAH sesi lain diakhiri. Pengecualian "keep" di dalam service memakai id
+        // sesi LAMA: saat itu kolom SESSION_ID di database masih menyimpan id lama, sehingga
+        // baris sesi perangkat ini tetap aman. Kalau urutannya dibalik, id lama tidak lagi
+        // cocok dengan baris mana pun dan sesi perangkat ini ikut terhapus.
+        if (session != null) {
+            httpRequest.changeSessionId();
+        }
     }
 
     @PostMapping("/forgot-password")
