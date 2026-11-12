@@ -200,6 +200,26 @@ class AuthFlowTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void loginMematahkanSesiLamaDanMenggantiIdSesi() throws Exception {
+        // Sesi pertama: sesi yang sudah ada sebelum login kedua.
+        Cookie sesiLama = login("pemilik@example.com", PASSWORD, 200);
+        assertThat(sesiLama).isNotNull();
+        String idLama = sesiLama.getValue();
+
+        // Login kedua sambil membawa cookie sesi lama: id sesi wajib dirotasi.
+        Cookie sesiBaru = login("pemilik@example.com", PASSWORD, 200, sesiLama);
+        assertThat(sesiBaru).isNotNull();
+        assertThat(sesiBaru.getValue()).isNotEqualTo(idLama);
+
+        // Sesi lama harus mati: cookie lama tidak lagi otoritatif (anti session fixation).
+        mockMvc.perform(get("/api/v1/me").cookie(sesiLama)).andExpect(status().isUnauthorized());
+        // Sesi hasil rotasi yang berlaku.
+        mockMvc.perform(get("/api/v1/me").cookie(sesiBaru))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(user.getEmail()));
+    }
+
+    @Test
     void csrfCookieIsIssuedToBrowser() throws Exception {
         mockMvc.perform(get("/api/v1/me"))
                 .andExpect(status().isUnauthorized())
@@ -216,16 +236,27 @@ class AuthFlowTest extends PostgresIntegrationTest {
     }
 
     private Cookie login(String email, String password, int expectedStatus) throws Exception {
-        MvcResult result =
-                mockMvc.perform(
-                                withCsrf(post("/api/v1/auth/login"))
-                                        .contentType(MediaType.APPLICATION_JSON)
-                                        .content(
-                                                json(
-                                                        """
+        return login(email, password, expectedStatus, null);
+    }
+
+    /**
+     * Login sambil membawa cookie sesi yang sudah ada — meniru penyerang yang sudah menanam cookie
+     * sesi sebelum pengguna login. Id sesi hasil login harus berbeda dan sesi lama harus mati.
+     */
+    private Cookie login(String email, String password, int expectedStatus, Cookie session)
+            throws Exception {
+        MockHttpServletRequestBuilder builder =
+                withCsrf(post("/api/v1/auth/login"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                json(
+                                        """
                         {"email":"%s","password":"%s"}"""
-                                                                .formatted(email, password))))
-                        .andReturn();
+                                                .formatted(email, password)));
+        if (session != null) {
+            builder.cookie(session);
+        }
+        MvcResult result = mockMvc.perform(builder).andReturn();
         assertThat(result.getResponse().getStatus()).isEqualTo(expectedStatus);
         return sessionCookie(result);
     }

@@ -22,7 +22,6 @@ import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -31,7 +30,9 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
 
+import com.fastwork.expense.DistinctIdSession;
 import com.fastwork.expense.common.ApiException;
+import com.fastwork.expense.common.AuditLog;
 import com.fastwork.expense.user.PetPrincipal;
 import com.fastwork.expense.user.PetUserDetailsService;
 import com.fastwork.expense.user.User;
@@ -59,6 +60,7 @@ class AuthUnitTest {
     void setUp() {
         authLogger = (Logger) LoggerFactory.getLogger(AuthService.class);
         logAppender.start();
+        logAppender.list.clear();
         authLogger.addAppender(logAppender);
     }
 
@@ -255,6 +257,8 @@ class AuthUnitTest {
         assertThat(result).isNotNull();
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isSameAs(authentication);
         assertThat(MDC.get("userId")).isEqualTo(userId.toString());
+        // Request tanpa sesi: login wajib membuat sesi baru.
+        assertThat(request.getSession(false)).isNotNull();
 
         verify(rateLimiter).recordSuccess("a@b.c");
         verify(securityContextRepository)
@@ -339,23 +343,31 @@ class AuthUnitTest {
                 .thenReturn(authentication);
         when(userDetailsService.userById(userId)).thenReturn(user);
 
+        DistinctIdSession session = new DistinctIdSession("sesi-awal-4f2c");
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setSession(new DistinctIdSession("sesi-rahasia-4f2c"));
+        request.setSession(session);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         LoginResponse result =
                 service.login(new LoginRequest("fresh@example.com", "password"), request, response);
 
         assertThat(result).isNotNull();
-        // Baris getRequest.getSession(true) membuat session pada login sukses.
-        assertThat(request.getSession(false)).isNotNull();
         String sessionId = request.getSession(false).getId();
         assertThat(sessionId).isNotBlank();
-        // Id sesi adalah kredensial bearer: tidak boleh muncul mentah di log.
+        assertThat(sessionId).isNotEqualTo(session.initialId());
+        // Yang dicetak harus sidik jari id sesi saat ini, persis 8 hex char.
+        assertThat(logAppender.list)
+                .anyMatch(
+                        e ->
+                                e.getFormattedMessage()
+                                        .contains(
+                                                "sessionFingerprint="
+                                                        + AuditLog.fingerprint(sessionId)));
+        // Id sesi adalah kredensial bearer: id sebelum maupun sesudah rotasi tidak boleh bocor.
         assertThat(logAppender.list)
                 .noneMatch(e -> e.getFormattedMessage().contains(sessionId));
         assertThat(logAppender.list)
-                .anyMatch(e -> e.getFormattedMessage().contains("sessionFingerprint="));
+                .noneMatch(e -> e.getFormattedMessage().contains(session.initialId()));
         assertThat(MDC.get("userId")).isEqualTo(userId.toString());
     }
 
@@ -471,32 +483,6 @@ class AuthUnitTest {
                                         request,
                                         new MockHttpServletResponse()))
                 .isInstanceOf(ApiException.class);
-    }
-
-    /**
-     * Sesi mock dengan id khas. Id bawaan {@code MockHttpSession} cuma angka pendek ("4"), dan
-     * angka itu bisa saja muncul di UUID/fingerprint pada log — assertion "id mentah tidak bocor"
-     * jadi tidak bermakna. Id khas membuat pemeriksaannya tegas.
-     */
-    private static final class DistinctIdSession extends MockHttpSession {
-
-        private String id;
-
-        private DistinctIdSession(String id) {
-            super();
-            this.id = id;
-        }
-
-        @Override
-        public String getId() {
-            return id;
-        }
-
-        @Override
-        public String changeSessionId() {
-            this.id = this.id + "-rotasi";
-            return this.id;
-        }
     }
 
     @Test

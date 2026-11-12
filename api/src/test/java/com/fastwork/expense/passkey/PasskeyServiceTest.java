@@ -24,11 +24,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.LoggerFactory;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.web.context.SecurityContextRepository;
 
+import com.fastwork.expense.DistinctIdSession;
 import com.fastwork.expense.auth.LoginRateLimiter;
 import com.fastwork.expense.common.ApiException;
+import com.fastwork.expense.common.AuditLog;
 import com.fastwork.expense.user.User;
 import com.fastwork.expense.user.UserRepository;
 import com.fastwork.expense.user.UserRole;
@@ -305,8 +306,9 @@ class PasskeyServiceTest {
 
         when(users.findByEmail(USER.getEmail())).thenReturn(Optional.of(USER));
 
+        DistinctIdSession session = new DistinctIdSession("sesi-awal-9a1b");
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setSession(new DistinctIdSession("sesi-rahasia-9a1b"));
+        request.setSession(session);
         AssertionRequest assertion =
                 realParty().startAssertion(StartAssertionOptions.builder().build());
         request.getSession(true).setAttribute("PASSKEY_ASSERTION_REQUEST", assertion.toJson());
@@ -314,6 +316,7 @@ class PasskeyServiceTest {
         Logger logger = (Logger) LoggerFactory.getLogger(PasskeyService.class);
         ListAppender<ILoggingEvent> logAppender = new ListAppender<>();
         logAppender.start();
+        logAppender.list.clear();
         logger.addAppender(logAppender);
         try {
             mocked.login(assertionBody(), request, new MockHttpServletResponse());
@@ -324,37 +327,20 @@ class PasskeyServiceTest {
 
         String sessionId = request.getSession(false).getId();
         assertThat(sessionId).isNotBlank();
-        // Id sesi adalah kredensial bearer: tidak boleh muncul mentah di log.
+        assertThat(sessionId).isNotEqualTo(session.initialId());
+        // Yang dicetak harus sidik jari id sesi saat ini, persis 8 hex char.
+        assertThat(logAppender.list)
+                .anyMatch(
+                        e ->
+                                e.getFormattedMessage()
+                                        .contains(
+                                                "sessionFingerprint="
+                                                        + AuditLog.fingerprint(sessionId)));
+        // Id sesi adalah kredensial bearer: id sebelum maupun sesudah rotasi tidak boleh bocor.
         assertThat(logAppender.list)
                 .noneMatch(e -> e.getFormattedMessage().contains(sessionId));
         assertThat(logAppender.list)
-                .anyMatch(e -> e.getFormattedMessage().contains("sessionFingerprint="));
-    }
-
-    /**
-     * Sesi mock dengan id khas. Id bawaan {@code MockHttpSession} cuma angka pendek ("4"), dan
-     * angka itu bisa saja muncul di UUID/fingerprint pada log — assertion "id mentah tidak bocor"
-     * jadi tidak bermakna. Id khas membuat pemeriksaannya tegas.
-     */
-    private static final class DistinctIdSession extends MockHttpSession {
-
-        private String id;
-
-        private DistinctIdSession(String id) {
-            super();
-            this.id = id;
-        }
-
-        @Override
-        public String getId() {
-            return id;
-        }
-
-        @Override
-        public String changeSessionId() {
-            this.id = this.id + "-rotasi";
-            return this.id;
-        }
+                .noneMatch(e -> e.getFormattedMessage().contains(session.initialId()));
     }
 
     @Test

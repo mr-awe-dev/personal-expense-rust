@@ -1,16 +1,12 @@
 package com.fastwork.expense.common;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
-
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * Format atribut audit untuk log: masking email (PII) dan resolusi IP klien di balik proxy
- * (Caddy/Docker memantulkan `X-Forwarded-For`/`X-Real-IP`). Dipakai bersama oleh log login,
- * reset password, dan rate limiter.
+ * Format atribut audit untuk log: masking email (PII), resolusi IP klien di balik proxy
+ * (Caddy/Docker memantulkan `X-Forwarded-For`/`X-Real-IP`), dan sidik jari satu-arah untuk
+ * korelasi log tanpa membocorkan id sesi. Dipakai bersama oleh log login, reset password, dan
+ * rate limiter.
  */
 public final class AuditLog {
 
@@ -55,12 +51,6 @@ public final class AuditLog {
         if (value == null || value.isEmpty()) {
             return "";
         }
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(value.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(hash).substring(0, 8);
-        } catch (NoSuchAlgorithmException ex) {
-            throw new IllegalStateException(ex);
-        }
+        return Sha256.hex(value).substring(0, 8);
     }
 }
