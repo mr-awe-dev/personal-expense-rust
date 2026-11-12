@@ -7,7 +7,6 @@ import java.util.Locale;
 
 import org.slf4j.Marker;
 import org.slf4j.MarkerFactory;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,11 +25,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Pemulihan password lewat OTP email: kode 8 digit diterbitkan oleh permintaan pengguna
- * ({@code POST /api/v1/auth/forgot-password}) dan dikirim ke email yang terdaftar, disimpan
- * sebagai SHA-256, lalu ditukar di halaman reset melalui {@code POST /api/v1/auth/reset-password}.
- * Sukses reset menghapus seluruh sesi aktif pengguna. Perintah CLI {@code issue-reset-code}
- * tetap dipertahankan sebagai jalur darurat bila kirim email tidak tersedia.
+ * Pemulihan password lewat OTP email: kode 8 digit diterbitkan oleh permintaan pengguna ({@code
+ * POST /api/v1/auth/forgot-password}) dan dikirim ke email yang terdaftar, disimpan sebagai
+ * SHA-256, lalu ditukar di halaman reset melalui {@code POST /api/v1/auth/reset-password}. Sukses
+ * reset menghapus seluruh sesi aktif pengguna. Perintah CLI {@code issue-reset-code} tetap
+ * dipertahankan sebagai jalur darurat bila kirim email tidak tersedia.
  */
 @Service
 @RequiredArgsConstructor
@@ -40,8 +39,8 @@ public class PasswordResetService {
     public static final Duration CODE_TTL = Duration.ofMinutes(30);
 
     /**
-     * OTP 8 digit numerik: rentang 10.000.000–99.999.999 (bukan modulo) supaya tiap digit
-     * seragam terdistribusi dari SecureRandom.
+     * OTP 8 digit numerik: rentang 10.000.000–99.999.999 (bukan modulo) supaya tiap digit seragam
+     * terdistribusi dari SecureRandom.
      */
     static final int OTP_MIN_INCLUSIVE = 10_000_000;
 
@@ -59,7 +58,7 @@ public class PasswordResetService {
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final LoginRateLimiter rateLimiter;
-    private final JdbcClient jdbcClient;
+    private final SessionInvalidator sessionInvalidator;
     private final EmailSender emailSender;
 
     /**
@@ -103,7 +102,9 @@ public class PasswordResetService {
         return issueForUser(user);
     }
 
-    /** Terbitkan kode baru untuk pengguna yang sudah pasti ada; menghapus kode lama lebih dahulu. */
+    /**
+     * Terbitkan kode baru untuk pengguna yang sudah pasti ada; menghapus kode lama lebih dahulu.
+     */
     private String issueForUser(User user) {
         resetRepository.deleteByUserId(user.getId());
         String code = String.valueOf(SECURE_RANDOM.nextInt(OTP_SPAN) + OTP_MIN_INCLUSIVE);
@@ -164,7 +165,7 @@ public class PasswordResetService {
         resetRepository.deleteByUserIdAndIdNot(user.getId(), token.getId());
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         userRepository.saveAndFlush(user);
-        int sessions = invalidateSessions(email);
+        int sessions = sessionInvalidator.invalidateAll(email);
         rateLimiter.recordSuccess(email, "reset-consume");
         log.info(
                 AUTH_MARKER,
@@ -173,13 +174,6 @@ public class PasswordResetService {
                 AuditLog.maskEmail(email),
                 clientIp,
                 sessions);
-    }
-
-    private int invalidateSessions(String email) {
-        return jdbcClient
-                .sql("delete from SPRING_SESSION where PRINCIPAL_NAME = :principal")
-                .param("principal", email)
-                .update();
     }
 
     static String sha256Hex(String value) {

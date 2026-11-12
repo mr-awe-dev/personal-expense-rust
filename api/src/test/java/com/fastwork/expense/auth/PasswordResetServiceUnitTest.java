@@ -10,7 +10,6 @@ import static org.mockito.Mockito.when;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.fastwork.expense.common.ApiException;
@@ -33,7 +32,7 @@ class PasswordResetServiceUnitTest {
                 mock(UserService.class),
                 mock(PasswordEncoder.class),
                 rateLimiter,
-                mock(JdbcClient.class),
+                mock(SessionInvalidator.class),
                 mock(EmailSender.class));
     }
 
@@ -92,7 +91,9 @@ class PasswordResetServiceUnitTest {
                         () ->
                                 service.consume(
                                         new ResetPasswordRequest(
-                                                "pelaku@contoh.com", "12345678", "password-baru-12345"),
+                                                "pelaku@contoh.com",
+                                                "12345678",
+                                                "password-baru-12345"),
                                         "203.0.113.9"))
                 .isInstanceOf(ApiException.class);
         verify(rateLimiter).assertAttemptAllowedFor("pelaku@contoh.com", "reset-consume");

@@ -49,9 +49,15 @@ public class AuthController {
     @PostMapping("/change-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Ganti password milik pengguna yang sedang masuk")
-    public void changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+    public void changePassword(
+            @Valid @RequestBody ChangePasswordRequest request, HttpServletRequest httpRequest) {
         userService.changePassword(
-                currentUser.get(), request.currentPassword(), request.newPassword());
+                currentUser.get(),
+                request.currentPassword(),
+                request.newPassword(),
+                httpRequest.getSession(false) == null
+                        ? null
+                        : httpRequest.getSession(false).getId());
     }
 
     @PostMapping("/forgot-password")
@@ -59,7 +65,7 @@ public class AuthController {
     @Operation(
             summary =
                     "Kirim OTP pemulihan password ke email yang terdaftar"
-                    + " (jawaban sama untuk email tak dikenal)")
+                            + " (jawaban sama untuk email tak dikenal)")
     public void forgotPassword(
             @Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest httpRequest) {
         passwordResetService.request(request.email(), AuditLog.clientIp(httpRequest));

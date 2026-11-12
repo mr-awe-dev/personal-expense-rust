@@ -8,6 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
 import jakarta.servlet.http.Cookie;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -41,6 +45,7 @@ class AuthFlowTest extends PostgresIntegrationTest {
     @Autowired private ObjectMapper objectMapper;
     @Autowired private UserRepository userRepository;
     @Autowired private UserService userService;
+    @Autowired private JdbcClient jdbcClient;
 
     private User user;
 
@@ -189,6 +194,39 @@ class AuthFlowTest extends PostgresIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    /**
+     * Ganti password harus mengakhiri sesi milik perangkat lain, tapi sesi perangkat yang melakukan
+     * permintaan tetap hidup (pemilik tidak boleh kehilangan aksesnya sendiri).
+     */
+    @Test
+    void gantiPasswordMengakhiriSessionLainTapiMenjagaSessionSendiri() throws Exception {
+        Cookie perangkatLain = login("pemilik@example.com", PASSWORD, 200);
+        Cookie perangkatIni = login("pemilik@example.com", PASSWORD, 200);
+        // Id sesi pada cookie harus sama dengan SESSION_ID di SPRING_SESSION; kalau tidak,
+        // pengecualian "keep" tidak akan pernah bekerja.
+        String primaryIdSendiri = primaryIdSesi(idSesiMentah(perangkatIni));
+        assertThat(primaryIdSendiri).isNotNull();
+
+        mockMvc.perform(
+                        authorized(post("/api/v1/auth/change-password"), perangkatIni)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        json(
+                                                """
+                    {"currentPassword":"%s","newPassword":"PasswordBaru12345"}"""
+                                                        .formatted(PASSWORD))))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/me").cookie(perangkatLain))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/me").cookie(perangkatIni)).andExpect(status().isOk());
+
+        // Baris sesi perangkat lain benar-benar dihapus dari database.
+        assertThat(primaryIdSesi(idSesiMentah(perangkatLain))).isNull();
+        // Sesi sendiri tidak dihapus lalu dibuat ulang (primary id baris tetap sama).
+        assertThat(primaryIdSesi(idSesiMentah(perangkatIni))).isEqualTo(primaryIdSendiri);
+    }
+
     @Test
     void logoutInvalidatesSession() throws Exception {
         Cookie session = login("pemilik@example.com", PASSWORD, 200);
@@ -290,6 +328,25 @@ class AuthFlowTest extends PostgresIntegrationTest {
             }
         }
         return null;
+    }
+
+    /** Primary key baris SPRING_SESSION untuk id sesi tertentu, null bila baris tidak ada. */
+    private String primaryIdSesi(String sessionId) {
+        return jdbcClient
+                .sql("select PRIMARY_ID from SPRING_SESSION where SESSION_ID = :sessionId")
+                .param("sessionId", sessionId)
+                .query(String.class)
+                .optional()
+                .orElse(null);
+    }
+
+    /**
+     * Id sesi mentah. Nilai cookie PET_SESSION adalah Base64 dari id sesi (DefaultCookieSerializer
+     * Spring Session memakai Base64 secara default), sedangkan kolom SESSION_ID menyimpan id
+     * mentahnya; HttpSession.getId() juga mengembalikan id mentah itu.
+     */
+    private String idSesiMentah(Cookie session) {
+        return new String(Base64.getDecoder().decode(session.getValue()), StandardCharsets.UTF_8);
     }
 
     private String json(String raw) throws Exception {

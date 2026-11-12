@@ -7,6 +7,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fastwork.expense.auth.SessionInvalidator;
 import com.fastwork.expense.common.ApiException;
 import com.fastwork.expense.common.UuidV7;
 
@@ -20,6 +21,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final SessionInvalidator sessionInvalidator;
 
     @Transactional
     public User createUser(String email, String rawPassword) {
@@ -36,14 +38,21 @@ public class UserService {
                         UserRole.OWNER));
     }
 
+    /**
+     * Mengganti password milik pengguna yang sedang masuk. Setelah hash baru tersimpan, seluruh
+     * sesi lain milik pengguna ini ikut diakhiri; sesi yang sedang aktif dikecualikan agar pengguna
+     * tidak kehilangan aksesnya sendiri.
+     */
     @Transactional
-    public void changePassword(User user, String currentPassword, String newPassword) {
+    public void changePassword(
+            User user, String currentPassword, String newPassword, String currentSessionId) {
         validatePassword(newPassword);
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             throw ApiException.badRequest("INVALID_CREDENTIALS", "Password lama salah");
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.saveAndFlush(user);
+        sessionInvalidator.invalidateOthers(user.getEmail(), currentSessionId);
     }
 
     @Transactional

@@ -3,7 +3,9 @@ package com.fastwork.expense.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -20,6 +22,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.fastwork.expense.auth.SessionInvalidator;
 import com.fastwork.expense.common.ApiException;
 
 /** Unit test murni untuk kelas-kelas paket user: util statis, profil, dan principal. */
@@ -75,7 +78,9 @@ class UserUnitTest {
     void updateProfileBranchesApplyOnlyNonNullFields() {
         UserRepository repository = mock(UserRepository.class);
         when(repository.saveAndFlush(any(User.class))).thenAnswer(call -> call.getArgument(0));
-        UserService service = new UserService(repository, mock(PasswordEncoder.class));
+        UserService service =
+                new UserService(
+                        repository, mock(PasswordEncoder.class), mock(SessionInvalidator.class));
         User user = new User(UUID.randomUUID(), "a@b.c", "hash", UserRole.OWNER);
 
         service.updateProfile(user, null, null, null);
@@ -97,13 +102,58 @@ class UserUnitTest {
         UserRepository repository = mock(UserRepository.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
         when(encoder.encode("baru-dua-belas-x")).thenReturn("HASH-BARU");
-        UserService service = new UserService(repository, encoder);
+        UserService service = new UserService(repository, encoder, mock(SessionInvalidator.class));
         User user = new User(UUID.randomUUID(), "a@b.c", "lama", UserRole.OWNER);
 
         service.setPassword(user, "baru-dua-belas-x");
 
         assertThat(user.getPasswordHash()).isEqualTo("HASH-BARU");
         verify(repository).saveAndFlush(user);
+    }
+
+    /**
+     * Ganti password harus mengakhiri sesi milik perangkat lain, tapi sesi perangkat yang sedang
+     * mengganti password dikecualikan (id sesi diteruskan ke invalidator).
+     */
+    @Test
+    void changePasswordMengakhiriSesiLainTapiMenjagaSesiSendiri() {
+        UserRepository repository = mock(UserRepository.class);
+        PasswordEncoder encoder = mock(PasswordEncoder.class);
+        SessionInvalidator sessionInvalidator = mock(SessionInvalidator.class);
+        when(encoder.matches("lama-dua-belas-x", "hash-lama")).thenReturn(true);
+        when(encoder.encode("baru-dua-belas-x")).thenReturn("HASH-BARU");
+        UserService service = new UserService(repository, encoder, sessionInvalidator);
+        User user = new User(UUID.randomUUID(), "a@b.c", "hash-lama", UserRole.OWNER);
+
+        service.changePassword(user, "lama-dua-belas-x", "baru-dua-belas-x", "sesi-sekarang");
+
+        assertThat(user.getPasswordHash()).isEqualTo("HASH-BARU");
+        verify(repository).saveAndFlush(user);
+        verify(sessionInvalidator).invalidateOthers("a@b.c", "sesi-sekarang");
+    }
+
+    /** Password lama salah: tidak ada hash baru, tidak ada sesi yang diakhiri. */
+    @Test
+    void changePasswordMenolakPasswordLamaSalah() {
+        UserRepository repository = mock(UserRepository.class);
+        PasswordEncoder encoder = mock(PasswordEncoder.class);
+        SessionInvalidator sessionInvalidator = mock(SessionInvalidator.class);
+        UserService service = new UserService(repository, encoder, sessionInvalidator);
+        User user = new User(UUID.randomUUID(), "a@b.c", "hash-lama", UserRole.OWNER);
+
+        assertThatThrownBy(
+                        () ->
+                                service.changePassword(
+                                        user,
+                                        "salah-sekali-x",
+                                        "baru-dua-belas-x",
+                                        "sesi-sekarang"))
+                .isInstanceOfSatisfying(
+                        ApiException.class,
+                        ex -> assertThat(ex.code()).isEqualTo("INVALID_CREDENTIALS"));
+
+        assertThat(user.getPasswordHash()).isEqualTo("hash-lama");
+        verify(sessionInvalidator, never()).invalidateOthers(anyString(), any());
     }
 
     @Test
