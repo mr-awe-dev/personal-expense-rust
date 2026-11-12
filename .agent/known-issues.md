@@ -294,6 +294,52 @@ gagalnya request ke `localhost`/`[::1]`.
   path, never bare from inside `api/`). Do not commit or push inside `api/`; do not delete
   `api/.git` without asking the user (it belongs to their deploy tooling).
 
+### KRITIS: repo `api/` itu publik dan sudah membocorkan `.env` (ditemukan 2026-11-12)
+
+Audit keamanan API (2026-11-12) menemukan kondisi berikut di repo nested `api/`:
+
+- `origin` = `https://github.com/mr-awe-dev/personal-expense-api.git` — **PUBLIC**
+  (`gh repo view` → `"visibility":"PUBLIC"`), berbeda dari repo induk `personal-expense` yang
+  **PRIVATE**. 889 file ter-track, tanpa `.gitignore` sama sekali.
+- `.env` **ter-track dan sudah ter-push** ke `origin/main` (`git ls-tree -r origin/main` memuat
+  `.env`). Isinya memuat kredensial DB Neon yang nyata (`DB_HOST`, `DB_USER`, `DB_PASSWORD` —
+  nilainya konkret, bukan placeholder). Nilai tidak boleh disalin ke dokumen mana pun.
+- `target/` **ter-track** (679 file): termasuk `target/personal-expense-api-0.0.1-SNAPSHOT.jar`
+  (±100 MB) dan `target/site/jacoco/**/*.html` yang memuat **kode sumber penuh** sebagai HTML.
+- Risiko: siapa pun bisa membaca kredensial DB produksi dari GitHub dan mengunduh source code.
+
+Tindakan yang diperlukan (owner, manual — bukan lewat agent):
+
+1. **Rotasi password DB di Neon** — BELUM SELESAI, wajib. Nilai lama masih hidup di riwayat lama.
+2. ~~Tambah `api/.gitignore` dan keluarkan `.env` + `target/` dari index repo nested~~ — SELESAI
+   2026-11-12 (lihat paragraf "Remediasi 2026-11-12" di bawah).
+3. **Privatisasi repo nested** — BELUM SELESAI, wajib (butuh akun owner/admin; token mesin ini
+   `yand06` hanya punya `push`). Sampai itu dilakukan, riwayat lama tetap publik.
+4. Terapkan `BFG`/`filter-repo` bila riwayat lama tetap tersimpan di cache/clone publik.
+
+Catatan: `api/.env` **aman di repo induk** (root `.gitignore:12` mengabaikan `.env`; sejak
+`api/.gitignore` dibuat, `git check-ignore -v api/.env` → `api/.gitignore:1`). Yang bocor hanya
+repo nested.
+
+**Remediasi 2026-11-12 (Task 1, dikerjakan agent):** `api/.gitignore` dibuat (`.env`, `target/`,
+`*.log`, `!.mvn/`, `!.mvn/wrapper/`), lalu `.env` + `target/` (679 file) dikeluarkan dari index repo
+nested via `git rm -r --cached` dan di-commit (`fa4af32`, sudah di-push: `47b1a80..fa4af32 main ->
+main`). Tree `origin/main` kini 210 file — diverifikasi **tanpa** `.env`, `.jar`, maupun `target/`
+(cek silang lewat GitHub API `git/trees/main?recursive=1`). File **tetap ada di disk** (`api/.env`,
+`api/target/`) karena penghapusan hanya di index; build lokal tetap membaca `api/.env`.
+
+**Dua hal masih tersisa dan wajib oleh owner:**
+
+1. **Privatisasi repo belum berhasil.** `gh repo edit mr-awe-dev/personal-expense-api --visibility
+   private` → HTTP 404 (setelah flag wajib `--accept-visibility-change-consequences` ditambahkan).
+   Penyebab: token `yand06` (akun yang terautentikasi di mesin ini) punya izin `push` tapi **bukan
+   `admin`** pada repo milik `mr-awe-dev` (`permissions.admin=false`). Repo masih **PUBLIC** →
+   owner harus privatisasi manual (Settings → Danger Zone → Change visibility, atau `gh repo edit`
+   dengan akun owner).
+2. **Rotasi password DB di Neon tetap WAJIB.** Nilai lama masih ada di riwayat commit lama; push ini
+   hanya membersihkan tree saat ini, tidak menyapu history. Bila history tetap terindeks publik,
+   pertimbangkan `git filter-repo`/BFG atau hapus & buat ulang repo (keduanya butuh akses owner).
+
 ## Known limitations of the redesigned login page (2026-11-11)
 
 Ditemukan saat final review; sengaja tidak diubah di batch revisi login (di luar scope / konsisten
