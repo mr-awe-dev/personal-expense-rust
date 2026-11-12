@@ -1,5 +1,10 @@
 package com.fastwork.expense.common;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
@@ -40,5 +45,22 @@ public final class AuditLog {
             return realIp;
         }
         return request.getRemoteAddr();
+    }
+
+    /**
+     * Sidik jari satu-arah untuk korelasi log tanpa bocor kredensial: 8 hex char pertama dari
+     * SHA-256 nilai asal. Nilai balik tidak dapat dibalik ke session id.
+     */
+    public static String fingerprint(String value) {
+        if (value == null || value.isEmpty()) {
+            return "";
+        }
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash).substring(0, 8);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 }

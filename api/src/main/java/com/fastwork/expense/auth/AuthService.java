@@ -95,6 +95,9 @@ public class AuthService {
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         httpRequest.getSession(true);
+        // Rotasi id sesi: login manual (bukan lewat AuthenticationFilter) tidak memicu
+        // sessionFixation() Spring, jadi id sesi wajib diganti sendiri di sini.
+        httpRequest.changeSessionId();
         securityContextRepository.saveContext(context, httpRequest, httpResponse);
 
         PetPrincipal principal = (PetPrincipal) authentication.getPrincipal();
@@ -108,13 +111,14 @@ public class AuthService {
         // Sesudah getSession(true) di atas, session dipastikan sudah ada.
         String sessionId = httpRequest.getSession(false).getId();
 
+        // Id sesi adalah kredensial bearer: jangan pernah ditulis mentah ke log.
         log.info(
                 LOGIN_SUCCESS_MARKER,
-                "Login successful: userId={}, email={}, ip={}, sessionId={}",
+                "Login successful: userId={}, email={}, ip={}, sessionFingerprint={}",
                 user.getId(),
                 AuditLog.maskEmail(email),
                 ipAddress,
-                sessionId);
+                AuditLog.fingerprint(sessionId));
 
         return new LoginResponse(MeResponse.from(user));
     }

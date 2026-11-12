@@ -8,6 +8,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -18,8 +21,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.web.context.SecurityContextRepository;
 
 import com.fastwork.expense.auth.LoginRateLimiter;
@@ -286,6 +291,70 @@ class PasskeyServiceTest {
                 () -> mocked.login(assertionBody(), assertionSession(), new MockHttpServletResponse()),
                 401,
                 "UNAUTHORIZED");
+    }
+
+    @Test
+    void loginSuccessLogsFingerprintInsteadOfRawSessionId() throws Exception {
+        RelyingParty party = mock(RelyingParty.class);
+        AssertionResult result = mock(AssertionResult.class);
+        when(result.isSuccess()).thenReturn(true);
+        when(result.getUsername()).thenReturn(USER.getEmail());
+        when(result.getCredentialId()).thenReturn(new ByteArray(new byte[] {1, 2, 3}));
+        when(party.finishAssertion(any())).thenReturn(result);
+        PasskeyService mocked = serviceUsing(party);
+
+        when(users.findByEmail(USER.getEmail())).thenReturn(Optional.of(USER));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setSession(new DistinctIdSession("sesi-rahasia-9a1b"));
+        AssertionRequest assertion =
+                realParty().startAssertion(StartAssertionOptions.builder().build());
+        request.getSession(true).setAttribute("PASSKEY_ASSERTION_REQUEST", assertion.toJson());
+
+        Logger logger = (Logger) LoggerFactory.getLogger(PasskeyService.class);
+        ListAppender<ILoggingEvent> logAppender = new ListAppender<>();
+        logAppender.start();
+        logger.addAppender(logAppender);
+        try {
+            mocked.login(assertionBody(), request, new MockHttpServletResponse());
+        } finally {
+            logger.detachAppender(logAppender);
+            logAppender.stop();
+        }
+
+        String sessionId = request.getSession(false).getId();
+        assertThat(sessionId).isNotBlank();
+        // Id sesi adalah kredensial bearer: tidak boleh muncul mentah di log.
+        assertThat(logAppender.list)
+                .noneMatch(e -> e.getFormattedMessage().contains(sessionId));
+        assertThat(logAppender.list)
+                .anyMatch(e -> e.getFormattedMessage().contains("sessionFingerprint="));
+    }
+
+    /**
+     * Sesi mock dengan id khas. Id bawaan {@code MockHttpSession} cuma angka pendek ("4"), dan
+     * angka itu bisa saja muncul di UUID/fingerprint pada log — assertion "id mentah tidak bocor"
+     * jadi tidak bermakna. Id khas membuat pemeriksaannya tegas.
+     */
+    private static final class DistinctIdSession extends MockHttpSession {
+
+        private String id;
+
+        private DistinctIdSession(String id) {
+            super();
+            this.id = id;
+        }
+
+        @Override
+        public String getId() {
+            return id;
+        }
+
+        @Override
+        public String changeSessionId() {
+            this.id = this.id + "-rotasi";
+            return this.id;
+        }
     }
 
     @Test

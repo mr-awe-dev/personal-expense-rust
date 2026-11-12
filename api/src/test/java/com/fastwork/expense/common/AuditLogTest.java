@@ -49,6 +49,17 @@ class AuditLogTest {
     }
 
     @Test
+    void fingerprintMenghasilkanDelapanHexDanTidakMengandungNilaiAwal() {
+        String id = "session-id-rahasia";
+        String fingerprint = AuditLog.fingerprint(id);
+        assertThat(fingerprint).hasSize(8).matches("[0-9a-f]{8}");
+        assertThat(fingerprint).doesNotContain(id);
+        assertThat(AuditLog.fingerprint(id)).isEqualTo(fingerprint);
+        assertThat(AuditLog.fingerprint(null)).isEmpty();
+        assertThat(AuditLog.fingerprint("")).isEmpty();
+    }
+
+    @Test
     void clientIpHeaderKosongDiabaikan() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("X-Forwarded-For", "   ");

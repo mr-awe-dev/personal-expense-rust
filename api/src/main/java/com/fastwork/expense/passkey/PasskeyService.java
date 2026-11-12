@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.fastwork.expense.auth.LoginRateLimiter;
 import com.fastwork.expense.auth.LoginResponse;
 import com.fastwork.expense.common.ApiException;
+import com.fastwork.expense.common.AuditLog;
 import com.fastwork.expense.common.UuidV7;
 import com.fastwork.expense.user.MeResponse;
 import com.fastwork.expense.user.PetPrincipal;
@@ -276,13 +277,14 @@ public class PasskeyService {
         establishSession(user, request, response);
         MDC.put("userId", String.valueOf(user.getId()));
 
+        // Id sesi adalah kredensial bearer: jangan pernah ditulis mentah ke log.
         log.info(
                 LOGIN_SUCCESS_MARKER,
-                "Login successful via passkey: userId={}, email={}, ip={}, sessionId={}",
+                "Login successful via passkey: userId={}, email={}, ip={}, sessionFingerprint={}",
                 user.getId(),
                 maskEmail(user.getEmail()),
                 ip,
-                request.getSession(false).getId());
+                AuditLog.fingerprint(request.getSession(false).getId()));
 
         return new LoginResponse(MeResponse.from(user));
     }

@@ -8,14 +8,21 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.time.Instant;
 import java.util.UUID;
 
 import org.jboss.logging.MDC;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.slf4j.LoggerFactory;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -43,6 +50,23 @@ class AuthUnitTest {
                     userDetailsService,
                     securityContextRepository,
                     rateLimiter);
+
+    private final ListAppender<ILoggingEvent> logAppender = new ListAppender<>();
+
+    private Logger authLogger;
+
+    @BeforeEach
+    void setUp() {
+        authLogger = (Logger) LoggerFactory.getLogger(AuthService.class);
+        logAppender.start();
+        authLogger.addAppender(logAppender);
+    }
+
+    @AfterEach
+    void tearDown() {
+        authLogger.detachAppender(logAppender);
+        logAppender.stop();
+    }
 
     @Test
     void disabledAccountReportsDedicatedMessage() {
@@ -271,7 +295,7 @@ class AuthUnitTest {
     }
 
     @Test
-    void loginSuccessWithFreshRequestLogsPlaceholderSessionId() {
+    void loginMemutarIdSesiSebelumMenyimpanContext() {
         UUID userId = UUID.randomUUID();
 
         PetPrincipal principal = mock(PetPrincipal.class);
@@ -288,6 +312,35 @@ class AuthUnitTest {
         when(userDetailsService.userById(userId)).thenReturn(user);
 
         MockHttpServletRequest request = new MockHttpServletRequest();
+        request.getSession(true);
+        String idSebelum = request.getSession(false).getId();
+
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        service.login(new LoginRequest("admin@example.com", "password"), request, response);
+
+        assertThat(request.getSession(false).getId()).isNotEqualTo(idSebelum);
+    }
+
+    @Test
+    void loginSuccessLogsFingerprintInsteadOfRawSessionId() {
+        UUID userId = UUID.randomUUID();
+
+        PetPrincipal principal = mock(PetPrincipal.class);
+        when(principal.getId()).thenReturn(userId);
+
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getPrincipal()).thenReturn(principal);
+
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(userId);
+
+        when(authenticationManager.authenticate(any(Authentication.class)))
+                .thenReturn(authentication);
+        when(userDetailsService.userById(userId)).thenReturn(user);
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setSession(new DistinctIdSession("sesi-rahasia-4f2c"));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         LoginResponse result =
@@ -296,7 +349,13 @@ class AuthUnitTest {
         assertThat(result).isNotNull();
         // Baris getRequest.getSession(true) membuat session pada login sukses.
         assertThat(request.getSession(false)).isNotNull();
-        assertThat(request.getSession(false).getId()).isNotBlank();
+        String sessionId = request.getSession(false).getId();
+        assertThat(sessionId).isNotBlank();
+        // Id sesi adalah kredensial bearer: tidak boleh muncul mentah di log.
+        assertThat(logAppender.list)
+                .noneMatch(e -> e.getFormattedMessage().contains(sessionId));
+        assertThat(logAppender.list)
+                .anyMatch(e -> e.getFormattedMessage().contains("sessionFingerprint="));
         assertThat(MDC.get("userId")).isEqualTo(userId.toString());
     }
 
@@ -412,6 +471,32 @@ class AuthUnitTest {
                                         request,
                                         new MockHttpServletResponse()))
                 .isInstanceOf(ApiException.class);
+    }
+
+    /**
+     * Sesi mock dengan id khas. Id bawaan {@code MockHttpSession} cuma angka pendek ("4"), dan
+     * angka itu bisa saja muncul di UUID/fingerprint pada log — assertion "id mentah tidak bocor"
+     * jadi tidak bermakna. Id khas membuat pemeriksaannya tegas.
+     */
+    private static final class DistinctIdSession extends MockHttpSession {
+
+        private String id;
+
+        private DistinctIdSession(String id) {
+            super();
+            this.id = id;
+        }
+
+        @Override
+        public String getId() {
+            return id;
+        }
+
+        @Override
+        public String changeSessionId() {
+            this.id = this.id + "-rotasi";
+            return this.id;
+        }
     }
 
     @Test
