@@ -4,4 +4,7 @@ package com.fastwork.expense.email;
 public interface EmailSender {
 
     void send(EmailMessage message);
+
+    /** true bila Environment ini bisa mengirim email. */
+    boolean isAvailable();
 }

@@ -3,7 +3,9 @@ package com.fastwork.expense.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -33,7 +35,14 @@ class PasswordResetServiceUnitTest {
                 mock(PasswordEncoder.class),
                 rateLimiter,
                 mock(SessionInvalidator.class),
-                mock(EmailSender.class));
+                emailSender(true));
+    }
+
+    /** Mock EmailSender dengan status ketersediaan yang dikehendaki tes. */
+    private static EmailSender emailSender(boolean available) {
+        EmailSender sender = mock(EmailSender.class);
+        given(sender.isAvailable()).willReturn(Boolean.valueOf(available));
+        return sender;
     }
 
     @Test
@@ -98,5 +107,35 @@ class PasswordResetServiceUnitTest {
                 .isInstanceOf(ApiException.class);
         verify(rateLimiter).assertAttemptAllowedFor("pelaku@contoh.com", "reset-consume");
         verify(rateLimiter).recordFailure("pelaku@contoh.com", "reset-consume");
+    }
+
+    /**
+     * Saat fitur email mati, permintaan ditolak 503 tanpa menyentuh limiter dan tanpa lookup
+     * pengguna — jawaban sama untuk email terdaftar maupun tidak, dan kuota limiter tidak terbakar
+     * oleh permintaan yang memang tidak bisa dilayani.
+     */
+    @Test
+    void requestSaatEmailMatiDitolak503TanpaMembakarLimiter() {
+        LoginRateLimiter rateLimiter = mock(LoginRateLimiter.class);
+        UserRepository userRepository = mock(UserRepository.class);
+        PasswordResetService service =
+                new PasswordResetService(
+                        mock(PasswordResetRepository.class),
+                        userRepository,
+                        mock(UserService.class),
+                        mock(PasswordEncoder.class),
+                        rateLimiter,
+                        mock(SessionInvalidator.class),
+                        emailSender(false));
+
+        assertThatThrownBy(() -> service.request("pelaku@contoh.com", "203.0.113.9"))
+                .isInstanceOfSatisfying(
+                        ApiException.class,
+                        ex -> {
+                            assertThat(ex.code()).isEqualTo("SERVICE_UNAVAILABLE");
+                            assertThat(ex.getMessage()).contains("belum diaktifkan");
+                        });
+        verify(rateLimiter, never()).assertAttemptAllowedFor(any(), any());
+        verify(userRepository, never()).findByEmail(any());
     }
 }

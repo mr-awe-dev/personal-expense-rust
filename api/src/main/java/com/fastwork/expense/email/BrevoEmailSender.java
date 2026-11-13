@@ -14,9 +14,9 @@ import com.fastwork.expense.common.ApiException;
 import com.fastwork.expense.common.AuditLog;
 
 /**
- * Pengirim email lewat REST API Brevo {@code POST /v3/smtp/email}. Dibuat hanya bila
- * {@code app.email.enabled=true} — lihat {@code EmailConfig}. Kunci API tidak pernah di-log dan
- * gagal kirim dipetakan ke 503 agar antarmuka reset bisa menampilkan pesan yang jelas.
+ * Pengirim email lewat REST API Brevo {@code POST /v3/smtp/email}. Dibuat hanya bila {@code
+ * app.email.enabled=true} — lihat {@code EmailConfig}. Kunci API tidak pernah di-log dan gagal
+ * kirim dipetakan ke 503 agar antarmuka reset bisa menampilkan pesan yang jelas.
  */
 public class BrevoEmailSender implements EmailSender {
 
@@ -28,10 +28,10 @@ public class BrevoEmailSender implements EmailSender {
     private final String from;
     private final String fromName;
 
-    public BrevoEmailSender(RestClient.Builder builder, String apiKey, String from, String fromName) {
+    public BrevoEmailSender(
+            RestClient.Builder builder, String apiKey, String from, String fromName) {
         this.restClient =
-                builder
-                        .baseUrl(API_URL)
+                builder.baseUrl(API_URL)
                         .defaultHeader("api-key", apiKey)
                         .defaultHeader("accept", "application/json")
                         .defaultHeader("content-type", MediaType.APPLICATION_JSON_VALUE)
@@ -52,10 +52,14 @@ public class BrevoEmailSender implements EmailSender {
                     AuditLog.maskEmail(message.to()));
             throw ApiException.serviceUnavailable("Gagal mengirim email kode pemulihan");
         } catch (RestClientException ex) {
-            log.error(
-                    "Brevo tidak dapat dihubungi: to={}", AuditLog.maskEmail(message.to()), ex);
+            log.error("Brevo tidak dapat dihubungi: to={}", AuditLog.maskEmail(message.to()), ex);
             throw ApiException.serviceUnavailable("Gagal mengirim email kode pemulihan");
         }
+    }
+
+    @Override
+    public boolean isAvailable() {
+        return true;
     }
 
     private Map<String, Object> brevoBody(EmailMessage message) {

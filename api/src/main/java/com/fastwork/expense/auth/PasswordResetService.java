@@ -68,6 +68,13 @@ public class PasswordResetService {
     @Transactional
     public void request(String email, String clientIp) {
         String normalized = UserService.normalizeEmail(email);
+        // Cek ketersediaan email dilakukan SEBELUM lookup user dan SEBELUM rate limit: saat fitur
+        // email mati semua alamat (terdaftar atau bukan) menjawab 503 yang sama, dan budget
+        // limiter tidak ikut terbakar oleh permintaan yang memang tidak bisa dilayani.
+        if (!emailSender.isAvailable()) {
+            throw ApiException.serviceUnavailable(
+                    "Fitur email belum diaktifkan pada lingkungan ini");
+        }
         rateLimiter.assertAttemptAllowedFor(normalized, "reset-request");
         User user = userRepository.findByEmail(normalized).orElse(null);
         if (user == null) {

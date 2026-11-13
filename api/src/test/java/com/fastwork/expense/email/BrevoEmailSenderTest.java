@@ -10,9 +10,6 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withUnauthorizedRequest;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fastwork.expense.common.ApiException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -20,9 +17,13 @@ import org.springframework.mock.http.client.MockClientHttpRequest;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fastwork.expense.common.ApiException;
+
 /**
- * Unit test pengirim email Brevo: URL, header api-key, payload JSON, dan pemetaan kegagalan
- * (HTTP maupun jaringan) menjadi 503. Lapisan diuji via MockRestServiceServer tanpa jaringan.
+ * Unit test pengirim email Brevo: URL, header api-key, payload JSON, dan pemetaan kegagalan (HTTP
+ * maupun jaringan) menjadi 503. Lapisan diuji via MockRestServiceServer tanpa jaringan.
  */
 class BrevoEmailSenderTest {
 
@@ -46,6 +47,12 @@ class BrevoEmailSenderTest {
         } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
             throw new IllegalStateException("Body perantara tidak bisa dibaca sebagai JSON", ex);
         }
+    }
+
+    @Test
+    void isAvailableTrue() {
+        Harness harness = harness("kunci", "saya@app.com", "");
+        assertThat(harness.sender().isAvailable()).isTrue();
     }
 
     @Test

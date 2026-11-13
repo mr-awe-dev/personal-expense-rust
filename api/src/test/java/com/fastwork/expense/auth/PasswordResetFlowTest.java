@@ -151,13 +151,15 @@ class PasswordResetFlowTest extends PostgresIntegrationTest {
 
     @Test
     void forgotEndpointIsPublicAndEmailDisabledSuppressWarnings503() throws Exception {
-        // Profil test: email mati → NoopEmailSender menolak dengan 503 eksplisit (bukan 202 generik).
+        // Profil test: email mati → 503 eksplisit (bukan 202 generik), sama untuk email
+        // terdaftar maupun tidak, dan tidak ada kode yang diterbitkan sama sekali.
         mockMvc.perform(
                         post("/api/v1/auth/forgot-password")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(new ForgotPasswordRequest(EMAIL))))
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                new ForgotPasswordRequest(EMAIL))))
                 .andExpect(status().isServiceUnavailable());
-        // Kode yang sudah tersimpan ikut bergulir balik saat kirim email gagal.
         assertThat(passwordResetRepository.count()).isZero();
     }
 

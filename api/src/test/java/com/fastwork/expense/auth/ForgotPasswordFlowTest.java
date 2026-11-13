@@ -2,6 +2,7 @@ package com.fastwork.expense.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -9,20 +10,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fastwork.expense.PostgresIntegrationTest;
-import com.fastwork.expense.email.EmailMessage;
-import com.fastwork.expense.email.EmailSender;
-import com.fastwork.expense.user.User;
-import com.fastwork.expense.user.UserRepository;
-import com.fastwork.expense.user.UserService;
-import jakarta.servlet.http.Cookie;
 import java.util.List;
 import java.util.regex.Pattern;
+
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +29,19 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fastwork.expense.PostgresIntegrationTest;
+import com.fastwork.expense.email.EmailMessage;
+import com.fastwork.expense.email.EmailSender;
+import com.fastwork.expense.user.User;
+import com.fastwork.expense.user.UserRepository;
+import com.fastwork.expense.user.UserService;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /**
  * Alur minta OTP pemulihan password via email: jawaban generik untuk email tak dikenal, surat
@@ -80,6 +85,8 @@ class ForgotPasswordFlowTest extends PostgresIntegrationTest {
         authLogger = (Logger) LoggerFactory.getLogger(PasswordResetService.class);
         logAppender.start();
         authLogger.addAppender(logAppender);
+        // Default: fitur email hidup, sehingga tes lain memakai jalur aktif.
+        given(emailSender.isAvailable()).willReturn(true);
     }
 
     @AfterEach
@@ -130,6 +137,18 @@ class ForgotPasswordFlowTest extends PostgresIntegrationTest {
         forgotRequest("hantu@example.com", 204);
 
         verify(emailSender, never()).send(any());
+        assertThat(passwordResetRepository.count()).isZero();
+    }
+
+    /**
+     * Anti enumerasi saat fitur email mati: email terdaftar maupun tidak harus menjawab 503 yang
+     * sama persis, tanpa menerbitkan kode.
+     */
+    @Test
+    void emailMatiMemberiStatusSeragamUntukEmailTerdaftarDanTidak() throws Exception {
+        given(emailSender.isAvailable()).willReturn(false);
+        forgotRequest(EMAIL, 503);
+        forgotRequest("hantu@example.com", 503);
         assertThat(passwordResetRepository.count()).isZero();
     }
 
