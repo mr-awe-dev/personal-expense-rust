@@ -141,14 +141,18 @@ class ForgotPasswordFlowTest extends PostgresIntegrationTest {
     }
 
     /**
-     * Anti enumerasi saat fitur email mati: email terdaftar maupun tidak harus menjawab 503 yang
-     * sama persis, tanpa menerbitkan kode.
+     * Anti enumerasi saat fitur email mati: email terdaftar maupun tidak harus menjawab 503 dengan
+     * isi yang sama persis, tanpa menerbitkan kode.
      */
     @Test
     void emailMatiMemberiStatusSeragamUntukEmailTerdaftarDanTidak() throws Exception {
         given(emailSender.isAvailable()).willReturn(false);
-        forgotRequest(EMAIL, 503);
-        forgotRequest("hantu@example.com", 503);
+        String bodyTerdaftar = forgotRequestBody(EMAIL, 503);
+        String bodyTidakTerdaftar = forgotRequestBody("hantu@example.com", 503);
+        // Status dan isi jawaban wajib sama persis — perbedaan sekecil apa pun adalah oracle
+        // keberadaan akun.
+        assertThat(bodyTidakTerdaftar).isEqualTo(bodyTerdaftar);
+        assertThat(bodyTerdaftar).contains("SERVICE_UNAVAILABLE");
         assertThat(passwordResetRepository.count()).isZero();
     }
 
@@ -219,6 +223,20 @@ class ForgotPasswordFlowTest extends PostgresIntegrationTest {
                                         objectMapper.writeValueAsString(
                                                 new ForgotPasswordRequest(email))))
                 .andExpect(status().is(expectedStatus));
+    }
+
+    /** Melakukan permintaan lupa-password dan mengembalikan isi body jawabannya. */
+    private String forgotRequestBody(String email, int expectedStatus) throws Exception {
+        MvcResult result =
+                mockMvc.perform(
+                                post("/api/v1/auth/forgot-password")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(
+                                                objectMapper.writeValueAsString(
+                                                        new ForgotPasswordRequest(email))))
+                        .andExpect(status().is(expectedStatus))
+                        .andReturn();
+        return result.getResponse().getContentAsString();
     }
 
     private void resetRequest(String json, int expectedStatus) throws Exception {
