@@ -46,6 +46,12 @@ public class PasswordResetService {
 
     static final int OTP_SPAN = 90_000_000;
 
+    /**
+     * Jeda minimum antar peringatan "fitur email mati". Endpoint lupa-password bersifat publik dan
+     * tanpa autentikasi, sehingga satu baris log per permintaan bisa dipakai membanjiri log.
+     */
+    static final Duration DISABLED_WARNING_INTERVAL = Duration.ofMinutes(5);
+
     private static final String SUBJECT = "Kode pemulihan password — Personal Expense";
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
@@ -61,6 +67,15 @@ public class PasswordResetService {
     private final SessionInvalidator sessionInvalidator;
     private final EmailSender emailSender;
 
+    /** Jeda peringatan "fitur email mati"; {@link #setDisabledWarningInterval} untuk tes. */
+    private volatile long disabledWarningIntervalMs = DISABLED_WARNING_INTERVAL.toMillis();
+
+    /** Waktu terakhir peringatan "fitur email mati" keluar (epoch milidetik). */
+    private long lastDisabledWarningAtMs;
+
+    /** Jumlah permintaan yang ditahan pembakarannya sejak peringatan terakhir. */
+    private long suppressedDisabledWarnings;
+
     /**
      * Alur OTP pengguna: terbitkan kode baru lalu kirim ke email terdaftar. Email yang tidak
      * terdaftar TIDAK diberi perbedaan jawaban (anti enumerasi) — hanya dicatat ber-mask.
@@ -72,6 +87,7 @@ public class PasswordResetService {
         // email mati semua alamat (terdaftar atau bukan) menjawab 503 yang sama, dan budget
         // limiter tidak ikut terbakar oleh permintaan yang memang tidak bisa dilayani.
         if (!emailSender.isAvailable()) {
+            warnEmailFeatureDisabled(normalized, clientIp);
             throw ApiException.serviceUnavailable(
                     "Fitur email belum diaktifkan pada lingkungan ini");
         }
@@ -86,13 +102,59 @@ public class PasswordResetService {
             return;
         }
         String code = issueForUser(user);
-        emailSender.send(new EmailMessage(user.getEmail(), SUBJECT, recoveryText(code)));
+        try {
+            emailSender.send(new EmailMessage(user.getEmail(), SUBJECT, recoveryText(code)));
+        } catch (RuntimeException ex) {
+            // Kegagalan provider TIDAK boleh mengubah jawaban HTTP: alamat terdaftar dan tidak
+            // terdaftar harus menjawab 204 sama persis (anti enumerasi). Kegagalan dicatat di log
+            // agar operator tahu fiturnya sedang bermasalah; kode OTP yang sudah terbit tetap
+            // berlaku dan hanya diketahui server serta kotak masuk tujuan.
+            log.warn(
+                    AUTH_MARKER,
+                    "Reset requested (gagal kirim email): userId={}, email={}, ip={}",
+                    user.getId(),
+                    AuditLog.maskEmail(user.getEmail()),
+                    clientIp,
+                    ex);
+            return;
+        }
         log.info(
                 AUTH_MARKER,
                 "Reset requested: userId={}, email={}, ip={}",
                 user.getId(),
                 AuditLog.maskEmail(user.getEmail()),
                 clientIp);
+    }
+
+    /**
+     * Peringatan miskonfigurasi: fitur email mati sehingga alur pemulihan tidak bisa dilayani. Satu
+     * baris per {@link #DISABLED_WARNING_INTERVAL} agar endpoint publik tidak membanjiri log;
+     * jumlah permintaan yang ditahan dilaporkan pada peringatan berikutnya.
+     */
+    private synchronized void warnEmailFeatureDisabled(String normalized, String clientIp) {
+        long now = System.currentTimeMillis();
+        if (now - lastDisabledWarningAtMs < disabledWarningIntervalMs) {
+            suppressedDisabledWarnings++;
+            return;
+        }
+        lastDisabledWarningAtMs = now;
+        long suppressed = suppressedDisabledWarnings;
+        suppressedDisabledWarnings = 0;
+        log.warn(
+                AUTH_MARKER,
+                "Fitur email belum diaktifkan pada lingkungan ini — permintaan OTP tidak dilayani"
+                        + " (peringatan ditahan sejak terakhir: {}): email={}, ip={}",
+                suppressed,
+                AuditLog.maskEmail(normalized),
+                clientIp);
+    }
+
+    /**
+     * Setel jeda peringatan "fitur email mati"; produksi memakai {@link
+     * #DISABLED_WARNING_INTERVAL}.
+     */
+    void setDisabledWarningInterval(Duration interval) {
+        this.disabledWarningIntervalMs = Math.max(0, interval.toMillis());
     }
 
     /** Jalur darurat CLI: melempar 404 bila email tidak terdaftar. */

@@ -3,6 +3,7 @@ package com.fastwork.expense.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -32,6 +33,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fastwork.expense.PostgresIntegrationTest;
+import com.fastwork.expense.common.ApiException;
 import com.fastwork.expense.email.EmailMessage;
 import com.fastwork.expense.email.EmailSender;
 import com.fastwork.expense.user.User;
@@ -154,6 +156,30 @@ class ForgotPasswordFlowTest extends PostgresIntegrationTest {
         assertThat(bodyTidakTerdaftar).isEqualTo(bodyTerdaftar);
         assertThat(bodyTerdaftar).contains("SERVICE_UNAVAILABLE");
         assertThat(passwordResetRepository.count()).isZero();
+    }
+
+    /**
+     * Kegagalan provider email tidak boleh mengubah jawaban HTTP: alamat terdaftar tetap 204 dengan
+     * body kosong yang sama persis seperti alamat tidak terdaftar, dan kegagalannya tercatat di log
+     * untuk operator.
+     */
+    @Test
+    void kegagalanProviderTetapDijawabSeragamDanTercatatDiLog() throws Exception {
+        willThrow(ApiException.serviceUnavailable("Gagal mengirim email kode pemulihan"))
+                .given(emailSender)
+                .send(any());
+
+        String bodyTerdaftar = forgotRequestBody(EMAIL, 204);
+        String bodyTidakTerdaftar = forgotRequestBody("hantu@example.com", 204);
+
+        assertThat(bodyTerdaftar).isEqualTo(bodyTidakTerdaftar);
+        assertThat(bodyTerdaftar).isEmpty();
+        assertThat(logAppender.list)
+                .anyMatch(
+                        event ->
+                                event.getLevel() == Level.WARN
+                                        && event.getFormattedMessage()
+                                                .contains("gagal kirim email"));
     }
 
     @Test
