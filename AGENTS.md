@@ -25,12 +25,13 @@ Memory is a guide, not a substitute for verifying the current source.
 
 ## Commands
 
-- API verify (runs Spotless **apply** in place, tests via Testcontainers, regenerates
+- API verify (tests via Testcontainers, regenerates
   `docs/openapi.json`, and enforces the JaCoCo gate — LINE 0.996 / BRANCH 0.979, set to the
   achieved coverage so untested new code fails the build): `cd api && mvn -B -ntp verify`
   - Needs Docker Desktop running, and on this Windows machine `JAVA_HOME=C:\Program Files\Java\jdk-21`
     with its `bin` + Maven 3.9.16 on `PATH` — the default Oracle `java` shim hangs.
-  - `mvn verify` is not read-only: it reformats Java sources (google-java-format AOSP).
+  - `mvn verify` does **not** run `spotless:apply` (the `spotless-apply` execution has no
+    `<phase>`) — run `cd api && mvn spotless:apply` explicitly before committing Java changes.
   - Single test: `cd api && mvn -B -ntp -Dtest=ClassName test`.
 - Web verify: `pnpm --filter @pet/web typecheck` → `lint` → `test` (Vitest) → `build:check`
   (bundle budget 150 kB initial-JS gzip; CI order is exactly this).

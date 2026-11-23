@@ -1902,6 +1902,52 @@ dev server menyajikan modul basi tanpa error (screenshot tampak "tidak berubah")
 `curl http://localhost:5173/src/...` masih berisi kode lama. Solusi: **matikan proses vite lama
 dan jalankan ulang** (`Get-CimInstance Win32_Process -Filter "Name='node.exe'" | ? { $_.CommandLine -like "*vite*" } | % { Stop-Process -Id $_.ProcessId -Force }`) lalu start ulang `node web/node_modules/vite/bin/vite.js`.
 
+## Batch hardening keamanan API (2026-11-12, 8 task SDD)
+
+Audit keamanan (4 subagent + verifikasi manual) → spec
+`docs/superpowers/specs/2026-11-12-api-security-hardening-design.md` (disetujui owner; pilihan
+scope "Critical + auth") → plan TDD `docs/superpowers/plans/2026-11-12-api-security-hardening.md`
+→ eksekusi per-task dengan ledger `.superpowers/sdd/2026-11-12-api-security-hardening/progress.md`.
+Subagent sempat berulang dibatalkan harness → Task 6+ dieksekusi **Native** oleh controller;
+lead review seluruh branch ditunda ke Task 8.
+
+**Commit (outer repo, branch `main`):**
+
+| Task | Commit | Isi |
+|---|---|---|
+| 1 | nested `fa4af32` + outer `1234615` | `api/.gitignore`; `.env`+`target/` (680 file) dikeluarkan dari index repo nested & di-push; catatan kebocoran di `.agent/` |
+| 2 | `2ac8209` + `a45d66d` | rotasi id sesi saat login (anti-fixation) + `AuditLog.fingerprint()` — id sesi tak pernah di-log mentah; helper `common/Sha256` |
+| 3 | `aeef8c6` | rate limiter lepas IP: `assertAttemptAllowedFor(email, action)`, **bucket global** 60/menit, `forward-headers-strategy: none`, edge Pages menimpa `X-Forwarded-For` dari `CF-Connecting-IP` |
+| 4 | `63f7ed1` + `0028ba9` | ganti password → `SessionInvalidator` (invalidasi sesi lain dgn id lama → baru `changeSessionId`), jejak audit `sessionsInvalidated=` |
+| 5 | `278c40e` + `3d44245` + `699c8fe` | OTP forgot-password seragam: email mati → 503 semua alamat; kegagalan Brevo → 204 tetap (log WARN); fitur email mati → WARN berthrottle |
+| 6a | `7fa1095` | passkey UV `REQUIRED` (registrasi+login) + origin **persis** (`allowOriginSubdomain(false)`) |
+| 6b | `074cb84` | challenge **sekali pakai + TTL 5 menit** (burn sebelum verifikasi; replay → `PASSKEY_INCOMPLETE`); `POST /passkey/login/options` ikut limiter |
+| 7 | `5194a5a` | **session idle 24 jam** (dari 30 hari, dua key di `application.yml`); compose `RATE_LIMIT_IP_PER_MINUTE` → `RATE_LIMIT_GLOBAL_PER_MINUTE:-60` |
+| docs | `docs(agent)` ini | sinkronisasi memory (known-issues F/M daftar, configuration, D41, task-history, README) |
+
+Repo nested `api/`: `.env`+`target/` bersih dari `origin/main` (210 file, terverifikasi via
+GitHub API), **tapi repo masih PUBLIC** dan **password DB Neon belum dirotasi** → checklist
+manual owner (lihat `known-issues.md` §KRITIS).
+
+**Validasi aktual:**
+
+- API `cd api && mvn -B -ntp verify`: **553/553 tes hijau**, BUILD SUCCESS, JaCoCo gate lolos
+  (**LINE 0,99731 / BRANCH 0,98094** ≥ 0,996/0,979; 9 baris tak terjangkau tersisa).
+  `docs/openapi.json` **nol drift**; tanpa churn Spotless (fakta: `mvn verify` **tidak**
+  menjalankan `spotless:apply` — execution tanpa `<phase>`; `AGENTS.md` klaim sebaliknya
+  → dikoreksi di README batch ini).
+- Web (`functions/api/[[path]].ts` saja yang berubah): `typecheck`/`lint` bersih, unit
+  **67/67**. Tidak ada perubahan bundel → `build:check` tidak dijalankan.
+- Test-suite baru batch ini: anti-fixation login, invalidasi sesi saat ganti-password,
+  seragamnya jalur forgot-password, UV/origin passkey, challenge burn/TTL, `timeoutSesiDuaPuluhEmpatJam`
+  (baca `application.yml` via `YamlPropertySourceLoader`), catch `JacksonException` parser
+  passkey, limiter options.
+
+**Ruling / defer penting (detail di ledger):** timing oracle reset-password saat email aktif
+**didefer** ke follow-up (kirim async — juga menutup Brevo-tanpa-timeout); Minor M1–M11 + F-01…F-16
+tercatat di `known-issues.md` §Temuan audit untuk task terpisah; `AGENTS.md` salah soal
+Spotless-dijalankan-verify (dikoreksi di `.agent/README.md`).
+
 
 
 

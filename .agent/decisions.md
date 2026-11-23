@@ -406,6 +406,25 @@ library. Implementasi manual justru menghilangkan lapisan state library untuk ka
 *Trade-off:* tidak ada ecosystem motion (stagger, layout animation) — tidak dibutuhkan di sini;
 spring harus di-maintain sendiri (ter-cover 4 tes visual Playwright dengan stub API).
 
+### D41 — Hardening keamanan API: IP bukan kunci, sesi dipertegas, passkey ketat (2026-11-12)
+Batch 8-task dari audit keamanan 2026-11-12 (spec:
+`docs/superpowers/specs/2026-11-12-api-security-hardening-design.md`):
+
+- **IP bukan kunci keamanan** — rate limit berbasis per-email + **bucket global** per menit
+  (`RATE_LIMIT_GLOBAL_PER_MINUTE`, default 60); header `X-Forwarded-For`/`X-Real-IP` tidak
+  dipercaya (`server.forward-headers-strategy: none`; edge Pages menimpa `X-Forwarded-For` dari
+  `CF-Connecting-IP`). Alasan: deploy di belakang proxy membuat IP semua orang sama.
+- **Sesi dipertegas** — id sesi dirotasi saat login (`changeSessionId`, anti-fixation) dan saat
+  ganti password (invalidasi sesi perangkat lain dulu, baru rotasi); id sesi tidak pernah
+  di-log mentah (hanya SHA-256 fingerprint); **idle timeout 24 jam** (dari 30 hari).
+- **Passkey ketat** — user verification `REQUIRED` (biometrik/PIN wajib) di registrasi & login,
+  origin harus **persis** (subdomain ditolak), challenge **sekali pakai + TTL 5 menit** (hangus
+  sebelum verifikasi, replay → `PASSKEY_INCOMPLETE`), `POST /passkey/login/options` ikut limiter.
+- **Forgot-password seragam** — OTP tidak membocorkan keberadaan akun: semua alamat dijawab
+  sama (D40), kegagalan provider ditangkap → tetap 204, fitur email mati → 503 + WARN berthrottle.
+*Trade-off:* bucket global bisa dipakai pihak asing menahan login owner ≤60 detik (diterima;
+dapat dinaikkan via env); challenge 5 menit memaksa user memulai login ulang bila lambat.
+
 ## Deferred
 
 ### D19 — 2FA / passkeys

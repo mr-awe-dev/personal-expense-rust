@@ -383,6 +383,20 @@ Ordered; re-verify against source before acting on any item.
      dipakai di mesin ini** (shim nvm "CommandNotFound", `corepack pnpm` hang) → pakai
      `npm --prefix web run …` + `web\node_modules\.bin\playwright.cmd`, dev server vite
      dijalankan manual. Desain/rencana: `docs/superpowers/specs|plans/2026-11-11-login-page-redesign*`.
+ 35. ~~**Batch hardening keamanan API (audit 2026-11-12, 8 task)**~~ — **Done** (2026-11-12):
+     repo nested dibersihkan (`fa4af32`+`1234615`), rotasi sesi login/ganti-password, rate limiter
+     lepas-IP + bucket global, forgot-password seragam, passkey UV/origin/challenge-TTL, session
+     idle 24 jam (`2ac8209`…`5194a5a`; ledger `.superpowers/sdd/2026-11-12-api-security-hardening/`).
+     Validasi: API **553/553** (JaCoCo LINE 0,99731/BRANCH 0,98094), web 67/67, `openapi.json`
+     nol drift. **Koreksi fakta:** `mvn verify` TIDAK menjalankan `spotless:apply` (AGENTS.md +
+     testing.md diperbaiki). Detail: `task-history.md` §Batch hardening; keputusan **D41**.
+ 36. **Follow-up audit keamanan (terbuka):** daftar temuan F-01…F-16 + M-1/M-3/M-6/M-8/M-11 yang
+     di-defer — rujukan file:baris di `known-issues.md` §Temuan audit; termasuk **timing oracle
+     reset-password** saat email aktif (kirim Brevo async — juga menutup "Brevo tanpa timeout
+     menahan transaksi DB"). **Checklist manual owner:** (a) privatisasi repo nested
+     `mr-awe-dev/personal-expense-api` (masih PUBLIC), (b) rotasi password DB Neon, (c) deploy
+     ulang image API di SnapDeploy (kode batch ini belum tentu ter-deploy), (d) set
+     `WEBAUTHN_ALLOWED_ORIGINS` tanpa wildcard subdomain di environment.
 
 ## Required task workflow
 

@@ -11,7 +11,7 @@
 | Web format check | `pnpm --filter @pet/web format:check` | Prettier; `src/api/generated` is ignored |
 | Web build + budget | `pnpm --filter @pet/web build:check` | `tsc -b && vite build && node scripts/check-bundle-size.mjs` |
 | Web e2e | `pnpm --filter @pet/web e2e` | Playwright; needs a running API + a created user |
-| API tests | `mvn -B verify` inside `api/` (or `./mvnw verify`) | Surefire + Spotless; Testcontainers needs Docker |
+| API tests | `mvn -B verify` inside `api/` (or `./mvnw verify`) | Surefire; Testcontainers needs Docker |
 | API format | `mvn spotless:apply` | google-java-format AOSP |
 | OpenAPI export | `mvn verify` inside `api/` (profile `openapi`) | Writes `docs/openapi.json` |
 | Client regeneration | `pnpm --filter @pet/web api:generate` | Orval, reads `docs/openapi.json` |
@@ -231,8 +231,9 @@ tidak berubah, jadi butir 2 issue "API baru tampil di Swagger" sudah terpenuhi s
 | `image` | Docker build of `infra/docker/api.Dockerfile` (needs `api` + `web`), no push |
 
 Note on the `api` job: `api/pom.xml` declares a Spotless `apply` execution **without an explicit
-phase**, so `mvn verify` may also reformat Java sources in place. Unverified — Maven was not run in
-this environment — but worth checking before relying on `mvn verify` as a read-only check.
+phase** — **verified 2026-11-12: `mvn verify` does NOT run `spotless:apply`** (multiple full
+`mvn -B -ntp verify` runs left the working tree without format churn). Run `mvn spotless:apply`
+explicitly before committing Java changes; the earlier "may reformat in place" caution was wrong.
 
 ## Validation performed during onboarding (2026-10-21, Windows, local machine)
 

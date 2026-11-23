@@ -340,6 +340,43 @@ main`). Tree `origin/main` kini 210 file — diverifikasi **tanpa** `.env`, `.ja
    hanya membersihkan tree saat ini, tidak menyapu history. Bila history tetap terindeks publik,
    pertimbangkan `git filter-repo`/BFG atau hapus & buat ulang repo (keduanya butuh akses owner).
 
+## Temuan audit keamanan 2026-11-12 yang belum ditangani (follow-up)
+
+Batch hardening 2026-11-12 (8 task, lihat `task-history.md`) menutup Critical (kebocoran `.env`
+repo nested) + 9 Important + sebagian Minor. Temuan berikut **sengaja di-defer** dan menjadi
+kandidat task terpisah; rujukan file:baris diverifikasi terhadap source saat itu:
+
+**Oracle waktu reset-password (residual enumeration, ruling Task 6a):** pengiriman email Brevo
+masih **sinkron di dalam jalur request** (`auth/PasswordResetService.request`) — request ke email
+yang tidak terdaftar vs terdaftar bisa dibedakan dari latensi saat fitur email aktif. Perbaikan
+yang direkomendasikan (juga menutup "Brevo tanpa timeout menahan transaksi DB"): kirim email
+di luar jalur request (async). Saat fitur email mati semua alamat dijawab 503 seragam (D40) dan
+tanpa latensi Brevo, jadi oracle ini hanya relevan saat `EMAIL_ENABLED=true`.
+
+| ID | Temuan | Rujukan |
+|---|---|---|
+| F-01 | `delete from transactions where closing_id = :closingId` dan `update … set closing_id = null where closing_id = :closingId` tanpa klausa `user_id` (dikompensasi oleh fakta `closingId` berasal dari closing milik user, tapi tanpa defense-in-depth) | `closing/ClosingService.java:77,83` |
+| F-02 | Timeout OCR ada (`waitFor(timeoutSeconds)`) tapi proses Tesseract tidak di-`destroy()` pada path timeout — anak proses bisa menggantung | `receipt/TesseractTextExtractor.java:47` |
+| F-03 | `ImageIO.read` (decode penuh ke raster) terjadi **sebelum** cek `MAX_PIXELS` — gambar raksasa bisa OOM saat decode | `receipt/ReceiptImagePreprocessor.java:35,56` |
+| F-04 | Rentang `from`/`to` ringkasan tidak dibatasi jumlah harinya (limit baris tabel sudah ada `MAX_ROW_LIMIT`, rentang tidak) | `summary/SummaryService.java:276` |
+| F-05/F-06 | Import: `MAX_BODY_BYTES` 10 MB dicek **setelah** body sudah di-buffer sebagai `String` (cek `contentLength` hanya bila header ada; fallback `body.length()*2` = body sudah terbaca) | `export/ExportController.java:39,86-87` |
+| F-07/F-08 | Kegagalan parsalkan import memunculkan 500 (bukan 422) pada sebagian jalur; sebagian validasi baris terlewat sebelum upsert | `export/ImportService.java` |
+| F-11 | springdoc/Swagger aktif pada profile default; hanya nonaktif saat profile `prod` benar-benar aktif — deploy tanpa `SPRING_PROFILES_ACTIVE=prod` mengekspos `/swagger-ui/` | `application-prod.yml` vs bagian `springdoc` di `application.yml` |
+| F-13 | `file_name` arsip diambil apa adanya dari payload backup klien (divalidasi hanya non-blank) lalu dipakai di header respons | `export/ImportService.java:266-283` |
+| F-15 | Formula injection Excel: `setCellValue` pada deskripsi/kategori tanpa sanitasi prefix `=`/`+`/`-`/`@` | `closing/ClosingExcelWriter.java:59,171` |
+| F-16 | Parameter pencarian `q` (`ilike :q`) tanpa batas panjang `@Size` — query string panjang diteruskan ke SQL | `transaction/TransactionService.java:225` + `TransactionController` |
+| M-1 | `LoginRateLimiter.emailStates` (ConcurrentHashMap per email) tidak pernah dibuang — key email tak terbatas (memory-growth pelan) | `auth/LoginRateLimiter.java:53` |
+| M-3 | Timing/pesan akun nonaktif: cabang `DisabledException` ditangani tapi urutan exception mapper bisa membocorkan perbedaan vs password salah (audit: "akun disabled → pesan generik") | `auth/AuthService.java:71` |
+| M-6 | OTP reset dicetak **plaintext ke log CLI** saat `issue-reset-code` dijalankan | `cli/CliCommandRunner.java:121` |
+| M-8 | Redeem kode reset: cek-valid lalu update terpisah (bukan atomik) — race dua request bisa memakai kode yang sama | `auth/PasswordResetService.java` (metode redeem) |
+| M-11 | `SESSION_COOKIE_SECURE` di compose memakai fallback `:-true` tanpa guard produksi (false diterima tanpa peringatan) | `infra/docker-compose.yml:48` |
+
+**Catatan perubahan kebijakan batch ini (bukan temuan):** bucket rate-limit **per-IP dihapus**
+(`RATE_LIMIT_IP_PER_MINUTE` → `RATE_LIMIT_GLOBAL_PER_MINUTE`, default 60/menit). Alasan: deploy
+di belakang Cloudflare Pages menempatkan seluruh trafik di balik IP proxy sehingga kunci per-IP
+memecah limiter (satu bucket untuk semua orang) sekaligus bisa dipalsukan lewat header; IP kini
+hanya telemetri log (`server.forward-headers-strategy: none`).
+
 ## Known limitations of the redesigned login page (2026-11-11)
 
 Ditemukan saat final review; sengaja tidak diubah di batch revisi login (di luar scope / konsisten

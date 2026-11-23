@@ -15,7 +15,7 @@ Only variable **names** and defaults are recorded. No secret values are stored i
 
 | File | Content |
 |---|---|
-| `application.yml` | Base config: datasource URL/user/password, Hikari pool, JPA (`ddl-auto=validate`, `open-in-view=false`, UTC), Flyway (`baseline-on-migrate=false`), Spring Session JDBC (`table-name: SPRING_SESSION`, `initialize-schema: never`, 30 d), Jackson (`default-property-inclusion: non_null`, ISO dates), server (port, graceful shutdown, compression, `PET_SESSION` cookie), actuator (health only), springdoc paths, `app.security.hsts-enabled`, `app.cors.allowed-origins`, `app.rate-limit.*` (M5), `app.observability.{enabled,slow-threshold}` (D38 — literal defaults, no env placeholders) |
+| `application.yml` | Base config: datasource URL/user/password, Hikari pool, JPA (`ddl-auto=validate`, `open-in-view=false`, UTC), Flyway (`baseline-on-migrate=false`), Spring Session JDBC (`table-name: SPRING_SESSION`, `initialize-schema: never`, **idle timeout 24 h** sejak 2026-11-12), Jackson (`default-property-inclusion: non_null`, ISO dates), server (port, graceful shutdown, compression, `PET_SESSION` cookie, **`forward-headers-strategy: none`** — IP klien hanya telemetri log), actuator (health only), springdoc paths, `app.security.hsts-enabled`, `app.cors.allowed-origins`, `app.rate-limit.*` (M5), `app.observability.{enabled,slow-threshold}` (D38 — literal defaults, no env placeholders) |
 | `logback-spring.xml` | D38: `prod` → stdout JSON (`LoggingEventCompositeJsonEncoder` + `MonolithModuleJsonProvider`, UTC timestamp, MDC+markers, stacktrace→`exception`); `!prod` → text pattern with `rid=`/`uid=`; no file appenders |
 | `application-dev.yml` | profile `dev`: HSTS off, DEBUG logs for `com.fastwork.expense` and `org.springframework.jdbc.core` |
 | `application-prod.yml` | profile `prod`: springdoc api-docs + swagger-ui disabled; INFO/WARN logging |
@@ -60,7 +60,7 @@ Tesseract) dan `debug-return-ocr-text: false` — bila true, respons scan menyer
 mentah untuk diagnostik parser (non-prod only; override via
 `APP_RECEIPT_DEBUG_RETURN_OCR_TEXT=true`).
 | `RATE_LIMIT_ENABLED` | `true` | `app.rate-limit.enabled` (M5) |
-| `RATE_LIMIT_IP_PER_MINUTE` | `20` | per-IP login-attempt bucket (M5) |
+| `RATE_LIMIT_GLOBAL_PER_MINUTE` | `60` | bucket global **satu per menit untuk seluruh percobaan** (D41; menggantikan `RATE_LIMIT_IP_PER_MINUTE` yang dihapus 2026-11-12 — IP bukan kunci keamanan) |
 | `RATE_LIMIT_EMAIL_PER_WINDOW` | `5` | per-email attempts per fixed 15-minute window (M5) |
 | `RATE_LIMIT_DELAY_BASE_MS` | `500` | base of the progressive post-failure delay (M5, 0 disables) |
 | `RATE_LIMIT_DELAY_MAX_MS` | `8000` | cap of the progressive delay (M5) |
