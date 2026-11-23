@@ -31,7 +31,7 @@ spring:
     jdbc:
       initialize-schema: never
       table-name: SPRING_SESSION
-    timeout: 30d
+    timeout: 24h
   jackson:
     default-property-inclusion: non_null
     serialization:
@@ -51,7 +51,7 @@ server:
   shutdown: graceful
   servlet:
     session:
-      timeout: 30d
+      timeout: 24h
       cookie:
         name: PET_SESSION
         http-only: true

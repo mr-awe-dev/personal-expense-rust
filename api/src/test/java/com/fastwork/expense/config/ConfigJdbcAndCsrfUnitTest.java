@@ -9,11 +9,14 @@ import java.lang.reflect.Method;
 import java.sql.CallableStatement;
 import java.sql.PreparedStatement;
 import java.sql.Types;
+import java.util.Objects;
 
 import org.hibernate.type.descriptor.ValueBinder;
 import org.hibernate.type.descriptor.WrapperOptions;
 import org.hibernate.type.descriptor.java.StringJavaType;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -118,5 +121,21 @@ class ConfigJdbcAndCsrfUnitTest {
         String withBackend = SecurityConfig.cspDirectives("https://api.example.com");
         assertThat(withBackend).contains("connect-src 'self' https://api.example.com;");
         assertThat(withBackend).contains("default-src 'self';");
+    }
+
+    @Test
+    void timeoutSesiDuaPuluhEmpatJam() throws Exception {
+        String timeout = yamlProperty("spring.session.timeout");
+        assertThat(timeout).isEqualTo("24h");
+        assertThat(yamlProperty("server.servlet.session.timeout")).isEqualTo("24h");
+    }
+
+    private static String yamlProperty(String key) throws Exception {
+        return new YamlPropertySourceLoader()
+                .load("application", new ClassPathResource("application.yml")).stream()
+                .map(ps -> (String) ps.getProperty(key))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
     }
 }
