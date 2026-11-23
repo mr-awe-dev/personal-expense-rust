@@ -67,8 +67,11 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class PasskeyService {
 
-    private static final String SESSION_KEY_REGISTRATION = "PASSKEY_REGISTRATION_OPTIONS";
-    private static final String SESSION_KEY_ASSERTION = "PASSKEY_ASSERTION_REQUEST";
+    static final String SESSION_KEY_REGISTRATION = "PASSKEY_REGISTRATION_OPTIONS";
+    static final String SESSION_KEY_ASSERTION = "PASSKEY_ASSERTION_REQUEST";
+    static final long CHALLENGE_TTL_MS = 5 * 60 * 1000L;
+    static final String SESSION_KEY_ASSERTION_ISSUED_AT = "PASSKEY_ASSERTION_ISSUED_AT";
+    static final String SESSION_KEY_REGISTRATION_ISSUED_AT = "PASSKEY_REGISTRATION_ISSUED_AT";
 
     private static final Marker AUTH_MARKER = MarkerFactory.getMarker("AUTH");
     private static final Marker LOGIN_SUCCESS_MARKER = MarkerFactory.getMarker("LOGIN_SUCCESS");
@@ -102,6 +105,8 @@ public class PasskeyService {
                                         .build())
                                 .build());
         request.getSession(true).setAttribute(SESSION_KEY_REGISTRATION, options.toJson());
+        request.getSession(true)
+                .setAttribute(SESSION_KEY_REGISTRATION_ISSUED_AT, System.currentTimeMillis());
         log.info(
                 AUTH_MARKER,
                 "Passkey registration started: userId={}, email={}",
@@ -114,10 +119,25 @@ public class PasskeyService {
     public PasskeyDto completeRegistration(User user, String body, HttpServletRequest request) {
         requireEnabled();
         HttpSession session = request.getSession(false);
+        Long issuedAt =
+                session == null
+                        ? null
+                        : (Long) session.getAttribute(SESSION_KEY_REGISTRATION_ISSUED_AT);
         String storedOptions =
                 session == null ? null : (String) session.getAttribute(SESSION_KEY_REGISTRATION);
+
+        // Burn sebelum verifikasi.
+        if (session != null) {
+            session.removeAttribute(SESSION_KEY_REGISTRATION);
+            session.removeAttribute(SESSION_KEY_REGISTRATION_ISSUED_AT);
+        }
+
         if (storedOptions == null) {
             throw ApiException.badRequest("PASSKEY_INCOMPLETE", "Pendaftaran passkey belum dimulai");
+        }
+        if (issuedAt == null || System.currentTimeMillis() - issuedAt > CHALLENGE_TTL_MS) {
+            throw ApiException.badRequest(
+                    "PASSKEY_INCOMPLETE", "Pendaftaran passkey sudah kedaluwarsa. Coba lagi.");
         }
         PublicKeyCredential<AuthenticatorAttestationResponse, ClientRegistrationExtensionOutputs>
                 credential = parseRegistrationResponse(body);
@@ -197,6 +217,7 @@ public class PasskeyService {
     public String createLoginOptions(HttpServletRequest request)
             throws com.fasterxml.jackson.core.JsonProcessingException {
         requireEnabled();
+        rateLimiter.assertAttemptAllowedFor(null, "passkey-options");
         RelyingParty party = webAuthnServer.get();
         // User verification wajib: passkey tanpa biometrik/PIN ditolak server.
         AssertionRequest assertion =
@@ -204,7 +225,9 @@ public class PasskeyService {
                         StartAssertionOptions.builder()
                                 .userVerification(UserVerificationRequirement.REQUIRED)
                                 .build());
-        request.getSession(true).setAttribute(SESSION_KEY_ASSERTION, assertion.toJson());
+        HttpSession session = request.getSession(true);
+        session.setAttribute(SESSION_KEY_ASSERTION, assertion.toJson());
+        session.setAttribute(SESSION_KEY_ASSERTION_ISSUED_AT, System.currentTimeMillis());
         return assertion.toCredentialsGetJson();
     }
 
@@ -218,10 +241,23 @@ public class PasskeyService {
         rateLimiter.assertAttemptAllowedFor(null, "passkey-login");
 
         HttpSession session = request.getSession(false);
+        Long issuedAt =
+                session == null ? null : (Long) session.getAttribute(SESSION_KEY_ASSERTION_ISSUED_AT);
         String storedRequest =
                 session == null ? null : (String) session.getAttribute(SESSION_KEY_ASSERTION);
+
+        // Burn challenge sebelum verifikasi (sekali pakai untuk hasil apa pun).
+        if (session != null) {
+            session.removeAttribute(SESSION_KEY_ASSERTION);
+            session.removeAttribute(SESSION_KEY_ASSERTION_ISSUED_AT);
+        }
+
         if (storedRequest == null) {
             throw ApiException.badRequest("PASSKEY_INCOMPLETE", "Login passkey belum dimulai");
+        }
+        if (issuedAt == null || System.currentTimeMillis() - issuedAt > CHALLENGE_TTL_MS) {
+            throw ApiException.badRequest(
+                    "PASSKEY_INCOMPLETE", "Login passkey sudah kedaluwarsa. Coba lagi.");
         }
         AssertionRequest assertionRequest = parseStoredAssertionRequest(storedRequest);
         PublicKeyCredential<AuthenticatorAssertionResponse, ClientAssertionExtensionOutputs>

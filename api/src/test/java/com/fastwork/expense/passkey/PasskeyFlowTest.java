@@ -371,6 +371,40 @@ class PasskeyFlowTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void challengeHangusSetelahPercobaanGagal() throws Exception {
+        FakeAuthenticator fake = authenticator();
+        registerPasskey(fake);
+        MvcResult options = mockMvc.perform(withCsrf(post(BASE + "/login/options")))
+                .andExpect(status().isOk())
+                .andReturn();
+        String challenge = challengeOf(options.getResponse().getContentAsString());
+        String assertion = fake.assertionResponseJson(challenge, false);
+        // Pertama: assertion rusak → verifikasi gagal, challenge hangus.
+        perform(
+                post(BASE + POST_LOGIN)
+                        .cookie(sessionCookie(options))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("bukan assertion yang valid"),
+            400,
+                "$.code",
+                "PASSKEY_INVALID");
+        // Kedua: challenge asli sudah tidak boleh dipakai lagi.
+        perform(
+                post(BASE + POST_LOGIN)
+                        .cookie(sessionCookie(options))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(assertion),
+            400,
+                "$.code",
+                "PASSKEY_INCOMPLETE");
+    }
+
+    private String tamperedSignature(String assertion) {
+        return assertion.replaceFirst("\"signature\":\"[A-Za-z0-9+/=]+\"",
+                "\"signature\":\"AAAAAAAAAAAAAAAAAAAAAA=\"");
+    }
+
+    @Test
     void stagnantCounterIsRejected() throws Exception {
         FakeAuthenticator fake = authenticator();
         registerPasskey(fake);

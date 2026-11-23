@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.Logger;
@@ -333,6 +334,7 @@ class PasskeyServiceTest {
         AssertionRequest assertion =
                 realParty().startAssertion(StartAssertionOptions.builder().build());
         request.getSession(true).setAttribute("PASSKEY_ASSERTION_REQUEST", assertion.toJson());
+        request.getSession(true).setAttribute("PASSKEY_ASSERTION_ISSUED_AT", System.currentTimeMillis());
 
         Logger logger = (Logger) LoggerFactory.getLogger(PasskeyService.class);
         ListAppender<ILoggingEvent> logAppender = new ListAppender<>();
@@ -365,6 +367,79 @@ class PasskeyServiceTest {
     }
 
     @Test
+    void challengeLoginKedaluwarsaDitolak() throws Exception {
+        RelyingParty party = mock(RelyingParty.class);
+        PasskeyService mocked = serviceUsing(party);
+        MockHttpServletRequest request = assertionSession();
+        request
+                .getSession(true)
+                .setAttribute(
+                        "PASSKEY_ASSERTION_ISSUED_AT",
+                        System.currentTimeMillis() - 6 * 60 * 1000L);
+        assertThatThrownBy(
+                () -> mocked.login(assertionBody(), request, new MockHttpServletResponse()))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("kedaluwarsa");
+    }
+
+    @Test
+    void challengeLoginHangusSetelahPercobaanGagal() throws Exception {
+        RelyingParty party = mock(RelyingParty.class);
+        AssertionResult result = mock(AssertionResult.class);
+        when(result.isSuccess()).thenReturn(false);
+        when(party.finishAssertion(any())).thenReturn(result);
+        PasskeyService mocked = serviceUsing(party);
+        MockHttpServletRequest request = assertionSession();
+        assertApiException(
+                () -> mocked.login(assertionBody(), request, new MockHttpServletResponse()),
+                401,
+                "UNAUTHORIZED");
+        assertThat(request.getSession(false).getAttribute("PASSKEY_ASSERTION_REQUEST")).isNull();
+    }
+
+    @Test
+    void createLoginOptionsMemanggilRateLimiter() throws Exception {
+        RelyingParty party = mock(RelyingParty.class);
+        when(party.startAssertion(any())).thenReturn(mock(AssertionRequest.class));
+        PasskeyService mocked = serviceUsing(party);
+        mocked.createLoginOptions(new MockHttpServletRequest());
+        verify(rateLimiter).assertAttemptAllowedFor(null, "passkey-options");
+    }
+
+    @Test
+    void registrasiDenganOpsiRusakDitolak() throws Exception {
+        PasskeyService mocked = serviceUsing(mock(RelyingParty.class));
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.getSession(true).setAttribute("PASSKEY_REGISTRATION_OPTIONS", "bukan json yang valid");
+        request.getSession(true).setAttribute("PASSKEY_REGISTRATION_ISSUED_AT", System.currentTimeMillis());
+        assertApiException(
+                () ->
+                        mocked.completeRegistration(
+                                USER,
+                                FakeAuthenticator.create(
+                                                7,
+                                                PasskeyCredentialRepository.uuidToBytes(USER_ID)
+                                                        .getBytes(),
+                                                "localhost",
+                                                "http://localhost:5173")
+                                        .registrationResponseJson("Y2hhbGxlbmdl"),
+                                request),
+                400,
+                "PASSKEY_INCOMPLETE");
+    }
+
+    @Test
+    void loginDenganPermintaanRusakDitolak() throws Exception {
+        PasskeyService mocked = serviceUsing(mock(RelyingParty.class));
+        MockHttpServletRequest request = assertionSession();
+        request.getSession(false).setAttribute("PASSKEY_ASSERTION_REQUEST", "bukan json yang valid");
+        assertApiException(
+                () -> mocked.login(assertionBody(), request, new MockHttpServletResponse()),
+                400,
+                "PASSKEY_INCOMPLETE");
+    }
+
+    @Test
     void completeRegistrationRejectsCredentialAlreadyStored() throws Exception {
         RelyingParty party = mock(RelyingParty.class);
         RegistrationResult result = mock(RegistrationResult.class);
@@ -382,6 +457,7 @@ class PasskeyServiceTest {
 
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.getSession(true).setAttribute("PASSKEY_REGISTRATION_OPTIONS", registrationOptions());
+        request.getSession(true).setAttribute("PASSKEY_REGISTRATION_ISSUED_AT", System.currentTimeMillis());
 
         assertApiException(
                 () ->
@@ -401,7 +477,7 @@ class PasskeyServiceTest {
 
     private PasskeyService serviceUsing(RelyingParty party) {
         WebAuthnServer server = mock(WebAuthnServer.class);
-        when(server.get()).thenReturn(party);
+        lenient().when(server.get()).thenReturn(party);
         return new PasskeyService(
                 server, properties, passkeys, users, securityContextRepository, rateLimiter);
     }
@@ -429,6 +505,7 @@ class PasskeyServiceTest {
         MockHttpServletRequest request = new MockHttpServletRequest();
         AssertionRequest assertion = realParty().startAssertion(StartAssertionOptions.builder().build());
         request.getSession(true).setAttribute("PASSKEY_ASSERTION_REQUEST", assertion.toJson());
+        request.getSession(true).setAttribute("PASSKEY_ASSERTION_ISSUED_AT", System.currentTimeMillis());
         return request;
     }
 
