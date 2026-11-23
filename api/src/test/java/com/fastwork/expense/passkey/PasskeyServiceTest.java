@@ -183,6 +183,26 @@ class PasskeyServiceTest {
     }
 
     @Test
+    void opsiLoginWajibVerifikasiPengguna() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+
+        String json = service.createLoginOptions(request);
+
+        // Wajib biometrik: authenticator harus memverifikasi pengguna saat login.
+        assertThat(json).contains("\"userVerification\":\"required\"");
+    }
+
+    @Test
+    void opsiPendaftaranWajibVerifikasiPengguna() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+
+        String json = service.createRegistrationOptions(USER, request);
+
+        // Wajib biometrik juga saat pendaftaran passkey.
+        assertThat(json).contains("\"userVerification\":\"required\"");
+    }
+
+    @Test
     void loginRequiresStartedSession() {
         assertApiException(
                 () -> service.login("{}", new MockHttpServletRequest(), new MockHttpServletResponse()),

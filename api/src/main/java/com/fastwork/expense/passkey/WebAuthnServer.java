@@ -63,8 +63,9 @@ public class WebAuthnServer {
                 .identity(identity)
                 .credentialRepository(credentials)
                 .origins(new HashSet<>(properties.getAllowedOrigins()))
-                // Origin pratinjau Cloudflare (subdomain *.pages.dev) diakui otomatis.
-                .allowOriginSubdomain(true)
+                // Origin harus cocok persis: subdomain (mis. *.pages.dev) tidak
+                // otomatis dipercaya karena bisa dipakai phishing.
+                .allowOriginSubdomain(false)
                 .build();
     }
 }

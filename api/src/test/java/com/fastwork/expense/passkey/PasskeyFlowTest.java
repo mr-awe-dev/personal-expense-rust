@@ -47,6 +47,7 @@ class PasskeyFlowTest extends PostgresIntegrationTest {
     private static final String POST_LOGIN = "/login";
     private static final String RP_ID = "localhost";
     private static final String ORIGIN = "http://localhost:5173";
+    private static final int SEED = 7;
 
     @Autowired private MockMvc mockMvc;
     @Autowired private UserRepository userRepository;
@@ -320,8 +321,33 @@ class PasskeyFlowTest extends PostgresIntegrationTest {
                 "UNAUTHORIZED");
     }
 
-@Test
+    @Test
+    void originSubdomainDitolak() throws Exception {
+        FakeAuthenticator fake = authenticator();
+        registerPasskey(fake);
+
+        // Kredensial sah (seed sama -> device & kunci sama) tetapi origin subdomain:
+        // satu-satunya beda harus Origin, sehingga penolakan murni karena origin.
+        FakeAuthenticator evil = authenticator(SEED, "http://evil.localhost:5173");
+        MvcResult options = mockMvc.perform(withCsrf(post(BASE + "/login/options")))
+                .andExpect(status().isOk())
+                .andReturn();
+        perform(
+                post(BASE + POST_LOGIN)
+                        .cookie(sessionCookie(options))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                evil.assertionResponseJson(
+                                        challengeOf(options.getResponse().getContentAsString()),
+                                        false)),
+                401,
+                "$.code",
+                "UNAUTHORIZED");
+    }
+
+    @Test
     void tamperedSignatureIsRejected() throws Exception {
+
         FakeAuthenticator fake = authenticator();
         registerPasskey(fake);
         MvcResult options = mockMvc.perform(withCsrf(post(BASE + "/login/options")))
@@ -450,15 +476,19 @@ class PasskeyFlowTest extends PostgresIntegrationTest {
     }
 
     private FakeAuthenticator authenticator() {
-        return authenticator(7);
+        return authenticator(SEED);
     }
 
     private FakeAuthenticator authenticator(int seed) {
+        return authenticator(seed, ORIGIN);
+    }
+
+    private FakeAuthenticator authenticator(int seed, String origin) {
         return FakeAuthenticator.create(
                 seed,
                 PasskeyCredentialRepository.uuidToBytes(user.getId()).getBytes(),
                 RP_ID,
-                ORIGIN);
+                origin);
     }
 
     private String registerOptions(Cookie session) throws Exception {

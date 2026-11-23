@@ -98,7 +98,7 @@ public class PasskeyService {
                                 // Resident key = passkey: dipakai login tanpa perlu email.
                                 .authenticatorSelection(AuthenticatorSelectionCriteria.builder()
                                         .residentKey(ResidentKeyRequirement.REQUIRED)
-                                        .userVerification(UserVerificationRequirement.PREFERRED)
+                                        .userVerification(UserVerificationRequirement.REQUIRED)
                                         .build())
                                 .build());
         request.getSession(true).setAttribute(SESSION_KEY_REGISTRATION, options.toJson());
@@ -198,8 +198,12 @@ public class PasskeyService {
             throws com.fasterxml.jackson.core.JsonProcessingException {
         requireEnabled();
         RelyingParty party = webAuthnServer.get();
+        // User verification wajib: passkey tanpa biometrik/PIN ditolak server.
         AssertionRequest assertion =
-                party.startAssertion(StartAssertionOptions.builder().build());
+                party.startAssertion(
+                        StartAssertionOptions.builder()
+                                .userVerification(UserVerificationRequirement.REQUIRED)
+                                .build());
         request.getSession(true).setAttribute(SESSION_KEY_ASSERTION, assertion.toJson());
         return assertion.toCredentialsGetJson();
     }

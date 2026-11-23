@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.security.Signature;
 import java.security.interfaces.ECPublicKey;
 import java.security.spec.ECGenParameterSpec;
@@ -15,6 +16,11 @@ import java.util.Base64;
  * tapi Java + encoder CBOR kecil di sini). ES256 self-attestation fmt "none" —
  * cukup untuk flow server yang tidak memeriksa trust chain. Counter mulai 0
  * (legal untuk authenticator platform); setiap assertion sukses menaikkan 1.
+ *
+ * <p>Seed menentukan kredensial <em>dan</em> kunci pasangannya (PRNG berbiji
+ * tetap), jadi dua authenticator dengan seed sama adalah device yang sama:
+ * dipakai untuk menguji pencocokan origin (kredensial sah, origin berbeda)
+ * tanpa kegagalan signature yang menyamar jadi penolakan origin.
  */
 final class FakeAuthenticator {
 
@@ -31,10 +37,13 @@ final class FakeAuthenticator {
     private long counter = 0;
 
     private FakeAuthenticator(
-            byte[] credentialId, byte[] userHandle, String rpId, String origin) {
+            int seed, byte[] credentialId, byte[] userHandle, String rpId, String origin) {
         try {
             KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
-            generator.initialize(new ECGenParameterSpec("secp256r1"));
+            // PRNG berbiji tetap: seed sama -> kunci sama (device yang sama).
+            SecureRandom random = SecureRandom.getInstance("SHA1PRNG");
+            random.setSeed(seed);
+            generator.initialize(new ECGenParameterSpec("secp256r1"), random);
             this.keyPair = generator.generateKeyPair();
             this.credentialId = credentialId;
             this.userHandle = userHandle;
@@ -51,7 +60,7 @@ final class FakeAuthenticator {
         for (int i = 0; i < credentialId.length; i++) {
             credentialId[i] = (byte) (seed * 31 + i * 7 + 3);
         }
-        return new FakeAuthenticator(credentialId, userHandle, rpId, origin);
+        return new FakeAuthenticator(seed, credentialId, userHandle, rpId, origin);
     }
 
     // ---------- Registrasi ----------
