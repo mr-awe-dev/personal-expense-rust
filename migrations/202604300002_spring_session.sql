@@ -1,6 +1,6 @@
 -- Tabel sesi Spring Session JDBC, diambil dari skema bawaan Spring Session
 -- (classpath:org/springframework/session/jdbc/schema-postgresql.sql).
-create table SPRING_SESSION (
+create table if not exists SPRING_SESSION (
 	PRIMARY_ID CHAR(36) NOT NULL,
 	SESSION_ID CHAR(36) NOT NULL,
 	CREATION_TIME BIGINT NOT NULL,
@@ -11,11 +11,11 @@ create table SPRING_SESSION (
 	constraint SPRING_SESSION_PK primary key (PRIMARY_ID)
 );
 
-create unique index SPRING_SESSION_IX1 on SPRING_SESSION (SESSION_ID);
-create index SPRING_SESSION_IX2 on SPRING_SESSION (EXPIRY_TIME);
-create index SPRING_SESSION_IX3 on SPRING_SESSION (PRINCIPAL_NAME);
+create unique index if not exists SPRING_SESSION_IX1 on SPRING_SESSION (SESSION_ID);
+create index if not exists SPRING_SESSION_IX2 on SPRING_SESSION (EXPIRY_TIME);
+create index if not exists SPRING_SESSION_IX3 on SPRING_SESSION (PRINCIPAL_NAME);
 
-create table SPRING_SESSION_ATTRIBUTES (
+create table if not exists SPRING_SESSION_ATTRIBUTES (
 	SESSION_PRIMARY_ID CHAR(36) NOT NULL,
 	ATTRIBUTE_NAME VARCHAR(200) NOT NULL,
 	ATTRIBUTE_BYTES BYTEA NOT NULL,

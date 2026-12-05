@@ -3,11 +3,25 @@
 -- ============================================================================
 create extension if not exists citext;
 
-create type tx_type       as enum ('income', 'expense');
-create type budget_period as enum ('daily', 'monthly');
-create type user_role     as enum ('owner');            -- tambah nilai saat multi-role
+DO $$
+BEGIN
+  CREATE TYPE tx_type AS ENUM ('income', 'expense');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
-create table users (
+DO $$
+BEGIN
+  CREATE TYPE budget_period AS ENUM ('daily', 'monthly');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+DO $$
+BEGIN
+  CREATE TYPE user_role AS ENUM ('owner');            -- tambah nilai saat multi-role
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+create table if not exists users (
   id            uuid primary key,
   email         citext not null unique,
   password_hash text   not null,
@@ -20,7 +34,7 @@ create table users (
   updated_at    timestamptz not null default now()
 );
 
-create table categories (                      -- expense: kategori; income: sumber pemasukan
+create table if not exists categories (                      -- expense: kategori; income: sumber pemasukan
   id         uuid primary key,
   user_id    uuid not null references users(id) on delete cascade,
   type       tx_type not null,
@@ -33,7 +47,7 @@ create table categories (                      -- expense: kategori; income: sum
   unique (id, type)                            -- untuk FK komposit di transactions
 );
 
-create table budgets (                         -- hanya kategori bertipe expense (dicek di service)
+create table if not exists budgets (                         -- hanya kategori bertipe expense (dicek di service)
   id          uuid primary key,
   user_id     uuid not null references users(id) on delete cascade,
   category_id uuid not null references categories(id),
@@ -45,7 +59,7 @@ create table budgets (                         -- hanya kategori bertipe expense
   unique (user_id, category_id)
 );
 
-create table closings (
+create table if not exists closings (
   id            uuid primary key,
   user_id       uuid not null references users(id) on delete cascade,
   period_start  date not null,
@@ -59,7 +73,7 @@ create table closings (
   check (period_start <= period_end)
 );
 
-create table transactions (
+create table if not exists transactions (
   id          uuid primary key,                -- dibuat klien → idempotent
   user_id     uuid not null references users(id) on delete cascade,
   date        date not null,
@@ -75,7 +89,7 @@ create table transactions (
 );
 
 -- indeks utama: hanya transaksi berjalan (belum ditutup)
-create index tx_user_date   on transactions (user_id, date desc, created_at desc, id) where closing_id is null;
-create index tx_user_type   on transactions (user_id, type, date)                     where closing_id is null;
-create index tx_user_cat    on transactions (user_id, category_id, date)              where closing_id is null;
-create index tx_user_closing on transactions (user_id, closing_id);
+create index if not exists tx_user_date   on transactions (user_id, date desc, created_at desc, id) where closing_id is null;
+create index if not exists tx_user_type   on transactions (user_id, type, date)                     where closing_id is null;
+create index if not exists tx_user_cat    on transactions (user_id, category_id, date)              where closing_id is null;
+create index if not exists tx_user_closing on transactions (user_id, closing_id);
