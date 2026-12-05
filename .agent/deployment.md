@@ -2,12 +2,15 @@
 
 Manual Docker Compose deployment on a VPS. There is **no** automated deploy job in CI.
 
+> **Branch `java-to-rust` (2026-12-05):** Java API (`api/`) dihapus. Bagian di bawah yang masih
+> menyebut `api`/Spring berlaku untuk branch `main`; pada branch ini service API = `rust-api`.
+
 ## Stack (`infra/docker-compose.yml`)
 
 | Service | Image / build | Ports | Notes |
 |---|---|---|---|
 | `db` | `postgres:17-alpine` | host-only: `127.0.0.1:${DB_EXPOSE_PORT:-5433}:5432` (added 2026-10-24 for local GUI tools like DBeaver; never `0.0.0.0` in a real VPS `infra/.env`) | volume `pgdata`; healthcheck `pg_isready`; DB must never be publicly reachable |
-| `api` | built from `infra/docker/api.Dockerfile` | `expose 8080` (never published to host) | waits for `db` healthy; env `SPRING_PROFILES_ACTIVE` (compose default `dev`, override via `infra/.env` for prod), `DB_*`, `SERVER_PORT`, `SESSION_COOKIE_SECURE`, `HSTS_ENABLED`, `CORS_ALLOWED_ORIGINS` |
+| `rust-api` | built from `rust/api/Dockerfile` (root context) | `127.0.0.1:8081:8080` for local debug | waits for `db` healthy; env `DB_*`, `SERVER_PORT`, `SESSION_COOKIE_SECURE`, `HSTS_ENABLED`, `CORS_ALLOWED_ORIGINS`, `RATE_LIMIT_*`, `RUST_LOG` |
 | `caddy` | `caddy:2-alpine` | `80`, `443`, `443/udp` | mounts `infra/caddy/Caddyfile` and `../web/dist` → `/srv`; volumes `caddydata`, `caddyconfig` |
 | `backup` | built from `infra/docker/backup.Dockerfile` | none | mounts `./backups`; env `AGE_RECIPIENT`, `RETENTION_DAYS`, `BACKUP_INTERVAL_SECONDS`, `RCLONE_REMOTE` |
 
@@ -16,25 +19,19 @@ All services share the `private` bridge network. Caddy is the only service expos
 Required environment (compose fails without them): `DOMAIN`, `DB_PASSWORD`, `AGE_RECIPIENT`.
 Template: `infra/.env.example` → copy to `infra/.env` (gitignored, never commit).
 
-## API image (`infra/docker/api.Dockerfile`)
+## API image (`rust/api/Dockerfile`)
 
-- Stage 1: `maven:3.9-eclipse-temurin-21`; dependency layer cached with `dependency:go-offline`;
-  `mvn -B -ntp -DskipTests package`.
-- Stage 2: `eclipse-temurin:21-jre-noble` (sejak 2026-10-27 — jammy hanya punya Tesseract 4.1.1;
-  noble memberi **Tesseract 5.3.4**), non-root user `pet` (uid/gid 1001), app at `/app/app.jar`.
-- Runtime env: `SPRING_PROFILES_ACTIVE=prod` (image default — Compose overrides it to `dev` via
-  `SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}` in `infra/docker-compose.yml`, added
-  2026-10-31 so Swagger UI works behind Caddy; the compose env always wins over the Dockerfile
-  `ENV`),
-  `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom`.
-- Healthcheck: `curl -fsS http://127.0.0.1:8080/actuator/health` every 30 s (timeout 5 s,
-  start period 40 s, 3 retries).
-- The Spring Boot jar is built with layer support (`spring-boot-maven-plugin` `<layers>`).
-- Logs: with `SPRING_PROFILES_ACTIVE=prod` the container prints **one JSON object per line**
-  (D38 — see `api/src/main/resources/logback-spring.xml`); `docker compose logs api` is therefore
-  machine-readable. Every API response carries `X-Request-Id` (echoed or generated) for correlating
-  a user-visible failure with those lines. No file log rotation needed — the Docker log driver
-  owns retention.
+- Build stage `rust:1-slim`: installs `build-essential`, `cmake`, `pkg-config`, `libssl-dev`; copies
+  `rust/api/Cargo.toml`, `rust/api/src`, `rust/api/migrations`, and `docs/openapi.json` (needed by
+  `include_str!("../../../docs/openapi.json")` in `rust/api/src/lib.rs`), then `cargo build --release`.
+- Runtime `debian:bookworm-slim`: `openssl`, `ca-certificates`, Tesseract OCR (`ind`+`eng`) and
+  ImageMagick; binary at `/app/pet-api`; `EXPOSE 8080`, `CMD ["./pet-api"]`. No Java/Maven layer.
+- Required env (fail-fast, `rust/api/src/config.rs`): `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`,
+  `DB_PASSWORD`, `DB_POOL_MAX`, `DB_POOL_MIN`, `SESSION_COOKIE_SECURE`, `HSTS_ENABLED`. Optional:
+  `SERVER_PORT`, `CORS_ALLOWED_ORIGINS`, `RATE_LIMIT_*`, `TESSERACT_*`, `RUST_LOG`, `LOG_FORMAT`.
+- Health endpoint: `GET /actuator/health` (also `/api/v1/health`). Swagger UI `/swagger-ui.html` and
+  spec `/v3/api-docs` are served by the Rust binary from bundled assets.
+- Local runs may use `rust/api/.env` via `dotenvy`; existing process env wins over the file.
 
 ## Caddy (`infra/caddy/Caddyfile`)
 
@@ -42,12 +39,10 @@ Template: `infra/.env.example` → copy to `infra/.env` (gitignored, never commi
 - Site block keyed on `{$DOMAIN}`; logging to stdout at level `ERROR`.
 - Compression: `encode zstd gzip` (brotli was removed from the standard Caddy image — see the file
   comment).
-- `/api/*` → `reverse_proxy api:8080` with `header_up X-Forwarded-Proto {scheme}`
-  (`server.forward-headers-strategy: framework` on the API side).
-- `/actuator/*` → `reverse_proxy api:8080`.
-- `/swagger-ui*` and `/v3/api-docs*` → `reverse_proxy api:8080` (added 2026-10-31; only works
-  because the compose API runs the `dev` profile — in `prod` springdoc is disabled). Swagger UI:
-  `{$DOMAIN}/swagger-ui.html`, spec: `{$DOMAIN}/v3/api-docs`.
+- `/api/*` → `reverse_proxy rust-api:8080` with `header_up X-Forwarded-Proto {scheme}`.
+- `/actuator/*` → `reverse_proxy rust-api:8080`.
+- `/swagger-ui*` and `/v3/api-docs*` → `reverse_proxy rust-api:8080`; the Rust binary serves both
+  routes from bundled assets. Swagger UI: `{$DOMAIN}/swagger-ui.html`, spec: `{$DOMAIN}/v3/api-docs`.
 - Immutable assets (`/assets/*`, `/sw.js`, `/workbox-*.js`, `/manifest.webmanifest`, `/favicon.svg`,
   `/icons/*`): `Cache-Control: public, max-age=31536000, immutable` + `X-Content-Type-Options: nosniff`.
 - Everything else: `Cache-Control: no-cache`, `X-Content-Type-Options`, `X-Frame-Options: DENY`,
@@ -82,36 +77,34 @@ root `Dockerfile` fixes this:
   `infra/.env*`/backups. It **keeps** `infra/docker/web.nginx.conf.template`.
 - **Do not set a custom Start Command on the web container.** It is an nginx image, not Java; the
   Dockerfile declares `CMD ["nginx", "-g", "daemon off;"]`. A `java -jar target/*.jar` start
-  command crashes with `java: not found`. Java/Spring Boot is a separate container (root directory
-  `api/`), and the existing `infra/docker/api.Dockerfile` is Compose-specific (repo-root context).
+  command crashes with `java: not found`. The Rust API is a separate SnapDeploy container (below).
 - Local verification (2026-10-30): `docker build -t pet-web-snapdeploy-test .` passed; runtime
   checks `/` 200, `/transaksi` 200, `/favicon.svg` 200, `/api/v1/health` 200 through the proxy.
 - SnapDeploy builds the pushed branch, not this working tree: commit `Dockerfile`,
   `.dockerignore`, and the nginx template together. Keep `package.json` and `pnpm-lock.yaml` in
   sync for `--frozen-lockfile`.
 
-## SnapDeploy API container (`api/Dockerfile`, added 2026-10-30)
+## SnapDeploy API container (Rust, branch `java-to-rust`, 2026-12-05)
 
-SnapDeploy's GitHub deploy builds **relative to the container's Root Directory**. A repo-root
-deploy detects the pnpm `package.json` and asks for a Node start command; it does not enter `api/`
-automatically. The API is therefore a **second SnapDeploy container**:
+The API is the **second SnapDeploy container**. On this branch the Java `api/` tree is gone, so the
+old Root Directory `api` / `api/Dockerfile` setting must not be used.
 
-- Root Directory: `api`
-- Dockerfile: `api/Dockerfile` (used as-is; do not set a custom Start Command)
+- Root Directory: repo root (`.`)
+- Dockerfile: `rust/api/Dockerfile` (do not set a custom Start Command)
 - Port: `8080`, health check `/actuator/health`
-- Build stage `maven:3.9-eclipse-temurin-21`; runtime `eclipse-temurin:21-jre-noble` with
-  `curl`, Tesseract (`tesseract-ocr`, `-ind`, `-eng`), non-root user `pet`, jar at `/app/app.jar`
-- Env required by `application.yml`: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`,
-  `DB_POOL_MAX`, `DB_POOL_MIN`, `SERVER_PORT=8080`, `SESSION_COOKIE_SECURE=true`,
-  `HSTS_ENABLED=true`, `CORS_ALLOWED_ORIGINS=`, `TESSERACT_BIN=tesseract`,
-  `TESSERACT_LANGS=ind+eng`, and the `RATE_LIMIT_*` values. Use the Neon **direct** host (port
-  5432, no `postgresql://`); do not put a connection string in `DB_HOST`.
-- After the API is healthy, copy its public URL and set it as `API_ORIGIN` on the **web** container.
-- Local validation (2026-10-30): `docker build -t pet-api-snapdeploy-test ./api` passed; container
-  started with `--env-file api/.env` and `GET /actuator/health` returned 200 `{"status":"UP"}`.
-- `infra/docker/api.Dockerfile` remains the Compose build (repo-root context); `api/Dockerfile` is
-  the SnapDeploy/monorepo variant (context `api`). Keep the two in sync when changing Java/runtime
-  dependencies.
+- Build context must be the repo root: the Dockerfile copies `rust/api/{Cargo.toml,src,migrations}`
+  and `docs/openapi.json`; `include_str!("../../../docs/openapi.json")` in `rust/api/src/lib.rs`
+  resolves to `/docs/openapi.json` inside the image.
+- Env required (`rust/api/src/config.rs`): `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`,
+  `DB_PASSWORD`, `DB_POOL_MAX`, `DB_POOL_MIN`, `SESSION_COOKIE_SECURE`, `HSTS_ENABLED`. Optional:
+  `SERVER_PORT=8080`, `CORS_ALLOWED_ORIGINS`, `RATE_LIMIT_*`, `TESSERACT_*`, `RUST_LOG`,
+  `LOG_FORMAT=json`. Use the Neon **direct** host (port 5432, no `postgresql://` in `DB_HOST`).
+- After the API is healthy, set its public URL as `API_ORIGIN` on the **web** container.
+- CI builds the same image with `context: .` and `file: rust/api/Dockerfile`; Compose uses the same
+  Dockerfile for the `rust-api` service.
+- SnapDeploy builds the pushed branch, not the working tree: commit/push `rust/api/Dockerfile`,
+  `.dockerignore`, `docs/openapi.json`, `infra/docker-compose.yml`, `infra/caddy/Caddyfile`, and
+  `.github/workflows/ci.yml` together.
 
 ## Cloudflare Pages frontend (Git integration, verified 2026-10-30)
 

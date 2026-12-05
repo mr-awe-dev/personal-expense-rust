@@ -4,6 +4,8 @@
 
 This is the index and workflow for the persistent project knowledge base. OpenCode loads this file as an instruction through the root `opencode.json`. The root `AGENTS.md` defines the repository-wide task workflow. At the start of each task, load the memory notes relevant to the request and verify important facts against current source code.
 
+> **Branch `java-to-rust` (2026-12-05):** Java API dihapus; hanya `rust/api/` yang tersisa. Catatan di bawah yang menyebut Maven/Jar/Spring berlaku untuk branch `main`. Deploy SnapDeploy API: Root Directory `.`, Dockerfile `rust/api/Dockerfile`, Start Command kosong. Lihat `.agent/deployment.md` §SnapDeploy API container (Rust).
+
 ## Initial status
 
 - **Onboarding status:** **Completed with limitations** — the full source-code analysis was

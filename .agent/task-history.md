@@ -1967,6 +1967,22 @@ dummy; tidak ada marker konflik. Test Rust tidak dijalankan ulang saat restore. 
 `backup/java-to-rust-pre-reset` tetap dipertahankan. `origin/main` masih `537518d` (13 commit
 hardening belum di-push).
 
+## Branch `java-to-rust` jadi Rust-only (2026-12-05)
 
+Owner meminta branch ini hanya memuat Rust API sehingga deploy SnapDeploy menghasilkan container
+Rust. Seluruh source Java (`api/`, 217 file terlacak) dan `infra/docker/api.Dockerfile` dihapus;
+`api/.env` lokal yang di-ignore sengaja dibiarkan.
+
+CI diubah: job Maven dihapus, job `rust` tetap, job `e2e` kini membangun dan menjalankan
+`rust/api/target/release/pet-api` (create-user lewat CLI biner yang sama), job `image` memakai
+`context: .` + `file: rust/api/Dockerfile`. Trigger `push` juga mencakup `java-to-rust`.
+
+Dokumentasi branch disesuaikan di `AGENTS.md`, `.agent/README.md`, `.agent/deployment.md`.
+Setting SnapDeploy API: Root Directory `.`, Dockerfile `rust/api/Dockerfile`, Start Command kosong,
+port 8080, health `/actuator/health`. Web tetap memakai root `Dockerfile` (nginx) dengan
+`API_ORIGIN` diisi URL API setelah container API sehat.
+
+Validasi: `git status`, `docker compose -f infra/docker-compose.yml config --quiet` dengan env
+dummy, dan pengecekan sisa referensi Java di file aktif.
 
 
