@@ -2,10 +2,19 @@ use axum::extract::Request;
 use axum::middleware::Next;
 use axum::response::Response;
 use http::{HeaderName, HeaderValue};
+use std::time::{Duration, Instant};
 use tracing::Instrument;
 use uuid::Uuid;
 
 const HEADER_NAME: &str = "x-request-id";
+const SLOW_THRESHOLD: Duration = Duration::from_millis(500);
+
+#[derive(Clone, Copy, Debug)]
+pub struct LoggedUserId(pub Uuid);
+
+fn is_slow(latency: Duration) -> bool {
+    latency >= SLOW_THRESHOLD
+}
 
 /// ID klien diterima hanya bila ASCII `[A-Za-z0-9_-]` dengan panjang 1..=64.
 fn is_valid_request_id(value: &str) -> bool {
@@ -20,6 +29,10 @@ fn is_valid_request_id(value: &str) -> bool {
 /// ID selalu dikembalikan di respons dan dicatat sebagai field span tracing.
 /// `user_id` direkam kemudian oleh middleware authz bila sesi terautentikasi.
 pub async fn request_id(mut request: Request, next: Next) -> Response {
+    let started = Instant::now();
+    let method = request.method().clone();
+    let path = request.uri().path().to_string();
+
     let inbound = request
         .headers()
         .get(HEADER_NAME)
@@ -43,6 +56,39 @@ pub async fn request_id(mut request: Request, next: Next) -> Response {
     );
     let mut response = next.run(request).instrument(span).await;
 
+    let latency = started.elapsed();
+    let latency_ms = latency.as_millis() as u64;
+    let status = response.status();
+    let user_id = response
+        .extensions()
+        .get::<LoggedUserId>()
+        .map(|value| value.0.to_string())
+        .unwrap_or_else(|| "anonymous".to_string());
+
+    if is_slow(latency) {
+        tracing::warn!(
+            request_id = %request_id,
+            user_id = %user_id,
+            method = %method,
+            path = %path,
+            status = %status,
+            latency_ms,
+            slow = true,
+            "request completed"
+        );
+    } else {
+        tracing::info!(
+            request_id = %request_id,
+            user_id = %user_id,
+            method = %method,
+            path = %path,
+            status = %status,
+            latency_ms,
+            slow = false,
+            "request completed"
+        );
+    }
+
     if let Ok(value) = HeaderValue::from_str(&request_id) {
         response
             .headers_mut()
@@ -54,7 +100,9 @@ pub async fn request_id(mut request: Request, next: Next) -> Response {
 
 #[cfg(test)]
 mod tests {
+    use super::is_slow;
     use super::is_valid_request_id;
+    use std::time::Duration;
 
     #[test]
     fn accepts_ascii_alphanumeric_underscore_and_dash() {
@@ -71,5 +119,13 @@ mod tests {
         assert!(!is_valid_request_id("req/123"));
         assert!(!is_valid_request_id("reké"));
         assert!(!is_valid_request_id(&"x".repeat(65)));
+    }
+
+    #[test]
+    fn slow_threshold_is_inclusive_at_five_hundred_ms() {
+        assert!(!is_slow(Duration::ZERO));
+        assert!(!is_slow(Duration::from_millis(499)));
+        assert!(is_slow(Duration::from_millis(500)));
+        assert!(is_slow(Duration::from_millis(501)));
     }
 }

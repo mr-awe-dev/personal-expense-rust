@@ -219,7 +219,11 @@ pub async fn authz_middleware(
     match load_session(&state.pool, &session_id).await {
         Ok(Some(user)) => {
             tracing::Span::current().record("user_id", tracing::field::display(user.id));
-            next.run(request).await
+            let mut response = next.run(request).await;
+            response
+                .extensions_mut()
+                .insert(crate::request_id::LoggedUserId(user.id));
+            response
         }
         Ok(None) => AppError::unauthorized("Tidak terautentikasi").into_response(),
         Err(error) => {

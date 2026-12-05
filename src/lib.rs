@@ -12,8 +12,6 @@ use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::compression::CompressionLayer;
 use tower_http::cors::CorsLayer;
 use tower_http::limit::RequestBodyLimitLayer;
-use tower_http::trace::{DefaultMakeSpan, DefaultOnResponse, OnResponse, TraceLayer};
-use tracing::{Level, Span};
 use tracing_subscriber::EnvFilter;
 
 pub mod auth;
@@ -108,21 +106,6 @@ pub fn init_tracing() {
             .init();
     } else {
         tracing_subscriber::fmt().with_env_filter(filter).init();
-    }
-}
-
-#[derive(Clone, Debug)]
-struct SlowOnResponse {
-    threshold: Duration,
-    inner: DefaultOnResponse,
-}
-
-impl<B> OnResponse<B> for SlowOnResponse {
-    fn on_response(self, response: &Response<B>, latency: Duration, span: &Span) {
-        if latency >= self.threshold {
-            tracing::warn!(parent: span, latency_ms = latency.as_millis() as u64, status = %response.status(), slow = true, "slow request");
-        }
-        self.inner.on_response(response, latency, span);
     }
 }
 
@@ -228,14 +211,6 @@ pub fn build_router(config: &Config, pool: &sqlx::PgPool) -> Router {
             CompressionLayer::new()
                 .gzip(true)
                 .compress_when(java_compression_predicate),
-        )
-        .layer(
-            TraceLayer::new_for_http()
-                .make_span_with(DefaultMakeSpan::new().level(Level::INFO))
-                .on_response(SlowOnResponse {
-                    threshold: Duration::from_millis(500),
-                    inner: DefaultOnResponse::new().level(Level::INFO),
-                }),
         )
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
