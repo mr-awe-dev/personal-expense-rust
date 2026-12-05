@@ -50,7 +50,7 @@ const COMPRESSIBLE_MIME: [&str; 6] = [
     "image/svg+xml",
 ];
 
-const OPENAPI_JSON: &str = include_str!("../../../docs/openapi.json");
+const OPENAPI_JSON: &str = include_str!("../docs/openapi.json");
 
 fn java_compression_predicate(
     _: StatusCode,

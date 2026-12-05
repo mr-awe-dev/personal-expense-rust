@@ -1,1 +1,0 @@
-Read `AGENTS.md` and `.agent/README.md` first. Then read the `.agent/` memory files relevant to this task and verify important details against the current source code. After meaningful implementation changes, update affected memory documents so they reflect the final code. Do not rescan the entire repository unless memory is missing, stale, contradictory, or the task requires it.

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, java-to-rust]
+    branches: [main]
   pull_request:
 
 jobs:
@@ -29,13 +29,11 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust/api
+          workspaces: .
       - name: fmt
         run: cargo fmt --check
-        working-directory: rust/api
       - name: clippy
         run: cargo clippy --all-targets -- -D warnings
-        working-directory: rust/api
       - name: test
         env:
           DB_HOST: localhost
@@ -48,140 +46,18 @@ jobs:
           SESSION_COOKIE_SECURE: 'false'
           HSTS_ENABLED: 'false'
         run: cargo test -q
-        working-directory: rust/api
-
-  web:
-    name: Web (typecheck, lint, test, build)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.15.0
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '20.19'
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @pet/web typecheck
-      - run: pnpm --filter @pet/web lint
-      - run: pnpm --filter @pet/web test
-      - run: pnpm --filter @pet/web build:check
-
-  contract:
-    name: Klien Orval sinkron
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.15.0
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '20.19'
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @pet/web api:generate
-      - name: Klien tidak boleh drift
-        run: |
-          if ! git diff --quiet -- web/src/api/generated; then
-            echo "::error::web/src/api/generated berubah. Jalankan 'pnpm --filter @pet/web api:generate' lalu commit hasilnya."
-            git --no-pager diff --stat -- web/src/api/generated
-            exit 1
-          fi
-
-  e2e:
-    name: E2E (login dari HP)
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_DB: expense
-          POSTGRES_USER: expense
-          POSTGRES_PASSWORD: expense
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U expense -d expense"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust/api
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.15.0
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '20.19'
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - name: Build web
-        run: pnpm --filter @pet/web build
-      - name: Build Rust API
-        run: cargo build --release
-        working-directory: rust/api
-      - name: Jalankan API
-        env:
-          DB_HOST: localhost
-          DB_PORT: 5432
-          DB_NAME: expense
-          DB_USER: expense
-          DB_PASSWORD: expense
-          DB_POOL_MAX: '5'
-          DB_POOL_MIN: '1'
-          SESSION_COOKIE_SECURE: 'false'
-          HSTS_ENABLED: 'false'
-        run: |
-          (cd rust/api && ./target/release/pet-api > /tmp/api.log 2>&1 &)
-          for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8080/api/v1/health > /dev/null; then break; fi
-            sleep 2
-          done
-          curl -fsS http://127.0.0.1:8080/api/v1/health
-      - name: Buat akun uji
-        env:
-          DB_HOST: localhost
-          DB_PORT: 5432
-          DB_NAME: expense
-          DB_USER: expense
-          DB_PASSWORD: expense
-          DB_POOL_MAX: '5'
-          DB_POOL_MIN: '1'
-          SESSION_COOKIE_SECURE: 'false'
-          HSTS_ENABLED: 'false'
-          PET_INITIAL_PASSWORD: 'e2e-password-12345'
-        run: rust/api/target/release/pet-api create-user e2e@example.com
-      - name: Jalankan E2E
-        env:
-          PET_BASE_URL: http://127.0.0.1:8080
-          PET_EMAIL: e2e@example.com
-          PET_PASSWORD: e2e-password-12345
-        run: |
-          pnpm --filter @pet/web exec playwright install --with-deps chromium
-          pnpm --filter @pet/web e2e
-      - name: Log API
-        if: failure()
-        run: tail -n 200 /tmp/api.log
 
   image:
     name: Image Docker Rust API
     runs-on: ubuntu-latest
-    needs: [rust, web]
+    needs: [rust]
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
           context: .
-          file: rust/api/Dockerfile
+          file: Dockerfile
           push: false
           tags: personal-expense-rust-api:ci
           cache-from: type=gha
