@@ -27,49 +27,12 @@ services:
       start_period: 20s
     networks: [private]
 
-  api:
-    build:
-      context: ..
-      dockerfile: infra/docker/api.Dockerfile
-    restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_NAME: ${DB_NAME:-expense}
-      DB_USER: ${DB_USER:-expense}
-      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD wajib diisi}
-      DB_POOL_MAX: ${DB_POOL_MAX:-10}
-      DB_POOL_MIN: ${DB_POOL_MIN:-2}
-      SERVER_PORT: 8080
-      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
-      HSTS_ENABLED: ${HSTS_ENABLED:-true}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
-      TESSERACT_BIN: ${TESSERACT_BIN:-tesseract}
-      TESSERACT_LANGS: ${TESSERACT_LANGS:-ind+eng}
-      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
-      RATE_LIMIT_GLOBAL_PER_MINUTE: ${RATE_LIMIT_GLOBAL_PER_MINUTE:-60}
-      RATE_LIMIT_EMAIL_PER_WINDOW: ${RATE_LIMIT_EMAIL_PER_WINDOW:-5}
-      RATE_LIMIT_DELAY_BASE_MS: ${RATE_LIMIT_DELAY_BASE_MS:-500}
-      RATE_LIMIT_DELAY_MAX_MS: ${RATE_LIMIT_DELAY_MAX_MS:-8000}
-      WEBAUTHN_ENABLED: ${WEBAUTHN_ENABLED:-false}
-      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
-      WEBAUTHN_ALLOWED_ORIGINS: ${WEBAUTHN_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1}
-      EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
-      EMAIL_API_KEY: ${EMAIL_API_KEY:-}
-      EMAIL_FROM: ${EMAIL_FROM:-}
-      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Personal Expense}
-    expose:
-      - "8080"
-    networks: [private]
-
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
-    depends_on: [api]
+    depends_on:
+      rust-api:
+        condition: service_started
     environment:
       DOMAIN: ${DOMAIN:?DOMAIN wajib diisi, contoh 1-2-3-4.sslip.io}
     ports:
@@ -81,7 +44,8 @@ services:
       - ../web/dist:/srv:ro
       - caddydata:/data
       - caddyconfig:/config
-    networks: [private]
+    networks:
+      - private
 
   backup:
     build:
@@ -102,7 +66,39 @@ services:
       RCLONE_REMOTE: ${RCLONE_REMOTE:-}
     volumes:
       - ./backups:/backups
-    networks: [private]
+    networks:
+      - private
+
+  rust-api:
+    build:
+      context: ..
+      dockerfile: rust/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-expense}
+      DB_USER: ${DB_USER:-expense}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD wajib diisi}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      DB_POOL_MIN: ${DB_POOL_MIN:-2}
+      SERVER_PORT: 8080
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
+      HSTS_ENABLED: ${HSTS_ENABLED:-true}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      RATE_LIMIT_IP_PER_MINUTE: ${RATE_LIMIT_IP_PER_MINUTE:-20}
+      RATE_LIMIT_EMAIL_PER_WINDOW: ${RATE_LIMIT_EMAIL_PER_WINDOW:-5}
+      RATE_LIMIT_DELAY_BASE_MS: ${RATE_LIMIT_DELAY_BASE_MS:-500}
+      RATE_LIMIT_DELAY_MAX_MS: ${RATE_LIMIT_DELAY_MAX_MS:-8000}
+      RUST_LOG: ${RUST_LOG:-info}
+    ports:
+      - '8081:8080'
+    networks:
+      - private
 
 volumes:
   pgdata:

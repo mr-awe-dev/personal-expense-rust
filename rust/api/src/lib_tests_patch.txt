@@ -1,0 +1,52 @@
+﻿#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::{Body, to_bytes};
+    use tower::ServiceExt;
+
+    async fn body_json(response: Response) -> serde_json::Value {
+        let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        serde_json::from_slice(&bytes).unwrap()
+    }
+
+    fn test_config() -> Config {
+        Config {
+            db: crate::config::DbConfig { host: "localhost".into(), port: 5432, name: "test".into(), user: "test".into(), password: "test".into(), pool_max: 1, pool_min: 1 },
+            server_port: 8080, session_cookie_secure: false, hsts_enabled: true, cors_allowed_origins: vec![],
+            rate_limit: crate::config::RateLimitConfig { enabled: false, ip_per_minute: 20, email_per_window: 5, delay_base_ms: 0, delay_max_ms: 0 },
+            receipt: crate::config::ReceiptConfig { tesseract_bin: "tesseract".into(), tesseract_langs: "ind+eng".into(), psm: "6".into(), timeout_seconds: 25, max_image_bytes: 1024, debug_return_ocr_text: false },
+        }
+    }
+    fn test_router() -> Router {
+        let pool = sqlx::postgres::PgPoolOptions::new().max_connections(1).connect_lazy("postgres://test:test@localhost/test").unwrap();
+        build_router(&test_config(), &pool)
+    }
+
+    #[test]
+    fn public_path_policy_matches_java() {
+        for path in ["/api/v1/health","/api/v1/auth/login","/api/v1/auth/reset-password","/actuator/health","/actuator/health/liveness","/v3/api-docs","/v3/api-docs/swagger-config","/swagger-ui.html","/swagger-ui/index.html"] {
+            assert!(crate::session::is_public_path(path), "{path}");
+        }
+        for path in ["/api/v1/me","/api/v1/auth/logout","/api/v1/transactions","/actuator/metrics"] {
+            assert!(!crate::session::is_public_path(path), "{path}");
+        }
+    }
+
+    #[tokio::test]
+    async fn public_health_is_accessible_without_session() {
+        let app = test_router();
+        let response = app.oneshot(axum::http::Request::builder().uri("/api/v1/health").body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(body_json(response).await["status"], "UP");
+    }
+
+    #[tokio::test]
+    async fn protected_path_without_session_returns_401_envelope() {
+        let app = test_router();
+        let response = app.oneshot(axum::http::Request::builder().uri("/api/v1/me").header("x-request-id", "trace-abc_123").body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        let value = body_json(response).await;
+        assert_eq!(value["code"], "UNAUTHORIZED");
+        assert_eq!(value["message"], "Tidak terautentikasi");
+    }
+}

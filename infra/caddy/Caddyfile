@@ -14,23 +14,23 @@
 	# Caddy 2.11 hanya menyediakan gzip dan zstd (brotli sudah dihapus dari image standar).
 	encode zstd gzip
 
-	# API
+	# API (Rust)
 	handle /api/* {
-		reverse_proxy api:8080 {
+		reverse_proxy rust-api:8080 {
 			header_up X-Forwarded-Proto {scheme}
 		}
 	}
 
 	handle /actuator/* {
-		reverse_proxy api:8080
+		reverse_proxy rust-api:8080
 	}
 
 	handle /swagger-ui* {
-		reverse_proxy api:8080
+		reverse_proxy rust-api:8080
 	}
 
 	handle /v3/api-docs* {
-		reverse_proxy api:8080
+		reverse_proxy rust-api:8080
 	}
 
 	# Aset hasil build: cache immutable

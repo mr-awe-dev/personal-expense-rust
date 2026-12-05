@@ -26,6 +26,49 @@ jobs:
             exit 1
           fi
 
+  rust:
+    name: Rust API (fmt, clippy, test)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: expense
+          POSTGRES_USER: expense
+          POSTGRES_PASSWORD: expense
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U expense -d expense"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/api
+      - name: fmt
+        run: cargo fmt --check
+        working-directory: rust/api
+      - name: clippy
+        run: cargo clippy --all-targets -- -D warnings
+        working-directory: rust/api
+      - name: test
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_NAME: expense
+          DB_USER: expense
+          DB_PASSWORD: expense
+          DB_POOL_MAX: '5'
+          DB_POOL_MIN: '1'
+          SESSION_COOKIE_SECURE: 'false'
+          HSTS_ENABLED: 'false'
+        run: cargo test -q
+        working-directory: rust/api
   web:
     name: Web (typecheck, lint, test, build)
     runs-on: ubuntu-latest
