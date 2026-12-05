@@ -1948,8 +1948,24 @@ manual owner (lihat `known-issues.md` §KRITIS).
 tercatat di `known-issues.md` §Temuan audit untuk task terpisah; `AGENTS.md` salah soal
 Spotless-dijalankan-verify (dikoreksi di `.agent/README.md`).
 
+## Port Rust masuk branch `java-to-rust` (2026-12-05)
 
+Branch `java-to-rust` awalnya di `49abe93` (salinan `deploy-api`) dengan kerja port Rust masih
+untracked. Sesuai permintaan owner, branch disetarakan ke `main` (`2160dc5`), lalu kerja port
+Rust dipulihkan dari `stash@{0}` dan di-commit sebagai `16684a5`
+(`feat(api): port API ke Rust dan alihkan Compose/CI`). `origin/java-to-rust` kini di `16684a5`.
 
+Commit berisi `rust/api/` (Axum, migrasi, aset Swagger UI), `rust/lib-rs/` (unit hasil
+`rust-anything`), `web/scripts/bench-series.mjs`, serta perubahan `.dockerignore`,
+`.github/workflows/ci.yml`, `infra/caddy/Caddyfile`, `infra/docker-compose.yml` agar service
+`rust-api` yang dipakai. Konflik Compose diselesaikan dengan mempertahankan format `main`,
+menghapus service Java `api`, dan mengalihkan rute `/swagger-ui*` serta `/v3/api-docs*` ke
+`rust-api`. `.neon` dan `.opencode/` kembali lokal tetapi tetap di-ignore, tidak di-commit.
+
+Validasi aktual: `docker compose -f infra/docker-compose.yml config --quiet` lolos dengan env
+dummy; tidak ada marker konflik. Test Rust tidak dijalankan ulang saat restore. `stash@{0}` dan
+`backup/java-to-rust-pre-reset` tetap dipertahankan. `origin/main` masih `537518d` (13 commit
+hardening belum di-push).
 
 
 
