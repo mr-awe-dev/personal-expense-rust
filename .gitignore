@@ -26,6 +26,8 @@ infra/backups/*
 *.log
 
 # --- api ---
+# Java API dihapus di branch java-to-rust; sisa lokal (.env, .git, target) diabaikan.
+api/
 api/target/
 api/.mvn/wrapper/maven-wrapper.jar
 api/logs/
