@@ -1,0 +1,107 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": "personal-expense-rust-api",
+    "title": "Personal Expense Rust API",
+    "tags": ["rust", "personal-expense", "opentelemetry"],
+    "timezone": "browser",
+    "schemaVersion": 39,
+    "version": 0,
+    "refresh": "30s",
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    },
+    "templating": {
+      "list": []
+    },
+    "panels": [
+      {
+        "id": 1,
+        "type": "timeseries",
+        "title": "p95 latency by route",
+        "description": "Latensi p95 dari http.server.request.duration (threshold default 500ms).",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+        "datasource": { "type": "prometheus", "uid": "grafanacloud-prom" },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "histogram_quantile(0.95, sum by (le, http_route) (rate(http_server_request_duration_seconds_bucket[5m])))",
+            "legendFormat": "{{http_route}}",
+            "datasource": { "type": "prometheus", "uid": "grafanacloud-prom" }
+          }
+        ],
+        "fieldConfig": {
+          "defaults": { "unit": "s", "min": 0 },
+          "overrides": []
+        },
+        "options": {
+          "legend": { "displayMode": "table", "placement": "bottom" }
+        }
+      },
+      {
+        "id": 2,
+        "type": "timeseries",
+        "title": "Request rate by status",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+        "datasource": { "type": "prometheus", "uid": "grafanacloud-prom" },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "sum by (http_response_status_code) (rate(http_server_request_count_total[5m]))",
+            "legendFormat": "{{http_response_status_code}}",
+            "datasource": { "type": "prometheus", "uid": "grafanacloud-prom" }
+          }
+        ],
+        "fieldConfig": {
+          "defaults": { "unit": "reqps", "min": 0 },
+          "overrides": []
+        },
+        "options": {
+          "legend": { "displayMode": "table", "placement": "bottom" }
+        }
+      },
+      {
+        "id": 3,
+        "type": "timeseries",
+        "title": "5xx error rate",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+        "datasource": { "type": "prometheus", "uid": "grafanacloud-prom" },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "sum(rate(http_server_request_count_total{http_response_status_code=~\"5..\"}[5m])) / clamp_min(sum(rate(http_server_request_count_total[5m])), 1)",
+            "legendFormat": "5xx",
+            "datasource": { "type": "prometheus", "uid": "grafanacloud-prom" }
+          }
+        ],
+        "fieldConfig": {
+          "defaults": { "unit": "percentunit", "min": 0, "max": 1 },
+          "overrides": []
+        },
+        "options": {
+          "legend": { "displayMode": "table", "placement": "bottom" }
+        }
+      },
+      {
+        "id": 4,
+        "type": "traces",
+        "title": "Slow traces (> 500ms)",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+        "datasource": { "type": "tempo", "uid": "grafanacloud-traces" },
+        "targets": [
+          {
+            "refId": "A",
+            "queryType": "traceql",
+            "query": "{ resource.service.name = \"personal-expense-rust\" && duration > 500ms }",
+            "limit": 20,
+            "datasource": { "type": "tempo", "uid": "grafanacloud-traces" }
+          }
+        ]
+      }
+    ]
+  },
+  "folderId": 0,
+  "overwrite": true,
+  "message": "Provision dashboard Rust API via repo"
+}

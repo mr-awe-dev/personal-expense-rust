@@ -2,6 +2,8 @@ use axum::extract::Request;
 use axum::middleware::Next;
 use axum::response::Response;
 use http::{HeaderName, HeaderValue};
+use std::env;
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 use tracing::Instrument;
 use uuid::Uuid;
@@ -9,13 +11,26 @@ use uuid::Uuid;
 use crate::telemetry;
 
 const HEADER_NAME: &str = "x-request-id";
-const SLOW_THRESHOLD: Duration = Duration::from_millis(500);
+const DEFAULT_SLOW_THRESHOLD_MS: u64 = 500;
+static SLOW_THRESHOLD: OnceLock<Duration> = OnceLock::new();
 
 #[derive(Clone, Copy, Debug)]
 pub struct LoggedUserId(pub Uuid);
 
+fn parse_slow_threshold(value: Option<String>) -> Duration {
+    value
+        .and_then(|raw| raw.trim().parse::<u64>().ok())
+        .filter(|ms| *ms > 0)
+        .map(Duration::from_millis)
+        .unwrap_or_else(|| Duration::from_millis(DEFAULT_SLOW_THRESHOLD_MS))
+}
+
+fn slow_threshold() -> Duration {
+    *SLOW_THRESHOLD.get_or_init(|| parse_slow_threshold(env::var("SLOW_REQUEST_THRESHOLD_MS").ok()))
+}
+
 fn is_slow(latency: Duration) -> bool {
-    latency >= SLOW_THRESHOLD
+    latency >= slow_threshold()
 }
 
 fn route_template(path: &str) -> String {
@@ -125,6 +140,7 @@ pub async fn request_id(mut request: Request, next: Next) -> Response {
 mod tests {
     use super::is_slow;
     use super::is_valid_request_id;
+    use super::parse_slow_threshold;
     use super::route_template;
     use std::time::Duration;
 
@@ -151,6 +167,23 @@ mod tests {
         assert!(!is_slow(Duration::from_millis(499)));
         assert!(is_slow(Duration::from_millis(500)));
         assert!(is_slow(Duration::from_millis(501)));
+    }
+
+    #[test]
+    fn slow_threshold_env_is_validated() {
+        assert_eq!(
+            parse_slow_threshold(Some("250".to_string())),
+            Duration::from_millis(250)
+        );
+        assert_eq!(
+            parse_slow_threshold(Some("0".to_string())),
+            Duration::from_millis(500)
+        );
+        assert_eq!(
+            parse_slow_threshold(Some("abc".to_string())),
+            Duration::from_millis(500)
+        );
+        assert_eq!(parse_slow_threshold(None), Duration::from_millis(500));
     }
 
     #[test]
