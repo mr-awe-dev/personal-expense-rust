@@ -6,6 +6,8 @@ use std::time::{Duration, Instant};
 use tracing::Instrument;
 use uuid::Uuid;
 
+use crate::telemetry;
+
 const HEADER_NAME: &str = "x-request-id";
 const SLOW_THRESHOLD: Duration = Duration::from_millis(500);
 
@@ -14,6 +16,18 @@ pub struct LoggedUserId(pub Uuid);
 
 fn is_slow(latency: Duration) -> bool {
     latency >= SLOW_THRESHOLD
+}
+
+fn route_template(path: &str) -> String {
+    path.split('/')
+        .map(|segment| {
+            let is_id = !segment.is_empty()
+                && (segment.chars().all(|value| value.is_ascii_digit())
+                    || Uuid::parse_str(segment).is_ok());
+            if is_id { ":id" } else { segment }
+        })
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 /// ID klien diterima hanya bila ASCII `[A-Za-z0-9_-]` dengan panjang 1..=64.
@@ -65,6 +79,15 @@ pub async fn request_id(mut request: Request, next: Next) -> Response {
         .map(|value| value.0.to_string())
         .unwrap_or_else(|| "anonymous".to_string());
 
+    if let Some(metrics) = telemetry::metrics() {
+        metrics.record(
+            latency.as_secs_f64(),
+            method.as_str(),
+            status.as_u16(),
+            &route_template(&path),
+        );
+    }
+
     if is_slow(latency) {
         tracing::warn!(
             request_id = %request_id,
@@ -102,6 +125,7 @@ pub async fn request_id(mut request: Request, next: Next) -> Response {
 mod tests {
     use super::is_slow;
     use super::is_valid_request_id;
+    use super::route_template;
     use std::time::Duration;
 
     #[test]
@@ -127,5 +151,21 @@ mod tests {
         assert!(!is_slow(Duration::from_millis(499)));
         assert!(is_slow(Duration::from_millis(500)));
         assert!(is_slow(Duration::from_millis(501)));
+    }
+
+    #[test]
+    fn route_template_normalizes_numeric_and_uuid_segments() {
+        assert_eq!(
+            route_template("/api/v1/transactions/550e8400-e29b-41d4-a716-446655440000"),
+            "/api/v1/transactions/:id"
+        );
+        assert_eq!(
+            route_template("/api/v1/categories/42"),
+            "/api/v1/categories/:id"
+        );
+        assert_eq!(
+            route_template("/api/v1/transactions"),
+            "/api/v1/transactions"
+        );
     }
 }

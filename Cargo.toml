@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "pet-api"
 version = "0.1.0"
 edition = "2024"
@@ -47,6 +47,10 @@ tempfile = "3"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 rpassword = "7"
 getrandom = "0.3"
+opentelemetry = "0.33"
+opentelemetry_sdk = { version = "0.33", features = ["rt-tokio"] }
+opentelemetry-otlp = "0.33"
+tracing-opentelemetry = "0.34"
 
 
 [dev-dependencies]

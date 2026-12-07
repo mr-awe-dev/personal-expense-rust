@@ -7,12 +7,16 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use http::{Extensions, HeaderMap, HeaderName, HeaderValue, Method, StatusCode, Version, header};
+use opentelemetry::global;
 use serde_json::{Value, json};
 use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::compression::CompressionLayer;
 use tower_http::cors::CorsLayer;
 use tower_http::limit::RequestBodyLimitLayer;
+use tracing_opentelemetry::OpenTelemetryLayer;
 use tracing_subscriber::EnvFilter;
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::util::SubscriberInitExt;
 
 pub mod auth;
 pub mod backup;
@@ -32,6 +36,7 @@ pub mod security_headers;
 pub mod session;
 pub mod state;
 pub mod summary;
+pub mod telemetry;
 pub mod today;
 pub mod transaction;
 
@@ -66,14 +71,18 @@ fn java_compression_predicate(
 
 pub async fn main_entry() -> ExitCode {
     let _ = dotenvy::dotenv();
-    init_tracing();
-    match run().await {
+    let telemetry = init_tracing();
+    let code = match run().await {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             tracing::error!("{e}");
             ExitCode::FAILURE
         }
+    };
+    if let Some(telemetry) = telemetry {
+        telemetry.shutdown();
     }
+    code
 }
 
 async fn run() -> Result<(), Box<dyn std::error::Error>> {
@@ -96,17 +105,27 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-pub fn init_tracing() {
-    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+pub fn init_tracing() -> Option<telemetry::Telemetry> {
+    let telemetry = telemetry::init();
+    let otel_layer: Option<OpenTelemetryLayer<tracing_subscriber::Registry, _>> = telemetry
+        .as_ref()
+        .map(|_| OpenTelemetryLayer::new(global::tracer("pet-api")));
+    let filter = || EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
     let json = std::env::var("LOG_FORMAT").is_ok_and(|v| v.eq_ignore_ascii_case("json"));
     if json {
-        tracing_subscriber::fmt()
-            .with_env_filter(filter)
-            .json()
+        tracing_subscriber::registry()
+            .with(otel_layer)
+            .with(filter())
+            .with(tracing_subscriber::fmt::layer().json())
             .init();
     } else {
-        tracing_subscriber::fmt().with_env_filter(filter).init();
+        tracing_subscriber::registry()
+            .with(otel_layer)
+            .with(filter())
+            .with(tracing_subscriber::fmt::layer())
+            .init();
     }
+    telemetry
 }
 
 pub fn build_router(config: &Config, pool: &sqlx::PgPool) -> Router {
